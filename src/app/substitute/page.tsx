@@ -117,35 +117,55 @@ export default async function SubstitutePage({
 
   return (
     <PageShell width="wide">
-      <PageHeader title="代课市场" className="pb-4" />
-
-      <section aria-label="交易日" className="flex h-9 items-center gap-1 overflow-x-auto scrollbar-none">
-        {tradingDays.map((day) => {
-          const active = day.key === date;
-          return (
-            <Link
-              key={day.key}
-              href={tradingDayHref(day.key, side)}
-              className={cn(
-                "flex h-9 shrink-0 items-center rounded-lg px-3 text-sm tabular transition-colors",
-                active
-                  ? "bg-primary-subtle font-medium text-primary-strong"
-                  : "text-foreground-muted hover:bg-background-muted hover:text-foreground-intense",
-              )}
-            >
-              {day.label}
-            </Link>
-          );
-        })}
-      </section>
-
-      <div className="mt-4 grid grid-cols-2 border-y border-border bg-background-subtle sm:grid-cols-4">
-        {stats.map((item, index) => (
-          <div key={item.label} className={cn("px-4 py-3", index > 0 && "border-l border-border")}>
-            <p className="text-xs text-foreground-subtle">{item.label}</p>
-            <p className="mt-1 text-xl font-semibold tabular text-foreground-intense">{item.value}</p>
+      <div className="border-b border-border pb-5 pt-2">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs font-bold text-primary">LLeeX</span>
+              <span className="text-border-strong">/</span>
+              <span className="font-mono text-xs text-foreground-subtle">
+                校园劳务与空课互助
+              </span>
+            </div>
+            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-foreground-intense">
+              代课行情大厅
+            </h1>
           </div>
-        ))}
+          <p className="text-xs text-foreground-subtle">
+            基于西财连续课节双向匹配 · 自由挂单与撮合
+          </p>
+        </div>
+
+        {/* 交易日选择 */}
+        <section aria-label="交易日" className="mt-5 flex h-8 items-center gap-1 overflow-x-auto scrollbar-none">
+          {tradingDays.map((day) => {
+            const active = day.key === date;
+            return (
+              <Link
+                key={day.key}
+                href={tradingDayHref(day.key, side)}
+                className={cn(
+                  "flex h-8 shrink-0 items-center rounded-md px-3 text-xs font-medium tabular transition-colors",
+                  active
+                    ? "bg-foreground-intense text-background-subtle font-semibold"
+                    : "text-foreground-muted hover:bg-background-muted hover:text-foreground-intense",
+                )}
+              >
+                {day.label}
+              </Link>
+            );
+          })}
+        </section>
+
+        {/* 市场行情看板：四大指标 */}
+        <div className="mt-5 grid grid-cols-2 divide-x divide-border rounded-lg border border-border bg-background-subtle sm:grid-cols-4">
+          {stats.map((item) => (
+            <div key={item.label} className="px-4 py-3">
+              <p className="text-[11px] text-foreground-subtle">{item.label}</p>
+              <p className="mt-1 font-mono text-lg font-bold text-foreground-intense">{item.value}</p>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">

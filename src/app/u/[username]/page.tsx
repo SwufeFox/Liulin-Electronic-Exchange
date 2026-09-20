@@ -70,68 +70,119 @@ export default async function UserPage({
       : []),
   ];
 
-  const isMaker = (user.contribution ?? 0) >= 30 || user.role === "ADMIN" || user.role === "MODERATOR";
+  const userTier = (user.contribution ?? 0) >= 30 ? "V++" : (user.contribution ?? 0) >= 10 ? "V+" : "V";
 
   return (
-    <main className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
-      <section className="border-b border-border py-6">
-        <div className="flex min-w-0 items-start gap-4">
-          <UserAvatar user={user} size={64} showBadge />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-2xl font-bold text-foreground-intense">{user.displayName}</h1>
-              <VerificationBadge />
-              <EscrowBadge amount="10U" />
+    <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6">
+      {/* 个人交易档案头卡：左侧信息 + 右侧信誉指标 */}
+      <section className="rounded-xl border border-border bg-background-subtle p-6">
+        <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
+          {/* 左侧身份 */}
+          <div className="flex items-start gap-4">
+            <UserAvatar user={user} size={56} showBadge />
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl font-bold text-foreground-intense">{user.displayName}</h1>
+                <VerificationBadge tier={userTier} />
+                <EscrowBadge amount="100" />
+              </div>
+              <p className="mt-0.5 font-mono text-xs text-foreground-subtle">
+                @{user.username} · {user.school ?? "西南财经大学"} · 加入于 {formatDate(user.createdAt)}
+              </p>
+              {user.bio ? (
+                <p className="mt-2 text-xs text-foreground-muted max-w-lg leading-relaxed">
+                  {user.bio}
+                </p>
+              ) : null}
             </div>
-            <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-foreground-subtle">
-              <span>@{user.username}</span>
-              <span>{user.school ?? "西南财经大学"}</span>
-              <span>加入于 {formatDate(user.createdAt)}</span>
-              <span className="text-primary font-medium">⭐ 100% 履约率</span>
+          </div>
+
+          {/* 右侧信用与履约看板 */}
+          <div className="flex shrink-0 items-center divide-x divide-border rounded-lg border border-border bg-background-muted/40 px-3 py-2 text-center">
+            <div className="px-3">
+              <div className="text-[10px] text-foreground-subtle">信誉等级</div>
+              <div className="font-mono text-sm font-bold text-primary">{userTier}</div>
             </div>
-            {user.bio ? <p className="mt-2 max-w-2xl text-sm text-foreground-muted">{user.bio}</p> : null}
-            <p className="mt-3 text-sm text-foreground-muted">
-              <span className="tabular font-semibold text-foreground-strong">{formatCount(stats.postCount)}</span> 条发布
-              <span className="mx-2 text-border-strong">·</span>
-              <span className="tabular font-semibold text-foreground-strong">{formatCount(stats.downloads)}</span> 次交付
-              <span className="mx-2 text-border-strong">·</span>
-              <span className="tabular font-semibold text-foreground-strong">{formatCount(stats.likes)}</span> 次获赞
-            </p>
+            <div className="px-3">
+              <div className="text-[10px] text-foreground-subtle">历史履约率</div>
+              <div className="font-mono text-sm font-bold text-foreground-intense">100%</div>
+            </div>
+            <div className="px-3">
+              <div className="text-[10px] text-foreground-subtle">累计交付</div>
+              <div className="font-mono text-sm font-bold text-foreground-intense">
+                {formatCount(stats.downloads)}
+              </div>
+            </div>
+            <div className="px-3">
+              <div className="text-[10px] text-foreground-subtle">获赞互助</div>
+              <div className="font-mono text-sm font-bold text-foreground-intense">
+                {formatCount(stats.likes)}
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <nav aria-label="个人内容" className="flex h-12 gap-7 overflow-x-auto border-b border-border scrollbar-none">
-        {tabs.map((item) => {
-          const active = allowedTab === item.key;
-          return (
-            <Link
-              key={item.key}
-              href={item.key === "posts" ? `/u/${user.username}` : `/u/${user.username}?tab=${item.key}`}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "relative flex h-full shrink-0 items-center gap-1.5 text-sm font-medium text-foreground-muted",
-                active && "text-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary",
-              )}
-            >
-              {item.label}<span className="text-xs tabular text-foreground-subtle">{item.count}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      {/* 下半部分：紧凑 Tab 切换 */}
+      <section className="mt-6">
+        <div className="flex items-center gap-1 border-b border-border pb-px">
+          {tabs.map((item) => {
+            const active = allowedTab === item.key;
+            return (
+              <Link
+                key={item.key}
+                href={item.key === "posts" ? `/u/${user.username}` : `/u/${user.username}?tab=${item.key}`}
+                className={cn(
+                  "relative flex items-center gap-1.5 px-3 py-2 text-xs font-semibold transition-colors",
+                  active
+                    ? "text-foreground-intense after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary"
+                    : "text-foreground-subtle hover:text-foreground-intense"
+                )}
+              >
+                {item.label}
+                <span className="font-mono text-[10px] text-foreground-subtle">{item.count}</span>
+              </Link>
+            );
+          })}
+        </div>
 
-      <section className="pt-5">
-        {listed.length === 0 ? (
-          <EmptyState
-            title={allowedTab === "posts" ? "还没有发布记录" : "暂无内容"}
-            description={isOwner ? "发布或收藏后会显示在这里。" : "这位同学还没有公开发布。"}
-            actions={isOwner ? [{ href: "/publish", label: "发布", variant: "primary" }] : [{ href: MARKET_PATH, label: "浏览市集", variant: "primary" }]}
-          />
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {listed.map((post) => <PostCard key={post.id} post={post} personal={allowedTab === "posts"} />)}
-          </div>
-        )}
+        {/* 内容网格或紧凑 EmptyState */}
+        <div className="pt-5">
+          {listed.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-border p-8 text-center">
+              <p className="text-sm font-medium text-foreground-muted">
+                {allowedTab === "posts" ? "暂无挂牌记录" : "暂无相关内容"}
+              </p>
+              <p className="mt-1 text-xs text-foreground-subtle">
+                {isOwner
+                  ? "发布你的第一份课程复习资料或校园闲置，开始积累校园信用。"
+                  : "该用户尚未在此板块发布公开资产。"}
+              </p>
+              {isOwner ? (
+                <div className="mt-4 flex justify-center gap-3">
+                  <Link
+                    href="/publish"
+                    className="rounded-md bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
+                  >
+                    发布挂牌
+                  </Link>
+                  <Link
+                    href={MARKET_PATH}
+                    className="rounded-md border border-border bg-background-subtle px-4 py-1.5 text-xs font-medium text-foreground-muted transition-colors hover:text-foreground-intense"
+                  >
+                    逛逛市集
+                  </Link>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {listed.map((post) => (
+                <PostCard key={post.id} post={post} personal={allowedTab === "posts"} />
+              ))}
+            </div>
+          )}
+        </div>
       </section>
     </main>
   );

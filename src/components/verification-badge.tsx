@@ -1,23 +1,33 @@
 export function VerificationBadge({
+  tier = "V",
   className = "",
 }: {
   className?: string;
-  tier?: string;
+  tier?: "V" | "V+" | "V++" | string;
   size?: "xs" | "sm";
 }) {
+  const isVPlus = tier === "V+";
+  const isVDoublePlus = tier === "V++";
+
   return (
     <span
-      title="西财学生实名认证"
-      className={`inline-flex items-center gap-0.5 rounded px-1 py-0.5 font-mono text-[10.5px] font-semibold leading-none text-primary bg-primary/10 border border-primary/20 shrink-0 ${className}`}
+      title={`西财实名认证信用体系 · 等级 ${tier}`}
+      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10.5px] font-bold leading-none shrink-0 ${
+        isVDoublePlus
+          ? "border border-primary/40 bg-primary/20 text-primary-strong shadow-xs"
+          : isVPlus
+            ? "border border-primary/30 bg-primary/15 text-primary"
+            : "border border-primary/20 bg-primary/10 text-primary"
+      } ${className}`}
     >
       <span className="size-1.5 rounded-full bg-primary inline-block" />
-      <span>V</span>
+      <span>{tier}</span>
     </span>
   );
 }
 
 export function EscrowBadge({
-  amount = "10U",
+  amount = "100",
   className = "",
 }: {
   amount?: string;
@@ -25,10 +35,11 @@ export function EscrowBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded bg-background-muted px-1.5 py-0.5 text-xs text-foreground-subtle ${className}`}
+      title="已缴纳西财互助信誉保证金"
+      className={`inline-flex items-center gap-1 rounded border border-border bg-background-muted/70 px-1.5 py-0.5 font-mono text-[11px] text-foreground-subtle ${className}`}
     >
-      <span>🛡️</span>
-      <span>担保 {amount}</span>
+      <span className="text-[10px]">🛡️</span>
+      <span>信誉押金 ¥{amount}</span>
     </span>
   );
 }
