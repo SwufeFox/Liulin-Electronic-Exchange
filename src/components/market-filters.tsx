@@ -9,11 +9,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@appica/ui-react/select";
-import { Button } from "@appica/ui-react/button";
 import { SORT_LABEL, SORT_OPTIONS, type SortOption } from "@/lib/domain";
 import { toSearchString, type MarketQuery } from "@/lib/market-query";
 import { cn } from "@/lib/cn";
-import { ArrowsSortIcon } from "@appica/icons-react";
 
 const KIND_TABS: Array<{ value: string; label: string }> = [
   { value: "ALL", label: "全部挂牌" },
@@ -71,11 +69,7 @@ export function MarketFilters({
       </div>
 
       {/* 排序方式下拉 */}
-      <div className="flex items-center gap-2">
-        <span className="hidden items-center gap-1 text-xs text-foreground-subtle sm:inline-flex">
-          <ArrowsSortIcon className="size-3.5" />
-          排序
-        </span>
+      <div className="flex items-center">
         <Select
           items={SORT_ITEMS}
           value={query.sort}

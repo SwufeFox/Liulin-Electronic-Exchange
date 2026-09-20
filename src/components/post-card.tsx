@@ -65,7 +65,7 @@ export function PostCard({
 
   return (
     <article
-      className={`group relative flex flex-col justify-between rounded-xl border border-border/70 bg-background-subtle p-4 transition-all hover:border-border-emphasis hover:shadow-xs ${
+      className={`group relative flex cursor-pointer flex-col justify-between rounded-xl border border-border/70 bg-background-subtle p-4 transition-all hover:border-border-emphasis hover:bg-background-muted/25 hover:shadow-xs ${
         post.pinned ? "border-primary/40 bg-primary/[0.02]" : ""
       } ${className}`}
     >
@@ -96,7 +96,10 @@ export function PostCard({
             </div>
 
             <h3 className="mt-1.5 text-[15px] font-medium leading-snug tracking-tight text-foreground-intense transition-colors group-hover:text-primary">
-              <Link href={postHref(post)} className="focus-visible:outline-none">
+              <Link
+                href={postHref(post)}
+                className="focus-visible:outline-none after:absolute after:inset-0 after:rounded-xl after:z-0"
+              >
                 {title}
               </Link>
             </h3>
@@ -109,7 +112,7 @@ export function PostCard({
           </div>
 
           {/* 价格与状态 */}
-          <div className="shrink-0 text-right">
+          <div className="relative z-10 shrink-0 text-right">
             {isSubstitute ? (
               <div className="flex items-baseline gap-0.5 justify-end">
                 <span className="font-mono text-base font-semibold text-primary">
@@ -143,12 +146,12 @@ export function PostCard({
       </div>
 
       {/* 底部作者与发布时间 */}
-      <div className="mt-3.5 flex items-center justify-between border-t border-border/50 pt-2.5 text-xs text-foreground-subtle">
+      <div className="relative z-10 mt-3.5 flex items-center justify-between border-t border-border/50 pt-2.5 text-xs text-foreground-subtle">
         <div className="flex min-w-0 items-center gap-2">
           <UserAvatar user={post.author} size="xs" />
           <Link
             href={`/u/${post.author.username}`}
-            className="truncate text-xs font-medium text-foreground-muted transition-colors hover:text-foreground-intense"
+            className="truncate text-xs font-medium text-foreground-muted transition-colors hover:text-foreground-intense hover:underline"
           >
             {post.author.displayName}
           </Link>
