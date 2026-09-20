@@ -283,6 +283,33 @@
   background: var(--background-subtle);
 }
 
+/* 现代精密终端质感：轻量蓝图网格与环境微光 */
+.bg-grid-pattern {
+  background-image: 
+    linear-gradient(to right, var(--lee-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--lee-grid) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.bg-dot-pattern {
+  background-image: radial-gradient(var(--lee-grid) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.lee-card {
+  position: relative;
+  border: 1px solid var(--border);
+  background: var(--background-subtle);
+  border-radius: var(--radius);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lee-card:hover {
+  border-color: var(--border-emphasis);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px -4px rgb(57 197 187 / 0.1), 0 2px 6px rgb(0 0 0 / 0.04);
+}
+
 .lee-kicker {
   display: inline-flex;
   align-items: center;

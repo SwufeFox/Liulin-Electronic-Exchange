@@ -13,7 +13,7 @@ export async function SiteHeader() {
   const user = await getCurrentUser();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background-subtle">
+    <header className="sticky top-0 z-40 border-b border-border/80 bg-background/85 backdrop-blur-md transition-[background-color,border-color]">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-8">
           <Brand compact />

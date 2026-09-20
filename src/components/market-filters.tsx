@@ -45,23 +45,27 @@ export function MarketFilters({
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex w-full flex-wrap items-center gap-1 sm:w-auto">
+      {/* 紧凑胶囊底座 Segmented Tabs */}
+      <div className="flex w-full items-center overflow-x-auto rounded-lg border border-border bg-background-muted/70 p-1 scrollbar-none sm:w-auto">
         {KIND_TABS.map((tab) => {
           const active = (query.kind ?? "ALL") === tab.value;
           return (
-            <Button
+            <button
               key={tab.value}
               type="button"
-              variant={active ? "soft" : "ghost"}
-              size="sm"
               disabled={pending}
               onClick={() =>
                 go({ kind: tab.value === "ALL" ? undefined : (tab.value as never) })
               }
-              className={cn("shrink-0", active && "text-primary font-medium")}
+              className={cn(
+                "relative shrink-0 rounded-md px-3 py-1 text-xs font-semibold transition-all duration-150",
+                active
+                  ? "bg-background-subtle text-primary shadow-xs ring-1 ring-border/80"
+                  : "text-foreground-muted hover:text-foreground-intense"
+              )}
             >
               {tab.label}
-            </Button>
+            </button>
           );
         })}
       </div>

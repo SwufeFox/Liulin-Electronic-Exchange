@@ -49,58 +49,91 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
 
   return (
     <main className="mx-auto max-w-6xl px-4 pb-20 sm:px-6 lg:px-8">
-      {/* 顶部 Hero：克制简洁的市场定位与搜索 */}
-      <header className="border-b border-border pb-8 pt-8 sm:pb-10 sm:pt-12">
-        <div className="max-w-3xl">
-          <h1 className="text-3xl font-bold tracking-tight text-foreground-intense">柳林市场</h1>
-          <p className="mt-2 text-sm leading-6 text-foreground-muted">
-            校园里的资料、技能与闲置交换平台
-          </p>
-        </div>
+      {/* 顶部 Hero：LLeeX 品牌微环境与高质感检索 */}
+      <header className="relative mt-4 overflow-hidden rounded-2xl border border-border/80 bg-background-subtle p-6 shadow-xs sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 size-72 rounded-full bg-primary/8 blur-3xl" />
+        <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-60" />
 
-        <div className="mt-7 max-w-4xl">
-          <SearchForm
-            action={MARKET_PATH}
-            defaultValue={query.q}
-            placeholder="搜索你需要的课程资料、校园闲置、求购需求..."
-            size="lg"
-          />
+        <div className="relative z-10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="rounded bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-bold text-primary ring-1 ring-primary/25">
+                  LLeeX MARKET
+                </span>
+                <span className="font-mono text-xs text-foreground-subtle">
+                  西南财经大学 · 柳林校区
+                </span>
+              </div>
+              <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
+                挂牌市集
+              </h1>
+              <p className="mt-1 text-xs text-foreground-muted sm:text-sm">
+                真实认证学长学姐，课程资料、技能服务与校园闲置即时交换
+              </p>
+            </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-foreground-subtle">🔥 热门需求</span>
-            {HOT_NEEDS.map((item) => (
-              <Badge
-                key={item.label}
-                variant="outline"
-                size="sm"
-                className="cursor-pointer hover:border-primary/50"
-                render={<Link href={`${MARKET_PATH}?${new URLSearchParams({ q: item.query }).toString()}`} />}
-              >
-                {item.label}
-              </Badge>
-            ))}
+            <div className="hidden sm:flex items-center gap-3 rounded-lg border border-border/70 bg-background/60 px-3.5 py-2 backdrop-blur-xs">
+              <div className="text-right">
+                <div className="font-mono text-xs font-semibold text-foreground-intense">
+                  100% 实名
+                </div>
+                <div className="text-[10px] text-foreground-subtle">全站认证护航</div>
+              </div>
+              <div className="h-6 w-px bg-border" />
+              <div className="text-right">
+                <div className="font-mono text-xs font-semibold text-primary">
+                  零手续费
+                </div>
+                <div className="text-[10px] text-foreground-subtle">西财同学互助</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 max-w-3xl">
+            <SearchForm
+              action={MARKET_PATH}
+              defaultValue={query.q}
+              placeholder="按课程名、关键词或资料类型检索..."
+              size="lg"
+            />
+
+            <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[11px] font-medium text-foreground-subtle">🔥 热门探索</span>
+              {HOT_NEEDS.map((item) => (
+                <Link
+                  key={item.label}
+                  href={`${MARKET_PATH}?${new URLSearchParams({ q: item.query }).toString()}`}
+                  className="rounded-md border border-border/80 bg-background/80 px-2 py-1 text-xs text-foreground-muted transition-all duration-150 hover:border-primary/50 hover:bg-primary/5 hover:text-primary"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       </header>
 
       {/* 交易入口与板块筛选 */}
-      <section className="border-b border-border py-5" aria-label="搜索与筛选">
+      <section className="mt-6 rounded-xl border border-border/80 bg-background-subtle p-4 shadow-xs" aria-label="搜索与筛选">
         <MarketFilters query={query} basePath={MARKET_PATH} />
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="me-1 text-xs font-medium text-foreground-subtle">分类</span>
+        <div className="mt-3.5 flex flex-wrap items-center gap-1.5 border-t border-border/50 pt-3">
+          <span className="me-1 text-xs font-semibold text-foreground-subtle">分类</span>
           {[{ slug: "", name: "全部" }, ...categories.map((category) => ({ slug: category.slug, name: category.name }))].map((item) => {
             const active = (query.category ?? "") === item.slug;
             return (
-              <Badge
+              <Link
                 key={item.slug}
-                variant={active ? "primary" : "soft"}
-                size="sm"
-                className="cursor-pointer"
-                render={<Link href={filterHref(query, { category: item.slug || undefined })} />}
+                href={filterHref(query, { category: item.slug || undefined })}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                  active
+                    ? "bg-primary text-primary-foreground shadow-xs font-semibold"
+                    : "bg-background-muted/60 text-foreground-muted hover:bg-background-muted hover:text-foreground-intense"
+                }`}
               >
                 {item.name}
-              </Badge>
+              </Link>
             );
           })}
         </div>

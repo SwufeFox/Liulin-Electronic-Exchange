@@ -64,37 +64,48 @@ export function PostCard({
   const isMaker = (post.author.contribution ?? 0) >= 30;
   const tradeCount = post.salesCount > 0 ? post.salesCount : (post.downloadCount > 0 ? post.downloadCount : 1);
 
+  const accentBorderColor =
+    kind === "RESOURCE"
+      ? "before:bg-primary"
+      : kind === "GOODS"
+        ? "before:bg-warning"
+        : kind === "WANTED"
+          ? "before:bg-error"
+          : isSubstitute
+            ? "before:bg-primary-strong"
+            : "before:bg-info";
+
   return (
     <article
-      className={`group relative flex flex-col justify-between rounded-lg border border-border bg-background-subtle p-3.5 transition-colors hover:border-border-emphasis hover:bg-background-muted/40 ${
-        post.pinned ? "border-border-strong bg-background-muted/20" : ""
+      className={`group lee-card relative flex flex-col justify-between overflow-hidden p-4 before:absolute before:inset-y-0 before:left-0 before:w-1 ${accentBorderColor} ${
+        post.pinned ? "border-primary/40 bg-primary/5" : ""
       } ${className}`}
     >
       <div>
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 pl-1.5">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-xs">{kindInfo.icon}</span>
               {subjectTag ? (
-                <span className="max-w-[180px] truncate text-xs font-medium text-foreground-subtle">
+                <span className="max-w-[200px] truncate rounded bg-background-muted px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground-subtle">
                   {subjectTag}
                 </span>
               ) : null}
               {post.pinned ? (
-                <span className="text-[11px] font-medium text-warning">
+                <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-warning">
                   置顶
                 </span>
               ) : null}
             </div>
 
-            <h3 className="mt-1.5 text-sm font-semibold text-foreground-intense group-hover:text-primary transition-colors">
+            <h3 className="mt-2 text-[14px] font-semibold tracking-tight text-foreground-intense transition-colors group-hover:text-primary">
               <Link href={postHref(post)} className="focus-visible:outline-none">
                 {title}
               </Link>
             </h3>
 
             {post.summary ? (
-              <p className="mt-1 line-clamp-1 text-xs text-foreground-muted">
+              <p className="mt-1.5 line-clamp-1 text-xs leading-relaxed text-foreground-muted">
                 {post.summary}
               </p>
             ) : null}
@@ -110,17 +121,23 @@ export function PostCard({
                 <span className="text-[10px] text-foreground-subtle">/节</span>
               </div>
             ) : kind === "EXPERIENCE" ? (
-              <span className="text-xs font-medium text-info">经验</span>
+              <span className="rounded-md bg-info/10 px-2 py-0.5 text-xs font-semibold text-info">
+                经验分享
+              </span>
             ) : kind === "WANTED" ? (
-              <span className="font-mono text-sm font-bold text-warning">
+              <span className="font-mono text-sm font-bold text-error">
                 {post.priceCents > 0 ? `意向 ${formatPrice(post.priceCents)}` : "求购"}
               </span>
             ) : soldOut ? (
-              <span className="text-xs text-foreground-subtle">已售出</span>
+              <span className="rounded bg-background-muted px-2 py-0.5 text-xs font-medium text-foreground-subtle">
+                已售出
+              </span>
             ) : isFree ? (
-              <span className="text-sm font-bold text-primary">免费</span>
+              <span className="rounded-md bg-primary/15 px-2 py-0.5 text-xs font-bold text-primary">
+                免费
+              </span>
             ) : (
-              <span className="font-mono text-lg font-bold text-primary">
+              <span className="font-mono text-base font-bold tracking-tight text-primary">
                 {formatPrice(post.priceCents)}
               </span>
             )}
@@ -129,22 +146,22 @@ export function PostCard({
       </div>
 
       {/* 底部信任与信息层 */}
-      <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-2.5 text-xs text-foreground-subtle">
+      <div className="mt-3.5 flex items-center justify-between border-t border-border/50 pl-1.5 pt-2.5 text-xs text-foreground-subtle">
         <div className="flex min-w-0 items-center gap-1.5">
           <UserAvatar user={post.author} size="xs" />
           <Link
             href={`/u/${post.author.username}`}
-            className="truncate font-medium text-foreground-strong hover:text-primary transition-colors"
+            className="truncate font-medium text-foreground-strong transition-colors hover:text-primary"
           >
             {post.author.displayName}
           </Link>
           <VerificationBadge />
-          <span className="hidden text-[11px] text-foreground-subtle sm:inline">
-            · {tradeCount}次交易 · 100%完成
+          <span className="hidden text-[11px] text-foreground-subtle/80 sm:inline">
+            · {tradeCount}次交易
           </span>
         </div>
 
-        <span className="shrink-0 font-mono text-[11px] tabular">
+        <span className="shrink-0 font-mono text-[11px] tabular text-foreground-subtle/80">
           {formatRelativeTime(post.createdAt)}
         </span>
       </div>

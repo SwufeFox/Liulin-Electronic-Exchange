@@ -42,47 +42,68 @@ export default async function HomePage() {
   const latest = await listPosts({ sort: "latest", pageSize: 8 });
 
   return (
-    <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
-      {/* 极简 Hero 搜索 */}
-      <section>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
-          柳林电子交易所
-        </h1>
-        <p className="mt-1.5 text-sm text-foreground-muted">
-          西南财经大学校园资料、闲置与代课交换平台
-        </p>
+    <main className="mx-auto max-w-6xl px-4 pb-20 pt-6 sm:px-6 lg:px-8">
+      {/* 品牌 Hero：终端微网格 + 光斑 + 搜索 */}
+      <section className="relative overflow-hidden rounded-2xl border border-border/80 bg-background-subtle p-6 shadow-xs sm:p-10">
+        <div className="pointer-events-none absolute -right-20 -top-20 size-80 rounded-full bg-primary/8 blur-3xl" />
+        <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-60" />
 
-        <div className="mt-6 max-w-2xl">
-          <SearchForm size="lg" placeholder="搜索你需要的课程资料、代课服务、校园闲置..." />
+        <div className="relative z-10 max-w-3xl">
+          <div className="flex items-center gap-2">
+            <span className="rounded bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-bold text-primary ring-1 ring-primary/25">
+              LLeeX PROTOCOL
+            </span>
+            <span className="font-mono text-xs text-foreground-subtle">
+              SWUFE · 柳林电子交易所
+            </span>
+          </div>
+          <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground-intense sm:text-4xl">
+            西财人的数字化<span className="text-primary">资料与闲置</span>交换所
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-foreground-muted sm:text-base">
+            学长笔记、期末复习、教材闲置与空课互助 · 真实身份保障 · 纯净无杂质
+          </p>
+
+          <div className="mt-7 max-w-2xl">
+            <SearchForm size="lg" placeholder="搜索你需要的课程资料、代课服务、校园闲置..." />
+          </div>
         </div>
       </section>
 
-      {/* 四大板块入口 */}
-      <section className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {/* 四大板块入口：精密工具卡片 */}
+      <section className="mt-8 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
         {SECTORS.map((sector) => (
           <Link
             key={sector.title}
             href={sector.href}
-            className="group rounded-lg border border-border bg-background-subtle p-3.5 transition-colors hover:border-border-emphasis hover:bg-background-muted/40"
+            className="group lee-card p-4 transition-all"
           >
-            <div className="flex items-center gap-2">
-              <span className="text-base">{sector.icon}</span>
-              <span className="text-sm font-semibold text-foreground-intense group-hover:text-primary transition-colors">
-                {sector.title}
+            <div className="flex items-center justify-between">
+              <span className="text-2xl">{sector.icon}</span>
+              <span className="font-mono text-[11px] font-bold text-foreground-subtle/50 group-hover:text-primary transition-colors">
+                ↗
               </span>
             </div>
-            <p className="mt-1 text-xs text-foreground-subtle line-clamp-1">
-              {sector.desc}
-            </p>
+            <div className="mt-3">
+              <span className="block text-sm font-bold text-foreground-intense group-hover:text-primary transition-colors">
+                {sector.title}
+              </span>
+              <p className="mt-1 text-xs text-foreground-subtle line-clamp-1">
+                {sector.desc}
+              </p>
+            </div>
           </Link>
         ))}
       </section>
 
       {/* 最新挂牌 */}
-      <section className="mt-10">
-        <div className="flex items-baseline justify-between border-b border-border pb-3">
-          <h2 className="text-base font-bold text-foreground-intense">最新挂牌</h2>
-          <Link href="/market" className="text-xs font-medium text-primary hover:underline">
+      <section className="mt-12">
+        <div className="flex items-baseline justify-between border-b border-border/70 pb-3">
+          <div className="flex items-center gap-2">
+            <span className="size-2 rounded-full bg-primary" />
+            <h2 className="text-base font-bold text-foreground-intense">实时市场挂牌</h2>
+          </div>
+          <Link href="/market" className="text-xs font-semibold text-primary hover:underline">
             进入市集大厅 →
           </Link>
         </div>
