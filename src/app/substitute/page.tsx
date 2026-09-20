@@ -29,7 +29,6 @@ import {
   getSubstituteIndex,
   listSubstituteQuotesByAuthor,
 } from "@/server/substitute";
-import { PageHeader, PageShell } from "@/components/page-shell";
 import { SubstituteMarketRow } from "@/components/substitute-market-row";
 import { SubstituteOrderPanel } from "@/components/substitute-order-panel";
 
@@ -116,28 +115,37 @@ export default async function SubstitutePage({
   const activeDayLabel = activeDay?.label ?? date;
 
   return (
-    <PageShell width="wide">
-      <div className="border-b border-border pb-5 pt-2">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+    <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6">
+      {/* 顶部标题栏：与主页、市集完全对齐 */}
+      <header className="border-b border-border pb-8">
+        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-bold text-primary">LLeeX</span>
+              <span className="font-mono text-xs font-bold tracking-widest text-primary">
+                LLeeX
+              </span>
               <span className="text-border-strong">/</span>
               <span className="font-mono text-xs text-foreground-subtle">
-                课表空堂与代课互助
+                SWUFE CAMPUS EXCHANGE
               </span>
             </div>
-            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-foreground-intense">
-              代课互助大厅
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
+              代课互助
             </h1>
+            <p className="mt-1.5 text-sm text-foreground-muted">
+              按连续课节双向匹配 · 真实同学课表互通 · 平台担保
+            </p>
           </div>
-          <p className="text-xs text-foreground-subtle">
-            按节次双向匹配 · 真实同学课表互通 · 平台担保
-          </p>
+
+          <div className="flex items-center gap-4 text-xs font-mono text-foreground-subtle">
+            <span>实名学生认证 100%</span>
+            <span>·</span>
+            <span>无任何中介费</span>
+          </div>
         </div>
 
         {/* 交易日选择 */}
-        <section aria-label="交易日" className="mt-5 flex h-8 items-center gap-1 overflow-x-auto scrollbar-none">
+        <section aria-label="交易日" className="mt-6 flex h-8 items-center gap-1 overflow-x-auto scrollbar-none">
           {tradingDays.map((day) => {
             const active = day.key === date;
             return (
@@ -166,7 +174,7 @@ export default async function SubstitutePage({
             </div>
           ))}
         </div>
-      </div>
+      </header>
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section aria-label="代课报价盘" className="min-w-0">
@@ -271,6 +279,6 @@ export default async function SubstitutePage({
           </div>
         )}
       </section>
-    </PageShell>
+    </main>
   );
 }

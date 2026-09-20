@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@appica/ui-react/avatar";
-import { VerificationBadge } from "./verification-badge";
+
 
 export type AvatarUser = {
   username: string;
@@ -75,7 +75,12 @@ export function UserChip({
           {user.displayName}
         </span>
         {showBadge ? (
-          <VerificationBadge />
+          <span
+            title="西财实名认证"
+            className="inline-flex size-3.5 items-center justify-center rounded-full bg-primary text-[8px] font-bold text-white"
+          >
+            ✓
+          </span>
         ) : null}
         {showBio && user.college ? (
           <span className="hidden truncate text-[11px] text-foreground-subtle sm:inline">

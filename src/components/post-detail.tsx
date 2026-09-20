@@ -31,7 +31,6 @@ import { getCommentThread, getPostBySlug, getRelatedPosts } from "@/server/posts
 import { Markdown } from "./markdown";
 import { PostCard } from "./post-card";
 import { UserAvatar } from "./user-avatar";
-import { VerificationBadge, EscrowBadge } from "./verification-badge";
 import { ViewTracker } from "./view-tracker";
 import { CommentSection } from "./comment-section";
 import { ReportDialog } from "./report-dialog";
@@ -471,17 +470,15 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
           <Card className="[--card-radius:var(--radius-xl)]" contentProps={{ className: "gap-0 p-4" }}>
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-foreground-strong">发布者信息</p>
-              <EscrowBadge amount="10U" />
             </div>
             <Link href={`/u/${post.author.username}`} className="group mt-3 flex items-center gap-3">
-              <UserAvatar user={post.author} size="lg" showBadge />
+              <UserAvatar user={post.author} size="lg" />
               <span className="min-w-0">
-                <span className="flex items-center gap-1.5 truncate text-sm font-bold text-foreground-strong group-hover:text-primary">
+                <span className="truncate text-sm font-bold text-foreground-strong group-hover:text-primary">
                   {post.author.displayName}
-                  <VerificationBadge />
                 </span>
                 <span className="mt-0.5 block text-xs text-foreground-subtle">
-                  {tier.label} · 贡献 {formatCount(post.author.contribution)} · 履约 100%
+                  {tier.label} · 贡献 {formatCount(post.author.contribution)}
                 </span>
               </span>
             </Link>

@@ -7,7 +7,6 @@ import { MARKET_PATH } from "@/lib/post-links";
 import { PostCard } from "@/components/post-card";
 import { EmptyState } from "@/components/empty-state";
 import { UserAvatar } from "@/components/user-avatar";
-import { VerificationBadge, EscrowBadge } from "@/components/verification-badge";
 import { cn } from "@/lib/cn";
 import {
   getUserByUsername,
@@ -70,22 +69,16 @@ export default async function UserPage({
       : []),
   ];
 
-  const userTier = (user.contribution ?? 0) >= 30 ? "V++" : (user.contribution ?? 0) >= 10 ? "V+" : "V";
-
   return (
     <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6">
-      {/* 个人交易档案头卡：左侧信息 + 右侧信誉指标 */}
+      {/* 个人档案头卡：真实学生身份 + 活跃统计 */}
       <section className="rounded-xl border border-border bg-background-subtle p-6">
         <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
           {/* 左侧身份 */}
           <div className="flex items-start gap-4">
-            <UserAvatar user={user} size={56} showBadge />
+            <UserAvatar user={user} size={56} />
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold text-foreground-intense">{user.displayName}</h1>
-                <VerificationBadge tier={userTier} />
-                <EscrowBadge amount="100" />
-              </div>
+              <h1 className="text-xl font-bold text-foreground-intense">{user.displayName}</h1>
               <p className="mt-0.5 font-mono text-xs text-foreground-subtle">
                 @{user.username} · {user.school ?? "西南财经大学"} · 加入于 {formatDate(user.createdAt)}
               </p>
@@ -97,24 +90,22 @@ export default async function UserPage({
             </div>
           </div>
 
-          {/* 右侧信用与履约看板 */}
+          {/* 右侧互动统计 */}
           <div className="flex shrink-0 items-center divide-x divide-border rounded-lg border border-border bg-background-muted/40 px-3 py-2 text-center">
             <div className="px-3">
-              <div className="text-[10px] text-foreground-subtle">信誉等级</div>
-              <div className="font-mono text-sm font-bold text-primary">{userTier}</div>
+              <div className="text-[10px] text-foreground-subtle">发布挂牌</div>
+              <div className="font-mono text-sm font-bold text-foreground-intense">
+                {formatCount(stats.postCount)}
+              </div>
             </div>
             <div className="px-3">
-              <div className="text-[10px] text-foreground-subtle">历史履约率</div>
-              <div className="font-mono text-sm font-bold text-foreground-intense">100%</div>
-            </div>
-            <div className="px-3">
-              <div className="text-[10px] text-foreground-subtle">累计交付</div>
+              <div className="text-[10px] text-foreground-subtle">资料交付</div>
               <div className="font-mono text-sm font-bold text-foreground-intense">
                 {formatCount(stats.downloads)}
               </div>
             </div>
             <div className="px-3">
-              <div className="text-[10px] text-foreground-subtle">获赞互助</div>
+              <div className="text-[10px] text-foreground-subtle">获得点赞</div>
               <div className="font-mono text-sm font-bold text-foreground-intense">
                 {formatCount(stats.likes)}
               </div>

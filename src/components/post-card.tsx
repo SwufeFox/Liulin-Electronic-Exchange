@@ -17,7 +17,6 @@ import {
   formatSubstitutePrice,
 } from "@/lib/substitute";
 import { UserAvatar } from "./user-avatar";
-import { VerificationBadge } from "./verification-badge";
 
 const KIND_META: Record<PostKind, { label: string; icon: string; variant: "primary" | "success" | "warning" | "info" }> = {
   RESOURCE: { label: "资料", icon: "📚", variant: "primary" },
@@ -63,9 +62,6 @@ export function PostCard({
   const isFree = post.priceCents === 0;
   const isMaker = (post.author.contribution ?? 0) >= 30;
   const tradeCount = post.salesCount > 0 ? post.salesCount : (post.downloadCount > 0 ? post.downloadCount : 1);
-
-  // 信用等级计算：>=30 贡献为 V++，>=10 贡献为 V+，其余为 V
-  const creditTier = (post.author.contribution ?? 0) >= 30 ? "V++" : (post.author.contribution ?? 0) >= 10 ? "V+" : "V";
 
   return (
     <article
@@ -139,7 +135,7 @@ export function PostCard({
         </div>
       </div>
 
-      {/* 底部信用与发布时间 */}
+      {/* 底部作者与发布时间 */}
       <div className="mt-3.5 flex items-center justify-between border-t border-border/60 pt-2.5 text-xs text-foreground-subtle">
         <div className="flex min-w-0 items-center gap-1.5">
           <UserAvatar user={post.author} size="xs" />
@@ -149,9 +145,8 @@ export function PostCard({
           >
             {post.author.displayName}
           </Link>
-          <VerificationBadge tier={creditTier} />
           <span className="hidden text-[11px] text-foreground-subtle sm:inline">
-            · {tradeCount}次履约
+            · {tradeCount}次交易
           </span>
         </div>
 

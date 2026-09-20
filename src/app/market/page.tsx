@@ -48,21 +48,26 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
   const hasQuery = Boolean(query.q || query.kind || query.category || query.course || query.tag);
 
   return (
-    <main className="mx-auto max-w-5xl px-4 pb-20 pt-6 sm:px-6">
-      {/* 顶部市场索引 */}
-      <header className="border-b border-border pb-6 pt-2">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6">
+      {/* 顶部市场索引：与全站完全统一的标题与标语位置 */}
+      <header className="border-b border-border pb-8">
+        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-bold text-primary">LLeeX</span>
+              <span className="font-mono text-xs font-bold tracking-widest text-primary">
+                LLeeX
+              </span>
               <span className="text-border-strong">/</span>
               <span className="font-mono text-xs text-foreground-subtle">
-                西南财经大学 · 挂牌市集
+                SWUFE CAMPUS EXCHANGE
               </span>
             </div>
-            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-foreground-intense">
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
               市集大厅
             </h1>
+            <p className="mt-1.5 text-sm text-foreground-muted">
+              浏览在校同学发布的各类课程资料、闲置物品与求购需求
+            </p>
           </div>
 
           <div className="flex items-center gap-4 text-xs font-mono text-foreground-subtle">

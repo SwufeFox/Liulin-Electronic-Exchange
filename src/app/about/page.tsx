@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@appica/ui-react/button";
 import { MARKET_PATH } from "@/lib/post-links";
-import { PageHeader, PageShell } from "@/components/page-shell";
 
 export const metadata: Metadata = {
   title: "关于柳林电子交易所",
@@ -20,16 +19,34 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <PageShell width="narrow">
-      <PageHeader
-        title="关于柳林电子交易所"
-        description="把校园里的供给、需求和意向价格整理成可以搜索的公开信息。"
-      />
+    <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6">
+      {/* 顶部标题栏：与全站四个页面完全对齐 */}
+      <header className="border-b border-border pb-8">
+        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs font-bold tracking-widest text-primary">
+                LLeeX
+              </span>
+              <span className="text-border-strong">/</span>
+              <span className="font-mono text-xs text-foreground-subtle">
+                SWUFE CAMPUS EXCHANGE
+              </span>
+            </div>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
+              关于柳林电子交易所
+            </h1>
+            <p className="mt-1.5 text-sm text-foreground-muted">
+              把校园里的供给、需求和意向价格整理成可以搜索的公开信息。
+            </p>
+          </div>
+        </div>
+      </header>
 
-      <article className="prose-lee">
-        <h2>LEE 提供什么</h2>
+      <article className="prose-lee mt-8">
+        <h2>LLeeX 提供什么</h2>
         <p>
-          柳林电子交易所（Liulin Electronic Exchange，简称 LEE）是一项校园信息服务。
+          柳林电子交易所（Liulin Electronic Exchange，简称 LLeeX）是一项校园信息服务。
           用户可以查询和发布课程资料、求资料需求、闲置物品、求购信息，以及按日期和节次组织的代课报价。
           公开挂牌会持续保留，方便后来者通过课程、类别和关键词找到。
         </p>
@@ -43,12 +60,12 @@ export default function AboutPage() {
         <h2>价格与联系</h2>
         <p>
           页面中的价格、报价、悬赏和数量是用户发布的意向信息，不代表资金已经支付或由平台保管。
-          LEE 不提供充值、余额、托管、支付、清算或提现服务。双方需要自行核实身份、内容、时间、地点和交付条件，并在线下完成沟通与结算。
+          LLeeX 不提供充值、余额、托管、支付、清算或提现服务。双方需要自行核实身份、内容、时间、地点和交付条件，并在线下完成沟通与结算。
         </p>
 
         <h2>独立说明</h2>
         <p>
-          LEE 是独立的信息整理与检索项目，不代表学校、学院、教师或其他组织发布官方通知，也不构成任何单位对挂牌内容的认可。
+          LLeeX 是独立的信息整理与检索项目，不代表学校、学院、教师或其他组织发布官方通知，也不构成任何单位对挂牌内容的认可。
           课程安排、考试要求和校内规定应以学校及任课教师的正式信息为准。
         </p>
 
@@ -70,6 +87,6 @@ export default function AboutPage() {
         <Link href="/substitute" className={buttonVariants({ variant: "outline" })}>查看代课行情</Link>
         <Link href="/guidelines" className={buttonVariants({ variant: "ghost" })}>使用说明与责任边界</Link>
       </nav>
-    </PageShell>
+    </main>
   );
 }
