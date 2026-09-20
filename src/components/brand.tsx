@@ -44,16 +44,11 @@ export function Brand({
     >
       <LogoMark />
       <span className="min-w-0 leading-tight">
-        <span className="flex items-center gap-1.5">
-          <span className="block truncate text-base font-bold tracking-tight text-foreground-intense transition-colors group-hover:text-primary">
-            柳林电子交易所
-          </span>
-          <span className="rounded bg-primary/10 px-1 py-0.2 font-mono text-[10px] font-bold text-primary ring-1 ring-primary/20">
-            LLeeX
-          </span>
+        <span className="block truncate text-base font-bold tracking-tight text-foreground-intense transition-colors group-hover:text-primary">
+          柳林电子交易所
         </span>
         <span className="block truncate font-mono text-[9px] font-medium tracking-widest text-foreground-subtle">
-          SWUFE CAMPUS EXCHANGE
+          LIULIN ELECTRONIC EXCHANGE
         </span>
       </span>
     </Link>

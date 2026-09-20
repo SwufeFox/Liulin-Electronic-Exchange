@@ -28,7 +28,7 @@ export default function AboutPage() {
             </span>
             <span className="text-border-strong">/</span>
             <span className="font-mono text-xs text-foreground-subtle">
-              SWUFE CAMPUS EXCHANGE
+              LIULIN ELECTRONIC EXCHANGE
             </span>
           </div>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
@@ -41,7 +41,7 @@ export default function AboutPage() {
         <section>
           <h2>定位与性质</h2>
           <p>
-            柳林电子交易所（Liulin Electronic Exchange，简称 LLeeX）是面向西南财经大学校内同学的去中心化信息检索与发布工具。
+            LLeeX 是面向西南财经大学校内的去中心化信息检索与发布工具。
             本平台的核心目的在于降低校内知识资料、闲置物品与时间资源的流动壁垒。
             平台仅作为开放、中立的技术信息载体，不作为任何交易的买方、卖方、代理人、居间人或担保方。
           </p>

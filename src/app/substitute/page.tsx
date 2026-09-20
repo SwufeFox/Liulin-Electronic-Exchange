@@ -125,7 +125,7 @@ export default async function SubstitutePage({
             </span>
             <span className="text-border-strong">/</span>
             <span className="font-mono text-xs text-foreground-subtle">
-              SWUFE CAMPUS EXCHANGE
+              LIULIN ELECTRONIC EXCHANGE
             </span>
           </div>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
