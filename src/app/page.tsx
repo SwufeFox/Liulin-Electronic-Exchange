@@ -62,10 +62,10 @@ export default async function HomePage() {
               </span>
             </div>
             <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
-              柳林市场
+              柳林电子交易所
             </h1>
-            <p className="mt-1 text-sm text-foreground-muted">
-              西南财经大学数字化资料、技能与校园闲置交换市场
+            <p className="mt-1.5 text-sm text-foreground-muted">
+              让校园里的知识、物品和时间重新流通 · 西财学生自己的交换网络
             </p>
           </div>
 

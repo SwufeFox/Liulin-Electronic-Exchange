@@ -124,15 +124,15 @@ export default async function SubstitutePage({
               <span className="font-mono text-xs font-bold text-primary">LLeeX</span>
               <span className="text-border-strong">/</span>
               <span className="font-mono text-xs text-foreground-subtle">
-                校园劳务与空课互助
+                课表空堂与代课互助
               </span>
             </div>
             <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-foreground-intense">
-              代课行情大厅
+              代课互助大厅
             </h1>
           </div>
           <p className="text-xs text-foreground-subtle">
-            基于西财连续课节双向匹配 · 自由挂单与撮合
+            按节次双向匹配 · 真实同学课表互通 · 平台担保
           </p>
         </div>
 
