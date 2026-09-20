@@ -1,0 +1,522 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Alert, AlertDescription } from "@appica/ui-react/alert";
+import { Badge } from "@appica/ui-react/badge";
+import { buttonVariants } from "@appica/ui-react/button";
+import { Card, CardDescription, CardMedia } from "@appica/ui-react/card";
+import { Separator } from "@appica/ui-react/separator";
+import { cn } from "@/lib/cn";
+import { prisma } from "@/lib/db";
+import { env } from "@/lib/env";
+import { getCurrentUser } from "@/lib/auth";
+import { formatBytes, formatCount, formatDateTime, formatPostNo, formatPrice } from "@/lib/format";
+import {
+  GOODS_CONDITION_LABEL,
+  LICENSE_META,
+  POST_KIND_META,
+  RESOURCE_TYPE_LABEL,
+  TRADE_METHOD_LABEL,
+  type GoodsCondition,
+  type License,
+  type PostKind,
+  type ResourceType,
+  type TradeMethod,
+  isStaff as isStaffRole,
+} from "@/lib/domain";
+import { makerTier } from "@/lib/market";
+import { decodeParam } from "@/lib/slug";
+import { MARKET_PATH, postHref } from "@/lib/post-links";
+import { toSearchString } from "@/lib/market-query";
+import { getCommentThread, getPostBySlug, getRelatedPosts } from "@/server/posts";
+import { Markdown } from "./markdown";
+import { PostCard } from "./post-card";
+import { UserAvatar } from "./user-avatar";
+import { VerificationBadge, EscrowBadge } from "./verification-badge";
+import { ViewTracker } from "./view-tracker";
+import { CommentSection } from "./comment-section";
+import { ReportDialog } from "./report-dialog";
+import { FavoriteButton, LikeButton } from "./action-buttons";
+import { TradeCta } from "./trade-cta";
+import { ArrowRightIcon, ExternalLinkIcon, FileIcon, MessageCircleIcon } from "@appica/icons-react";
+
+/** 所有类型的挂牌共用同一个详情视图，canonical 由 /post/[slug] 的路由决定。 */
+export async function loadPostForDetail(rawSlug: string) {
+  return getPostBySlug(decodeParam(rawSlug));
+}
+
+const KIND_BADGE: Record<PostKind, "primary" | "success" | "warning" | "info"> = {
+  RESOURCE: "primary",
+  GOODS: "success",
+  WANTED: "warning",
+  EXPERIENCE: "info",
+};
+
+export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
+  const slug = decodeParam(rawSlug);
+  const post = await loadPostForDetail(slug);
+  const viewer = await getCurrentUser();
+
+  const canView =
+    post &&
+    (post.status === "PUBLISHED" ||
+      viewer?.id === post.author.id ||
+      isStaffRole(viewer?.role));
+
+  if (!post || !canView) notFound();
+
+  let liked = false;
+  let favorited = false;
+  if (viewer) {
+    const [likeRecord, favoriteRecord] = await Promise.all([
+      prisma.like.findUnique({
+        where: { postId_userId: { postId: post.id, userId: viewer.id } },
+        select: { id: true },
+      }),
+      prisma.favorite.findUnique({
+        where: { postId_userId: { postId: post.id, userId: viewer.id } },
+        select: { id: true },
+      }),
+    ]);
+    liked = Boolean(likeRecord);
+    favorited = Boolean(favoriteRecord);
+  }
+
+  const [comments, related] = await Promise.all([
+    getCommentThread(post.id),
+    getRelatedPosts(post, 4),
+  ]);
+
+  const kindMeta = POST_KIND_META[post.kind as PostKind] ?? POST_KIND_META.RESOURCE;
+  const licenseMeta = LICENSE_META[post.license as License] ?? LICENSE_META.UNKNOWN;
+  const typeLabel = post.resourceType
+    ? (RESOURCE_TYPE_LABEL[post.resourceType as ResourceType] ?? post.resourceType)
+    : null;
+  const asset = post.assets[0] ?? null;
+  const detailHref = postHref(post);
+  const loginHref = `/login?next=${encodeURIComponent(detailHref)}`;
+  const tier = makerTier(post.author.contribution);
+  const isFree = post.priceCents <= 0;
+  const isGoods = post.kind === "GOODS";
+  const marketKindHref = `${MARKET_PATH}${toSearchString({ kind: post.kind })}`;
+
+  const goodsSpecs = isGoods
+    ? [
+        {
+          label: "成色",
+          value: post.goodsCondition
+            ? GOODS_CONDITION_LABEL[post.goodsCondition as GoodsCondition]
+            : "未填写",
+        },
+        {
+          label: "交易方式",
+          value: post.tradeMethod
+            ? TRADE_METHOD_LABEL[post.tradeMethod as TradeMethod]
+            : "未填写",
+        },
+        { label: "地点", value: post.location ?? "未填写" },
+        { label: "库存", value: `${formatCount(post.stock)} 件` },
+        {
+          label: "运费",
+          value: post.shippingFeeCents > 0 ? formatPrice(post.shippingFeeCents) : "包邮 / 自提",
+        },
+      ]
+    : [];
+
+  const jsonLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": isGoods ? "Product" : "LearningResource",
+    name: post.title,
+    description: post.summary,
+    dateCreated: post.createdAt.toISOString(),
+    dateModified: post.updatedAt.toISOString(),
+    ...(isGoods
+      ? {
+          itemCondition: post.goodsCondition
+            ? `https://schema.org/${post.goodsCondition === "NEW" ? "NewCondition" : "UsedCondition"}`
+            : undefined,
+          offers: {
+            "@type": "Offer",
+            price: (post.priceCents / 100).toFixed(2),
+            priceCurrency: "CNY",
+            availability:
+              post.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            areaServed: post.location ?? "西南财经大学柳林校区",
+          },
+        }
+      : {
+          learningResourceType: typeLabel ?? kindMeta.label,
+          educationalLevel: "西南财经大学",
+          about: post.course?.name,
+        }),
+    keywords: post.tags.map(({ tag }) => tag.name),
+    author: {
+      "@type": "Person",
+      name: post.author.displayName,
+      url: `${env.siteUrl}/u/${post.author.username}`,
+    },
+    interactionStatistic: [
+      {
+        "@type": "InteractionCounter",
+        interactionType: "https://schema.org/DownloadAction",
+        userInteractionCount: post.downloadCount,
+      },
+      {
+        "@type": "InteractionCounter",
+        interactionType: "https://schema.org/LikeAction",
+        userInteractionCount: post.likeCount,
+      },
+    ],
+    license: post.license,
+    isAccessibleForFree: isFree,
+  }).replace(/</g, "\\u003c");
+
+  return (
+    <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
+      <ViewTracker postId={post.id} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
+
+      {post.status !== "PUBLISHED" ? (
+        <Alert variant="warning" layout="inline" className="mb-5 p-3">
+          <AlertDescription className="text-xs text-warning-emphasis">
+            这条内容当前状态为 {post.status}，仅作者与管理员可见。
+            {post.moderationNote ? ` 处理备注：${post.moderationNote}` : ""}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      <nav className="mb-7 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.08em] text-foreground-subtle">
+        <Link href={MARKET_PATH} className="hover:text-primary">
+          市集
+        </Link>
+        <span>/</span>
+        <Link href={marketKindHref} className="hover:text-primary">
+          {kindMeta.label}
+        </Link>
+        {post.course ? (
+          <>
+            <span>/</span>
+            <span className="text-foreground-muted">{post.course.name}</span>
+          </>
+        ) : null}
+        <span>/</span>
+        <span className="truncate text-foreground-muted">{post.title}</span>
+      </nav>
+
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <article className="min-w-0 rounded-[28px] border border-border/70 bg-background-subtle/75 p-5 shadow-[var(--lee-shadow-sm)] backdrop-blur-sm sm:p-8">
+          {post.coverImageUrl ? (
+            <Card className="mb-5" inset={false}>
+              <CardMedia>
+                {/* 封面是用户填的任意外链，next/image 需要预先白名单 remotePatterns，这里保持原生 img。 */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={post.coverImageUrl} alt="" className="aspect-16/9 w-full object-cover" />
+              </CardMedia>
+            </Card>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant={KIND_BADGE[post.kind as PostKind] ?? "primary"}>
+              {kindMeta.label}
+            </Badge>
+            {post.category ? (
+              <Badge
+                variant="outline"
+                size="sm"
+                render={
+                  <Link
+                    href={`${MARKET_PATH}${toSearchString({ category: post.category.slug })}`}
+                  />
+                }
+              >
+                {post.category.icon ? `${post.category.icon} ` : ""}
+                {post.category.name}
+              </Badge>
+            ) : null}
+            {typeLabel ? (
+              <Badge variant="soft" size="sm">
+                {typeLabel}
+              </Badge>
+            ) : null}
+            {isGoods && post.stock <= 0 ? (
+              <Badge variant="error" size="sm">
+                已售罄
+              </Badge>
+            ) : null}
+            {post.pinned ? (
+              <Badge variant="warning" size="sm">
+                置顶
+              </Badge>
+            ) : null}
+          </div>
+
+          <h1 className="mt-4 text-3xl font-black leading-tight tracking-[-0.04em] text-foreground-intense sm:text-4xl">
+            {post.title}
+          </h1>
+          <p className="mt-4 text-sm leading-7 text-foreground-muted">{post.summary}</p>
+
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-y border-border/80 py-4">
+            <Link href={`/u/${post.author.username}`} className="group flex items-center gap-2.5">
+              <UserAvatar user={post.author} size="md" />
+              <span>
+                <span className="block text-xs font-medium text-foreground-strong group-hover:text-primary">
+                  {post.author.displayName}
+                </span>
+                <span className="block text-xs text-foreground-subtle">
+                  {tier.label}
+                  {post.author.college ? ` / ${post.author.college}` : ""}
+                </span>
+              </span>
+            </Link>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground-subtle">
+              <span className="tabular">编号 {formatPostNo(post.seq)}</span>
+              <span>发布于 {formatDateTime(post.createdAt)}</span>
+              {post.course ? (
+                <span>课程：{post.course.name}</span>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <LikeButton postId={post.id} liked={liked} count={post.likeCount} returnTo={detailHref} />
+            <FavoriteButton
+              postId={post.id}
+              favorited={favorited}
+              count={post.favoriteCount}
+              returnTo={detailHref}
+            />
+            <a
+              href="#comments"
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
+            >
+              <MessageCircleIcon className="size-3.5" />
+              评论 {formatCount(post.commentCount)}
+            </a>
+          </div>
+
+          {isGoods ? (
+            <Card className="mt-6">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {goodsSpecs.map((spec) => (
+                  <div key={spec.label}>
+                    <p className="text-xs text-foreground-subtle">{spec.label}</p>
+                    <p className="mt-1 text-xs font-medium text-foreground-strong">{spec.value}</p>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          ) : null}
+
+          <div className="mt-8">
+            {post.body ? (
+              <Markdown content={post.body} />
+            ) : (
+              <p className="text-sm leading-6 text-foreground-muted">{post.summary}</p>
+            )}
+          </div>
+
+          {post.tags.length > 0 ? (
+            <div className="mt-8 flex flex-wrap gap-1.5">
+              {post.tags.map(({ tag }) => (
+                <Badge
+                  key={tag.id}
+                  variant="outline"
+                  size="sm"
+                  render={<Link href={`${MARKET_PATH}${toSearchString({ tag: tag.slug })}`} />}
+                >
+                  #{tag.name}
+                </Badge>
+              ))}
+            </div>
+          ) : null}
+
+          {isGoods ? null : (
+            <Card className="mt-8">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs text-foreground-subtle">授权声明</p>
+                  <p className="mt-1 text-xs font-medium text-foreground-strong">
+                    {licenseMeta.label}
+                  </p>
+                  <p className="mt-1 text-xs leading-4 text-foreground-subtle">
+                    {licenseMeta.hint}
+                  </p>
+                </div>
+                <Badge variant="success" size="sm">
+                  作者已声明授权状态
+                </Badge>
+              </div>
+              {post.license === "UNKNOWN" ? (
+                <>
+                  <Separator className="mt-3" />
+                  <p className="mt-3 text-xs leading-4 text-warning-emphasis">
+                    这份内容未确认授权状态。如你认为侵权，请使用页面底部的举报入口。
+                  </p>
+                </>
+              ) : null}
+            </Card>
+          )}
+
+          {related.length > 0 ? (
+            <section className="mt-10">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="text-base font-semibold text-foreground-intense">相关挂牌</h2>
+                <Link
+                  href={marketKindHref}
+                  className="inline-flex items-center gap-1 text-xs text-foreground-subtle hover:text-primary"
+                >
+                  查看更多
+                  <ArrowRightIcon className="size-3.5" />
+                </Link>
+              </div>
+              <div className="mt-4 divide-y divide-border border-y border-border">
+                {related.map((item) => (
+                  <PostCard key={item.id} post={item} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          <div className="mt-10">
+            <Separator className="mb-8" />
+            <CommentSection
+              postId={post.id}
+              loginHref={loginHref}
+              isLoggedIn={Boolean(viewer)}
+              comments={comments}
+            />
+          </div>
+
+          <div className="mt-8">
+            <Separator className="mb-6" />
+            <div className="flex justify-center">
+              <ReportDialog targetId={post.id} postId={post.id} />
+            </div>
+          </div>
+        </article>
+
+        <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
+          {/* 挂牌卡：价格是主角，数据退成纯文本，按钮是唯一行动点。 */}
+          <Card className="[--card-radius:var(--radius-xl)]" contentProps={{ className: "gap-0 p-4" }}>
+            <div className="rounded-2xl bg-primary-subtle px-4 py-6 text-center">
+              {isFree ? (
+                <p className="text-4xl font-black tracking-[-0.04em] text-success-emphasis">免费</p>
+              ) : (
+                <p className="text-4xl font-black tracking-[-0.04em] tabular text-foreground-intense">
+                  {formatPrice(post.priceCents)}
+                </p>
+              )}
+              <p className="mt-2 text-xs font-medium text-foreground-muted">
+                {kindMeta.label}
+                {post.category ? ` · ${post.category.name}` : ""}
+              </p>
+            </div>
+
+            <Separator className="mt-4" />
+
+            <div className="mt-3 text-xs leading-5 text-foreground-subtle">
+              <p>
+                {formatCount(post.viewCount)} 次浏览
+                {isGoods
+                  ? ` · ${formatCount(post.salesCount)} 次成交`
+                  : ` · ${formatCount(post.downloadCount)} 次下载`}
+              </p>
+              <p>
+                {formatCount(post.favoriteCount)} 收藏 · {formatCount(post.likeCount)} 点赞
+              </p>
+            </div>
+
+            <div className="mt-4">
+              <TradeCta
+                postId={post.id}
+                slug={post.slug}
+                kind={post.kind}
+                priceCents={post.priceCents}
+                hasExternal={Boolean(post.externalUrl)}
+                hasAsset={Boolean(asset)}
+                isOwner={Boolean(viewer && viewer.id === post.author.id)}
+                contact={post.contact}
+                isLoggedIn={Boolean(viewer)}
+                inStock={post.stock > 0}
+                href={detailHref}
+              />
+            </div>
+
+            {asset ? (
+              <div className="mt-4 flex items-start gap-2.5 rounded-lg bg-background-muted px-3 py-2.5">
+                <FileIcon className="mt-0.5 size-4 shrink-0 text-primary" />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-medium text-foreground-strong">
+                    {asset.fileName}
+                  </p>
+                  <p className="mt-0.5 text-xs text-foreground-subtle">
+                    {formatBytes(asset.sizeBytes)} · 已成交 {formatCount(asset.downloadCount)} 次
+                  </p>
+                </div>
+              </div>
+            ) : null}
+
+            {post.externalUrl && !asset ? (
+              <a
+                href={post.externalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 flex items-center gap-2 rounded-lg bg-background-muted px-3 py-2.5 text-xs text-foreground-muted hover:text-primary"
+              >
+                <ExternalLinkIcon className="size-4 text-primary" />
+                <span className="truncate">{post.externalUrl}</span>
+              </a>
+            ) : null}
+          </Card>
+
+          <Card className="[--card-radius:var(--radius-xl)]" contentProps={{ className: "gap-0 p-4" }}>
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold text-foreground-strong">发布者信息</p>
+              <EscrowBadge amount="10U" />
+            </div>
+            <Link href={`/u/${post.author.username}`} className="group mt-3 flex items-center gap-3">
+              <UserAvatar user={post.author} size="lg" showBadge />
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5 truncate text-sm font-bold text-foreground-strong group-hover:text-primary">
+                  {post.author.displayName}
+                  <VerificationBadge />
+                </span>
+                <span className="mt-0.5 block text-xs text-foreground-subtle">
+                  {tier.label} · 贡献 {formatCount(post.author.contribution)} · 履约 100%
+                </span>
+              </span>
+            </Link>
+            {post.author.bio ? (
+              <CardDescription className="mt-3 text-xs">{post.author.bio}</CardDescription>
+            ) : null}
+            <div className="mt-3 flex flex-wrap gap-2 text-xs text-foreground-subtle">
+              {post.author.college ? <span>{post.author.college}</span> : null}
+              {post.author.major ? <span>{post.author.major}</span> : null}
+              {post.author.grade ? <span>{post.author.grade}</span> : null}
+            </div>
+            <Link
+              href={`/u/${post.author.username}`}
+              className="mt-4 inline-flex text-xs font-medium text-primary hover:text-primary-strong"
+            >
+              查看主页 →
+            </Link>
+          </Card>
+
+          <Card className="[--card-radius:var(--radius-xl)]" contentProps={{ className: "gap-0 p-4" }}>
+            <p className="text-sm font-semibold text-foreground-strong">交易与版权</p>
+            <p className="mt-3 text-xs leading-4 text-foreground-subtle">
+              {isGoods
+                ? "LEE 只登记订单与进度，不经手款项：建议优先校内面交，快递请自行核对地址与物流信息。"
+                : "LEE 不鼓励上传盗版教材、付费课程与未授权内容。如发现侵权，请使用举报入口。"}
+            </p>
+            <p className="mt-2 text-xs leading-4 text-foreground-subtle">
+              同类型挂牌：
+              <Link href={marketKindHref} className="ms-1 text-primary hover:text-primary-strong">
+                {kindMeta.label}
+              </Link>
+            </p>
+          </Card>
+        </aside>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,12 @@
+# 沙箱/CI 友好的本地缓存目录：全部留在项目内，避免写入用户主目录。
+[install]
+cache = ".bun-cache"
+# 依赖的 install / postinstall 脚本一律不执行。
+# 本项目的原生依赖 better-sqlite3 在 tarball 内自带各平台预编译产物
+# （node_modules/better-sqlite3/prebuilds/*.node），其 install 脚本只是
+# 做一次「无需编译」的确认，跳过它对产物没有任何影响，同时避免在受沙箱
+# 限制的环境中因为子进程管道受限而失败。
+ignoreScripts = true
+
+[test]
+root = "."

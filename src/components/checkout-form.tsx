@@ -1,0 +1,168 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useState } from "react";
+import { Alert, AlertDescription } from "@appica/ui-react/alert";
+import { Button } from "@appica/ui-react/button";
+import { Card } from "@appica/ui-react/card";
+import { Form } from "@appica/ui-react/form";
+import { Field, FieldLabel } from "@appica/ui-react/field";
+import { Input } from "@appica/ui-react/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@appica/ui-react/select";
+import { Textarea } from "@appica/ui-react/textarea";
+import { createOrderAction, type TradeState } from "@/app/actions/trade";
+import { PAYMENT_DISABLED_NOTE, TRADE_METHOD_LABEL } from "@/lib/domain";
+import { formatPrice } from "@/lib/format";
+
+export function CheckoutForm({
+  postId,
+  kind,
+  title,
+  priceCents,
+  shippingFeeCents,
+  tradeMethod,
+  stock,
+}: {
+  postId: string;
+  kind: string;
+  title: string;
+  priceCents: number;
+  shippingFeeCents: number;
+  tradeMethod: string | null;
+  stock: number;
+}) {
+  const router = useRouter();
+  const isGoods = kind === "GOODS";
+  // 代课的名额与实物共用同一套库存机制：售罄后不能继续下单。
+  const isSubstitute = kind === "SUBSTITUTE";
+  const isStocked = isGoods || isSubstitute;
+  const soldOut = isStocked && stock <= 0;
+
+  // 只展示卖家允许的交付方式：MEETUP / EXPRESS / BOTH
+  const methodItems: Record<string, string> = {
+    MEETUP: TRADE_METHOD_LABEL.MEETUP,
+    ...(tradeMethod === "EXPRESS" || tradeMethod === "BOTH"
+      ? { EXPRESS: TRADE_METHOD_LABEL.EXPRESS }
+      : {}),
+  };
+  const defaultMethod = tradeMethod === "EXPRESS" ? "EXPRESS" : "MEETUP";
+
+  const [deliveryType, setDeliveryType] = useState(defaultMethod);
+  const [quantity, setQuantity] = useState("1");
+  const [state, formAction] = useActionState<TradeState, FormData>(createOrderAction, {});
+
+  useEffect(() => {
+    if (state.ok && state.orderId) {
+      router.push(`/orders/${state.orderId}`);
+    }
+  }, [state.ok, state.orderId, router]);
+
+  const qty = Math.max(1, Math.min(Number(quantity) || 1, Math.max(1, stock)));
+  const total = priceCents * (isStocked ? qty : 1) + (isGoods ? shippingFeeCents : 0);
+
+  return (
+    <Form action={formAction} className="space-y-5">
+      <input type="hidden" name="postId" value={postId} />
+      <input type="hidden" name="deliveryType" value={deliveryType} />
+
+      <Card contentProps={{ className: "gap-4" }}>
+        <div>
+          <p className="text-xs font-semibold text-primary">订单摘要</p>
+          <h2 className="mt-1 text-base font-semibold text-foreground-intense">{title}</h2>
+        </div>
+        <div className="space-y-2 text-sm">
+          <div className="flex justify-between text-foreground-muted">
+            <span>单价</span>
+            <span className="tabular">{formatPrice(priceCents)}</span>
+          </div>
+          {isGoods ? (
+            <div className="flex justify-between text-foreground-muted">
+              <span>运费</span>
+              <span className="tabular">
+                {shippingFeeCents > 0 ? formatPrice(shippingFeeCents) : "包邮 / 自提"}
+              </span>
+            </div>
+          ) : null}
+          <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground-intense">
+            <span>合计</span>
+            <span className="tabular text-primary">{formatPrice(total)}</span>
+          </div>
+        </div>
+        <p className="text-xs leading-4 text-foreground-subtle">{PAYMENT_DISABLED_NOTE}</p>
+      </Card>
+
+      {isStocked ? (
+        <Card contentProps={{ className: "gap-4" }}>
+          <Field name="quantity">
+            <FieldLabel>
+              {isSubstitute ? `名额（剩余 ${stock}）` : `数量（库存 ${stock} 件）`}
+            </FieldLabel>
+            <Input
+              name="quantity"
+              type="number"
+              min={1}
+              max={Math.max(1, stock)}
+              value={quantity}
+              onChange={(event) => setQuantity(event.target.value)}
+            />
+          </Field>
+
+          {isGoods ? (
+            <Field name="deliveryTypeControl">
+              <FieldLabel>交付方式</FieldLabel>
+              <Select
+                items={methodItems}
+                value={deliveryType}
+                onValueChange={(value) => setDeliveryType(String(value))}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(methodItems).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          ) : null}
+
+          <Field name="contact">
+            <FieldLabel>联系方式</FieldLabel>
+            <Input name="contact" placeholder="手机号 / 微信号，仅交易双方可见" />
+          </Field>
+
+          {isGoods && deliveryType === "EXPRESS" ? (
+            <Field name="address">
+              <FieldLabel>收货地址</FieldLabel>
+              <Textarea name="address" rows={2} placeholder="请输入收货地址" />
+            </Field>
+          ) : null}
+        </Card>
+      ) : null}
+
+      <Field name="remark">
+        <FieldLabel>订单备注（可选）</FieldLabel>
+        <Textarea name="remark" rows={2} placeholder="给卖家留言，例如自提时间、特殊要求等" />
+      </Field>
+
+      {state.error ? (
+        <Alert variant="error" layout="inline" className="p-3">
+          <AlertDescription className="text-xs">{state.error}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <Button type="submit" size="lg" className="w-full" disabled={soldOut}>
+        {soldOut ? "已售罄" : "提交订单"}
+      </Button>
+    </Form>
+  );
+}

@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import { env } from "@/lib/env";
+import { PostDetailView, loadPostForDetail } from "@/components/post-detail";
+import { POST_KIND_META, type PostKind } from "@/lib/domain";
+import { postHref } from "@/lib/post-links";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const post = await loadPostForDetail(slug);
+
+  if (!post) return { title: "挂牌不存在" };
+
+  const kindMeta = POST_KIND_META[post.kind as PostKind] ?? POST_KIND_META.RESOURCE;
+  const canonical = postHref(post);
+
+  return {
+    title: `${post.title} · ${kindMeta.label}`,
+    description: post.summary,
+    alternates: { canonical },
+    openGraph: {
+      type: "article",
+      title: post.title,
+      description: post.summary,
+      url: `${env.siteUrl}${canonical}`,
+      publishedTime: post.createdAt.toISOString(),
+      modifiedTime: post.updatedAt.toISOString(),
+    },
+    robots: post.status === "PUBLISHED" ? { index: true, follow: true } : { index: false },
+  };
+}
+
+export default async function PostDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  return <PostDetailView slug={slug} />;
+}

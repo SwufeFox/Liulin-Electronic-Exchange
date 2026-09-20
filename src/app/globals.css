@@ -1,0 +1,400 @@
+@import "tailwindcss";
+@import "@appica/ui-react/styles.css";
+
+@source "../../node_modules/@appica/ui-react/dist";
+
+/* ==========================================================================
+   柳林电子交易所 / Liulin Electronic Exchange
+   --------------------------------------------------------------------------
+   品牌锚点：柳林的「柳绿」是主色；行情只保留克制的涨跌信号色。
+   设计语言：现代互联网产品 + 极简金融终端 + 校园社区。
+   信息尽量密集，但视觉必须轻盈。
+   ========================================================================== */
+
+@theme {
+  --color-brand-50: #effcf8;
+  --color-brand-100: #d9f7ed;
+  --color-brand-200: #b6eddc;
+  --color-brand-300: #83dec6;
+  --color-brand-400: #48c7aa;
+  --color-brand-500: #20aa8e;
+  --color-brand-600: #118873;
+  --color-brand-700: #106d5e;
+  --color-brand-800: #10574c;
+  --color-brand-900: #0d483f;
+  --color-brand-950: #052b27;
+
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "SFMono-Regular", "Cascadia Code", Consolas, monospace;
+}
+
+:root,
+.light {
+  color-scheme: light;
+  --radius: 0.625rem;
+
+  --background: #f7faf9;
+  --background-subtle: #ffffff;
+  --background-muted: #edf4f3;
+  --background-strong: #dfeae8;
+  --background-inverse: #081011;
+
+  --foreground: #101a19;
+  --foreground-subtle: #5f7573;
+  --foreground-muted: #475a58;
+  --foreground-strong: #192928;
+  --foreground-emphasis: #0b1413;
+  --foreground-intense: #081011;
+  --foreground-inverse: #ffffff;
+
+  --border: #dee8e6;
+  --border-muted: #eaf1f0;
+  --border-strong: #cad7d5;
+  --border-emphasis: #9ab4b1;
+  --border-intense: #568480;
+  --border-inverse: #ffffff;
+  --border-overlay: rgb(57 197 187 / 0.14);
+
+  --primary: #209990;
+  --primary-subtle: #ebf9f8;
+  --primary-soft: #d3f5f2;
+  --primary-muted: #39c5bb;
+  --primary-strong: #177a73;
+  --primary-foreground: #ffffff;
+
+  --secondary: #526765;
+  --secondary-subtle: #f0f5f4;
+  --secondary-soft: #e1ebe9;
+  --secondary-muted: #88a19f;
+  --secondary-strong: #2e3e3c;
+  --secondary-emphasis: #1e2b29;
+  --secondary-intense: #101817;
+  --secondary-foreground: #ffffff;
+
+  --success: #128a63;
+  --success-subtle: #eaf8f2;
+  --success-soft: #d0f1e2;
+  --success-muted: #62c79f;
+  --success-strong: #0d6e4f;
+  --success-emphasis: #0a5b41;
+  --success-intense: #07402d;
+  --success-foreground: #ffffff;
+
+  --error: #dc4f5f;
+  --error-subtle: #fff0f1;
+  --error-soft: #ffdde1;
+  --error-muted: #ee919b;
+  --error-strong: #bd3748;
+  --error-emphasis: #9d2b3a;
+  --error-intense: #6f1c29;
+  --error-foreground: #ffffff;
+
+  --warning: #c07716;
+  --warning-subtle: #fff7e6;
+  --warning-soft: #fce8bc;
+  --warning-muted: #e3af58;
+  --warning-strong: #985b0b;
+  --warning-emphasis: #7c4708;
+  --warning-intense: #573005;
+  --warning-foreground: #ffffff;
+
+  --info: #23789e;
+  --info-subtle: #eef7fb;
+  --info-soft: #d4ecf5;
+  --info-muted: #72b5d0;
+  --info-strong: #1b6383;
+  --info-emphasis: #14526d;
+  --info-intense: #0e3b4e;
+  --info-foreground: #ffffff;
+
+  --focus-ring: rgb(57 197 187 / 0.35);
+  --focus-ring-input: rgb(57 197 187 / 0.22);
+  --focus-ring-primary: rgb(57 197 187 / 0.35);
+  --selection-color: rgb(57 197 187 / 0.18);
+  --opacity-disabled: 0.5;
+  --skeleton-highlight: rgb(57 197 187 / 0.1);
+
+  --lee-shadow-sm: 0 1px 2px rgb(8 16 17 / 0.04), 0 4px 12px rgb(8 16 17 / 0.03);
+  --lee-shadow-lg: 0 4px 16px rgb(8 16 17 / 0.08), 0 20px 48px rgb(8 16 17 / 0.06);
+  --lee-grid: rgb(8 16 17 / 0.035);
+}
+
+.dark {
+  color-scheme: dark;
+  --radius: 0.625rem;
+
+  --background: #081011;
+  --background-subtle: #0e1719;
+  --background-muted: #142022;
+  --background-strong: #1a292c;
+  --background-inverse: #e8f5f4;
+
+  --foreground: #e8f5f4;
+  --foreground-subtle: #799492;
+  --foreground-muted: #9eb8b6;
+  --foreground-strong: #f0f8f7;
+  --foreground-emphasis: #ffffff;
+  --foreground-intense: #ffffff;
+  --foreground-inverse: #081011;
+
+  --border: #18282a;
+  --border-muted: #121e20;
+  --border-strong: #23373a;
+  --border-emphasis: #334e52;
+  --border-intense: #496d72;
+  --border-inverse: #081011;
+  --border-overlay: rgb(57 197 187 / 0.18);
+
+  --primary: #39c5bb;
+  --primary-subtle: rgb(57 197 187 / 0.14);
+  --primary-soft: rgb(57 197 187 / 0.24);
+  --primary-muted: #64ddd5;
+  --primary-strong: #8debe4;
+  --primary-foreground: #041413;
+
+  --secondary: #859c9a;
+  --secondary-subtle: rgb(133 156 154 / 0.1);
+  --secondary-soft: rgb(133 156 154 / 0.18);
+  --secondary-muted: #a3baba;
+  --secondary-strong: #c9d7d6;
+  --secondary-emphasis: #e0ebea;
+  --secondary-intense: #f0f6f5;
+  --secondary-foreground: #081011;
+
+  --success: #35cb8a;
+  --success-subtle: rgb(53 203 138 / 0.14);
+  --success-soft: rgb(53 203 138 / 0.24);
+  --success-muted: #64dba5;
+  --success-strong: #78e2b2;
+  --success-emphasis: #2bb377;
+  --success-intense: #1d8c5b;
+  --success-foreground: #041810;
+
+  --error: #ef5a68;
+  --error-subtle: rgb(239 90 104 / 0.14);
+  --error-soft: rgb(239 90 104 / 0.24);
+  --error-muted: #f4808c;
+  --error-strong: #f6949d;
+  --error-emphasis: #dc4553;
+  --error-intense: #ba2f3c;
+  --error-foreground: #220609;
+
+  --warning: #e5a43b;
+  --warning-subtle: rgb(229 164 59 / 0.14);
+  --warning-soft: rgb(229 164 59 / 0.24);
+  --warning-muted: #ebb962;
+  --warning-strong: #f0cb84;
+  --warning-emphasis: #cf8c23;
+  --warning-intense: #a86c12;
+  --warning-foreground: #1c1002;
+
+  --info: #55b3d4;
+  --info-subtle: rgb(85 179 212 / 0.14);
+  --info-soft: rgb(85 179 212 / 0.24);
+  --info-muted: #7dc6e0;
+  --info-strong: #99d4e9;
+  --info-emphasis: #40a0c2;
+  --info-intense: #297f9d;
+  --info-foreground: #05161c;
+
+  --focus-ring: rgb(57 197 187 / 0.4);
+  --focus-ring-input: rgb(57 197 187 / 0.25);
+  --focus-ring-primary: rgb(57 197 187 / 0.4);
+  --selection-color: rgb(57 197 187 / 0.28);
+  --opacity-disabled: 0.45;
+  --skeleton-highlight: rgb(57 197 187 / 0.12);
+
+  --lee-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 24px rgb(0 0 0 / 0.2);
+  --lee-shadow-lg: 0 2px 8px rgb(0 0 0 / 0.3), 0 24px 64px rgb(0 0 0 / 0.45);
+  --lee-grid: rgb(57 197 187 / 0.04);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border, #e2eded);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "tnum" 1, "kern" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  body {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  ::selection {
+    background-color: var(--selection-color);
+    color: var(--foreground-intense);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   项目级工具类（仅保留 Appica 没有对应能力的两项）
+   -------------------------------------------------------------------------- */
+
+/* 数字对齐：行情、价格、计数用等宽数字，避免跳动。库没有对应 utility。 */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* 横向滚动条隐藏：移动端导航条用。库的 ScrollArea 是容器组件，这里是纯样式。 */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* 品牌级视觉原语：所有页面共享同一套空间、表面和运动语言。 */
+
+.lee-surface {
+  border: 1px solid var(--border);
+  background: var(--background-subtle);
+}
+
+.lee-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--primary);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.lee-kicker::before {
+  width: 1.75rem;
+  height: 1px;
+  background: currentColor;
+  content: "";
+  opacity: 0.7;
+}
+
+
+/* --------------------------------------------------------------------------
+   长文排版（Markdown 正文）
+   Appica 没有 markdown/prose 组件，这是唯一必要的自定义排版层。
+   颜色、字号、圆角全部走 role 令牌与库的字号刻度，不引入新色板。
+   -------------------------------------------------------------------------- */
+
+.prose-lee {
+  line-height: 1.7;
+  color: var(--foreground);
+  word-break: break-word;
+}
+.prose-lee > * + * {
+  margin-top: 1em;
+}
+.prose-lee h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--foreground-intense);
+  margin-top: 1.75em;
+  scroll-margin-top: 5rem;
+}
+.prose-lee h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--foreground-intense);
+  margin-top: 1.5em;
+}
+.prose-lee a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+.prose-lee a:hover {
+  color: var(--primary-strong);
+}
+.prose-lee strong {
+  font-weight: 650;
+  color: var(--foreground-intense);
+}
+.prose-lee code {
+  font-family: var(--font-mono);
+  font-size: 0.8125em;
+  background-color: var(--background-muted);
+  padding: 0.15em 0.4em;
+  border-radius: 0.3rem;
+}
+/* 代码块：用 role 令牌（浅灰底 + 细边框），语法高亮走强调色，不再自造色板。 */
+.prose-lee pre {
+  background-color: var(--background-muted);
+  color: var(--foreground-strong);
+  border: 1px solid var(--border-muted);
+  padding: 0.95rem 1.1rem;
+  border-radius: var(--radius-lg);
+  overflow-x: auto;
+  font-size: 0.8125rem;
+  line-height: 1.65;
+}
+.prose-lee pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+.prose-lee .tok-comment {
+  color: var(--foreground-subtle);
+  font-style: italic;
+}
+.prose-lee .tok-string {
+  color: var(--success-strong);
+}
+.prose-lee .tok-keyword {
+  color: var(--primary-strong);
+  font-weight: 600;
+}
+.prose-lee .tok-number {
+  color: var(--warning-emphasis);
+}
+.prose-lee ul,
+.prose-lee ol {
+  padding-left: 1.3em;
+}
+.prose-lee ul {
+  list-style: disc;
+}
+.prose-lee ol {
+  list-style: decimal;
+}
+.prose-lee li + li {
+  margin-top: 0.35em;
+}
+.prose-lee blockquote {
+  border-left: 3px solid var(--primary-muted);
+  padding-left: 0.9em;
+  color: var(--foreground-subtle);
+}

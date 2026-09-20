@@ -1,0 +1,40 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# production
+/build
+
+# local tooling caches (sandbox keeps these inside the workspace)
+/.npm-cache
+/.bun-cache
+
+# database (local dev SQLite)
+/prisma/dev.db
+/prisma/dev.db-journal
+/prisma/*.db
+/prisma/*.db-journal
+
+# generated prisma client
+/generated
+
+# uploaded files (user content — never commit)
+/storage
+
+# env
+.env
+.env*.local
+!.env.example
+
+# misc
+.DS_Store
+*.pem
+/coverage
+/logs
+*.tsbuildinfo

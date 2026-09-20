@@ -1,0 +1,316 @@
+import { prisma } from "../lib/db";
+import { shortId, slugify } from "../lib/slug";
+import {
+  SUBSTITUTE_KIND,
+  addSubstituteDays,
+  findSubstituteSlot,
+  getSubstituteSlots,
+  substituteSpreadCents,
+  type SubSide,
+  type SubstituteSlot,
+} from "../lib/substitute";
+import { allocatePostSeq } from "./posts";
+
+/** 行情盘一行报价的字段。 */
+export type SubstituteQuote = {
+  id: string;
+  slug: string;
+  seq: number;
+  side: SubSide;
+  slot: SubstituteSlot;
+  priceCents: number;
+  periods: number;
+  stock: number;
+  salesCount: number;
+  title: string;
+  summary: string;
+  body: string | null;
+  contact: string | null;
+  date: string;
+  createdAt: Date;
+  author: {
+    id: string;
+    username: string;
+    displayName: string;
+    avatarUrl: string | null;
+    contribution: number;
+  };
+};
+
+export type SubstituteSideBook = {
+  /** 最优价：求代课取最高出价，接代课取最低要价。没有挂单时为 null。 */
+  best: number | null;
+  /** 在场笔数 */
+  count: number;
+  /** 已成交笔数 */
+  volume: number;
+  /** 剩余名额合计 */
+  open: number;
+  quotes: SubstituteQuote[];
+};
+
+export type SubstituteBookRow = {
+  slot: SubstituteSlot;
+  seek: SubstituteSideBook;
+  take: SubstituteSideBook;
+  /** 求代课出价 - 接代课要价。正值表示存在可成交区间。 */
+  spreadCents: number | null;
+  midCents: number | null;
+  /** 当日最近一笔成交价 */
+  lastCents: number | null;
+};
+
+export type SubstituteBook = {
+  date: string;
+  rows: SubstituteBookRow[];
+  totals: {
+    seek: number;
+    take: number;
+    volume: number;
+    tradable: number;
+    quotedSlots: number;
+  };
+};
+
+const quoteSelect = {
+  id: true,
+  slug: true,
+  seq: true,
+  title: true,
+  summary: true,
+  body: true,
+  contact: true,
+  priceCents: true,
+  stock: true,
+  salesCount: true,
+  subSide: true,
+  subSlotId: true,
+  subDate: true,
+  subPeriods: true,
+  createdAt: true,
+  author: {
+    select: {
+      id: true,
+      username: true,
+      displayName: true,
+      avatarUrl: true,
+      contribution: true,
+    },
+  },
+} as const;
+
+type RawQuote = {
+  id: string;
+  slug: string;
+  seq: number;
+  title: string;
+  summary: string;
+  body: string | null;
+  contact: string | null;
+  priceCents: number;
+  stock: number;
+  salesCount: number;
+  subSide: string | null;
+  subSlotId: string | null;
+  subDate: string | null;
+  subPeriods: number | null;
+  createdAt: Date;
+  author: SubstituteQuote["author"];
+};
+
+function toQuote(row: RawQuote): SubstituteQuote | null {
+  const slot = findSubstituteSlot(row.subSlotId);
+  if (!slot) return null;
+  const side: SubSide = row.subSide === "TAKE" ? "TAKE" : "SEEK";
+  return {
+    id: row.id,
+    slug: row.slug,
+    seq: row.seq,
+    side,
+    slot,
+    priceCents: row.priceCents,
+    periods: row.subPeriods ?? slot.periods,
+    stock: row.stock,
+    salesCount: row.salesCount,
+    title: row.title,
+    summary: row.summary,
+    body: row.body,
+    contact: row.contact,
+    date: row.subDate ?? "",
+    createdAt: row.createdAt,
+    author: row.author,
+  };
+}
+
+async function loadQuotes(date: string): Promise<SubstituteQuote[]> {
+  const rows = await prisma.post.findMany({
+    where: { kind: SUBSTITUTE_KIND, status: "PUBLISHED", subDate: date },
+    orderBy: { createdAt: "desc" },
+    select: quoteSelect,
+  });
+  return rows.map(toQuote).filter((quote): quote is SubstituteQuote => quote !== null);
+}
+
+function emptySide(): SubstituteSideBook {
+  return { best: null, count: 0, volume: 0, open: 0, quotes: [] };
+}
+
+function buildSide(quotes: SubstituteQuote[], side: SubSide): SubstituteSideBook {
+  const side_quotes = quotes.filter((quote) => quote.side === side);
+  if (side_quotes.length === 0) return emptySide();
+  const prices = side_quotes.map((quote) => quote.priceCents);
+  return {
+    best: side === "SEEK" ? Math.max(...prices) : Math.min(...prices),
+    count: side_quotes.length,
+    volume: side_quotes.reduce((sum, quote) => sum + quote.salesCount, 0),
+    open: side_quotes.reduce((sum, quote) => sum + quote.stock, 0),
+    quotes: side_quotes,
+  };
+}
+
+/** 把当日报价整理成行情盘：每个时段一行，左侧求代课、右侧接代课。 */
+export async function getSubstituteBook(date: string): Promise<SubstituteBook> {
+  const quotes = await loadQuotes(date);
+
+  const rows: SubstituteBookRow[] = getSubstituteSlots().map((slot) => {
+    const slotQuotes = quotes.filter((quote) => quote.slot.id === slot.id);
+    const seek = buildSide(slotQuotes, "SEEK");
+    const take = buildSide(slotQuotes, "TAKE");
+    const spreadCents = substituteSpreadCents(seek.best, take.best);
+    const lastCents = slotQuotes.find((quote) => quote.salesCount > 0)?.priceCents ?? null;
+    return {
+      slot,
+      seek,
+      take,
+      spreadCents,
+      midCents:
+        seek.best !== null && take.best !== null
+          ? Math.round((seek.best + take.best) / 2)
+          : null,
+      lastCents,
+    };
+  });
+
+  const seek = buildSide(quotes, "SEEK");
+  const take = buildSide(quotes, "TAKE");
+
+  return {
+    date,
+    rows,
+    totals: {
+      seek: seek.count,
+      take: take.count,
+      volume: quotes.reduce((sum, quote) => sum + quote.salesCount, 0),
+      tradable: rows.filter((row) => row.spreadCents !== null && row.spreadCents >= 0).length,
+      quotedSlots: rows.filter((row) => row.seek.count + row.take.count > 0).length,
+    },
+  };
+}
+
+/**
+ * 代课指数：当日所有报价的成交加权每节报酬（没有成交时退回挂单均价）。
+ * 同时给出与前一日相比的变化，供行情盘顶部展示。
+ */
+export async function getSubstituteIndex(date: string) {
+  const [current, previous] = await Promise.all([
+    loadQuotes(date),
+    loadQuotes(addSubstituteDays(date, -1)),
+  ]);
+
+  const weighted = (quotes: SubstituteQuote[]) => {
+    const traded = quotes.filter((quote) => quote.salesCount > 0);
+    const pool = traded.length > 0 ? traded : quotes;
+    const weight = pool.reduce((sum, quote) => sum + Math.max(1, quote.salesCount), 0);
+    if (weight === 0) return null;
+    const total = pool.reduce(
+      (sum, quote) => sum + quote.priceCents * Math.max(1, quote.salesCount),
+      0,
+    );
+    return Math.round(total / weight);
+  };
+
+  const value = weighted(current);
+  const base = weighted(previous);
+  const changePct =
+    value !== null && base !== null && base > 0
+      ? Number((((value - base) / base) * 100).toFixed(2))
+      : null;
+
+  return { value, changePct, sample: current.length };
+}
+
+export type SubstituteQuoteInput = {
+  authorId: string;
+  side: SubSide;
+  slotId: string;
+  date: string;
+  priceCents: number;
+  stock: number;
+  title?: string;
+  summary?: string;
+  body?: string;
+  contact?: string;
+};
+
+/** 发布一条代课报价。挂牌编号与市集共用同一套自增序列。 */
+export async function createSubstituteQuote(
+  input: SubstituteQuoteInput,
+): Promise<{ ok: true; slug: string } | { ok: false; error: string }> {
+  const slot = findSubstituteSlot(input.slotId);
+  if (!slot) return { ok: false, error: "请选择一个有效的代课时段。" };
+
+  const title = input.title?.trim() || `${input.date} ${slot.label} 代课`;
+  const slug = `${slugify(title) || "daike"}-${shortId()}`;
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const seq = await allocatePostSeq(tx);
+      return tx.post.create({
+        data: {
+          slug,
+          seq,
+          kind: SUBSTITUTE_KIND,
+          title,
+          summary: input.summary?.trim() || `${slot.label} · ${slot.periods} 节`,
+          body: input.body?.trim() || null,
+          authorId: input.authorId,
+          priceCents: Math.max(0, Math.round(input.priceCents)),
+          contact: input.contact?.trim() || null,
+          stock: Math.max(1, Math.min(99, Math.round(input.stock))),
+          subSide: input.side,
+          subSlotId: slot.id,
+          subDate: input.date,
+          subPeriods: slot.periods,
+        },
+        select: { id: true },
+      });
+    });
+    return { ok: true, slug };
+  } catch (error) {
+    console.error("[createSubstituteQuote]", error);
+    return { ok: false, error: "发布失败，请稍后再试。" };
+  }
+}
+
+/** 下架自己的报价。 */
+export async function withdrawSubstituteQuote(
+  postId: string,
+  authorId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const updated = await prisma.post.updateMany({
+    where: { id: postId, authorId, kind: SUBSTITUTE_KIND },
+    data: { status: "REMOVED" },
+  });
+  if (updated.count === 0) return { ok: false, error: "没有找到这条报价。" };
+  return { ok: true };
+}
+
+/** 当前用户在某个交易日的挂单。 */
+export async function listSubstituteQuotesByAuthor(authorId: string, date: string) {
+  const rows = await prisma.post.findMany({
+    where: { kind: SUBSTITUTE_KIND, status: "PUBLISHED", authorId, subDate: date },
+    orderBy: { createdAt: "desc" },
+    select: quoteSelect,
+  });
+  return rows.map(toQuote).filter((quote): quote is SubstituteQuote => quote !== null);
+}

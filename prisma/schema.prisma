@@ -1,0 +1,462 @@
+// 柳林电子交易所 / Liulin Electronic Exchange (LEE)
+// 数据模型 —— 校园数字资料市场
+//
+// 设计原则：
+// 1. 内容单位统一为 Post（资料 RESOURCE / 求资料 WANTED），一条资料 = 一个帖子 = 一个独立 URL。
+// 2. 计数（views/downloads/likes/favorites/comments）冗余存储在 Post 上，
+//    由 src/server/counters.ts 统一原子自增，保证列表页排序无需 N+1 聚合查询。
+// 3. Course 是一等公民：SEO 与搜索的核心是「西南财经大学 + 课程 + 资料」长尾。
+// 4. 全部金额以「分」为整数存储，避免浮点误差（MVP 不做真实支付，但字段先立住）。
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ---------------------------------------------------------------------------
+// 用户与认证
+// ---------------------------------------------------------------------------
+
+model User {
+  id           String  @id @default(cuid())
+  username     String  @unique // 登录名 / @handle，用于 /u/[username]
+  displayName  String // 展示昵称
+  email        String? @unique // 预留校园邮箱；MVP 不强制验证
+  passwordHash String
+  avatarUrl    String? // 外链头像或 /api/avatar/[id] 生成的字母头像
+  bio          String?
+  // 校园身份（可选，不强制认证）
+  school       String? @default("西南财经大学")
+  college      String? // 学院，如「金融学院」
+  major        String? // 专业
+  grade        String? // 年级，如「2023级」
+
+  role     String @default("USER") // USER | MODERATOR | ADMIN
+  status   String @default("ACTIVE") // ACTIVE | BANNED
+  banReason String?
+
+  // 贡献度：做市商等级由该值派生（见 src/lib/market.ts）
+  contribution Int @default(0)
+
+
+  // MVP 只做订单处理，不做支付：User 上不再有余额字段
+  reputation   Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lastSeenAt DateTime?
+
+  posts         Post[]
+  comments      Comment[]
+  likes         Like[]
+  favorites     Favorite[]
+  downloads     Download[]
+  reportsMade   Report[]   @relation("ReportReporter")
+  reportsHandled Report[]  @relation("ReportResolver")
+  sessions      Session[]
+
+  ordersBought  Order[] @relation("OrderBuyer")
+  ordersSold    Order[] @relation("OrderSeller")
+  orderMessages OrderMessage[]
+  reviewsWritten Review[] @relation("ReviewAuthor")
+  reviewsReceived Review[] @relation("ReviewTarget")
+
+  @@index([contribution])
+  @@index([status])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique // 随机不透明令牌的 sha256，原文只存在于 HttpOnly Cookie
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent String?
+  ipHash    String? // 仅存哈希，不落明文 IP
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ---------------------------------------------------------------------------
+// 分类体系：Course（课程）+ Category（领域）+ Tag（自由标签）
+// ---------------------------------------------------------------------------
+
+model Course {
+  id        String  @id @default(cuid())
+  slug      String  @unique // jiliang-jingji-xue
+  name      String  @unique // 计量经济学
+  code      String? // 课程代码，如 FIN301
+  college   String? // 开课学院
+  credits   Float?
+  summary   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  posts Post[]
+
+  @@index([name])
+}
+
+model Category {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  name        String
+  description String?
+  icon        String? // 单个 emoji 或短符号，用于卡片角标
+  sortOrder   Int     @default(0)
+  createdAt   DateTime @default(now())
+
+  posts Post[]
+
+  @@index([sortOrder])
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String   @unique
+  useCount  Int      @default(0) // 冗余计数，用于热门标签与搜索建议
+  createdAt DateTime @default(now())
+
+  posts PostTag[]
+
+  @@index([useCount])
+}
+
+model PostTag {
+  postId String
+  tagId  String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@index([tagId])
+}
+
+// ---------------------------------------------------------------------------
+// 核心内容：Post
+// ---------------------------------------------------------------------------
+
+model Post {
+  id    String @id @default(cuid())
+  slug  String @unique // SEO 友好 URL: /resources/jiliang-jingji-xue-2026-final
+  // 挂牌编号：按创建顺序递增，站内展示为 #00001（由应用层在事务里分配）
+  seq   Int    @unique
+  kind  String @default("RESOURCE") // RESOURCE（挂牌资料）| WANTED（求资料）
+  title String
+  // 纯文本摘要，用于列表页与 meta description
+  summary String
+  // 详情正文（Markdown 子集）
+  body    String?
+
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  courseId String?
+  course   Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  tags PostTag[]
+
+  // 资料属性
+  resourceType String? // NOTE 自制笔记 | PAST_EXAM 往年题 | TEMPLATE 模板 | DATASET 数据集 | SLIDES 课件 | CODE 代码 | SUMMARY 整理 | OTHER
+  // 授权声明：平台鼓励原创 / 授权 / 开源 / 公共领域内容
+  license String @default("ORIGINAL") // ORIGINAL 原创 | AUTHORIZED 已获授权 | OPEN 开源 | PUBLIC_DOMAIN 公共领域 | UNKNOWN 未确认
+
+  // 价格：分。0 = 免费。MVP 不做真实支付，有偿资料仅展示价格与联系方式。
+  priceCents Int @default(0)
+  contact    String? // 有偿资料的联系方式（微信/邮箱等，仅登录用户可见）
+
+  // 外部链接型资料（无文件时使用）
+  externalUrl String?
+
+  status String @default("PUBLISHED") // PUBLISHED | HIDDEN（被举报下架）| REMOVED（已删除，保留行以便审计）
+  // 审核备注（下架原因）
+  moderationNote String?
+  hiddenAt       DateTime?
+
+  pinned Boolean @default(false) // 置顶（用于「今日热门」人工干预位）
+  // 卡片封面图（外链 URL）。没有封面时列表页按类型显示图标缩略图。
+  coverImageUrl String?
+  // 实物交易属性（kind = GOODS 时使用）
+  goodsCondition   String? // NEW | LIKE_NEW | GOOD | FAIR | PARTS
+  location         String? // 自提地点，如「柳林校区西门」
+  tradeMethod      String? // MEETUP | EXPRESS | BOTH
+  stock            Int     @default(1)
+  shippingFeeCents Int     @default(0)
+  salesCount       Int     @default(0)
+
+  // 代课交易属性（kind = SUBSTITUTE 时使用）。代课是独立市场，不进市集信息流。
+  subSide    String? // SEEK 求代课（我需要有人替我上课）| TAKE 接代课（我可以去代课）
+  subSlotId  String? // 时段 id，如 morning-1-2 / afternoon-2-4
+  subDate    String? // 上课日期 YYYY-MM-DD
+  subPeriods Int? // 连续节数 2 | 3
+
+  // 冗余计数（排序信号）
+  viewCount     Int @default(0)
+  downloadCount Int @default(0)
+  likeCount     Int @default(0)
+  favoriteCount Int @default(0)
+  commentCount  Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assets    Asset[]
+  comments  Comment[]
+  likes     Like[]
+  favorites Favorite[]
+  downloads Download[]
+  reports   Report[]
+  orders    Order[]
+  reviews   Review[]
+  // 列表页默认排序
+  @@index([status, kind, createdAt])
+  @@index([status, kind, downloadCount])
+  @@index([status, kind, likeCount])
+  @@index([authorId, createdAt])
+  @@index([courseId])
+  @@index([categoryId])
+  @@index([pinned, createdAt])
+}
+
+model Asset {
+  id String @id @default(cuid())
+
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  fileName String // 原始文件名（展示 + 下载名）
+  // 存储键。local: 相对 storage/ 的路径；未来接 S3 时换前缀即可。
+  storageKey String
+  mimeType   String
+  sizeBytes  Int
+  checksum   String? // sha256，用于去重与完整性校验
+
+  downloadCount Int @default(0)
+  createdAt     DateTime @default(now())
+
+  @@index([postId])
+  @@index([checksum])
+}
+
+// ---------------------------------------------------------------------------
+// 社区互动
+// ---------------------------------------------------------------------------
+
+model Comment {
+  id     String @id @default(cuid())
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  // 一级评论 replyToId 为 null；二级回复指向父评论（MVP 仅两级）
+  replyToId String?
+  replyTo   Comment?  @relation("CommentReplies", fields: [replyToId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
+
+  body String
+
+  status String @default("VISIBLE") // VISIBLE | HIDDEN | REMOVED
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([postId, createdAt])
+  @@index([authorId])
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId])
+  @@index([userId, createdAt])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId])
+  @@index([userId, createdAt])
+}
+
+model Download {
+  id     String @id @default(cuid())
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  assetId String?
+  // 登录用户；匿名下载为 null（平台允许游客下载免费资料，靠 visitorHash 去重）
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  // 匿名访客标识（IP + UA 的加盐哈希），不存明文 IP
+  visitorHash String?
+  ipHash      String?
+
+  createdAt DateTime @default(now())
+
+  @@index([postId, createdAt])
+  @@index([userId, createdAt])
+  @@index([visitorHash])
+}
+
+// ---------------------------------------------------------------------------
+// 内容安全：举报与处置
+// ---------------------------------------------------------------------------
+
+model Report {
+  id String @id @default(cuid())
+
+  // 举报对象：POST | COMMENT | USER
+  targetType String
+  targetId   String
+  // 冗余快照，便于举报列表展示与审计（目标被删除后仍可追溯）
+  targetLabel String?
+
+  postId String?
+  post   Post?   @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  reporterId String?
+  reporter   User?   @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+
+  // INFRINGEMENT 侵权 | PORNOGRAPHY 色情 | MALWARE 恶意文件 | FRAUD 欺诈 | SPAM 垃圾内容 | OTHER 其他
+  reason  String
+  detail  String?
+  contact String? // 权利人联系方式（侵权投诉用）
+
+  status String @default("OPEN") // OPEN | RESOLVED | REJECTED
+
+  handledById String?
+  handledBy   User?     @relation("ReportResolver", fields: [handledById], references: [id], onDelete: SetNull)
+  handledAt   DateTime?
+  handleNote  String?
+
+  createdAt DateTime @default(now())
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@index([postId])
+  // 同一用户对同一对象只保留一条待处理举报（应用层保证，索引辅助查询）
+  @@index([reporterId, targetType, targetId])
+}
+
+// ---------------------------------------------------------------------------
+// 市场统计：按天聚合的行情快照，用于「24H 成交量 / 新增挂牌 / 市场指数」
+// ---------------------------------------------------------------------------
+
+model MarketStat {
+  id   String @id @default(cuid())
+  // 统计日期（UTC+8 自然日），格式 YYYY-MM-DD
+  date String @unique
+
+  newPosts      Int @default(0) // 新增挂牌
+  newUsers      Int @default(0) // 新增用户
+  downloads     Int @default(0) // 成交量（下载）
+  views         Int @default(0) // 浏览量
+  comments      Int @default(0)
+  likes         Int @default(0)
+  favorites     Int @default(0)
+  reportsOpened Int @default(0)
+
+  updatedAt DateTime @updatedAt
+
+  @@index([date])
+}
+// ---------------------------------------------------------------------------
+// 交易系统：订单、站内留言、评价
+// MVP 只做「订单处理」，不接支付通道：订单登记双方意图与进度，结算由线下完成。
+// ---------------------------------------------------------------------------
+
+model Order {
+  id      String @id @default(cuid())
+  orderNo String @unique // LEE + 时间戳 + 随机码
+
+  buyerId String
+  buyer   User   @relation("OrderBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  sellerId String
+  seller   User  @relation("OrderSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  postId   String?
+  post     Post?  @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  // 下单时的冗余快照，防止帖子修改后订单信息变化
+  title      String
+  kind       String // RESOURCE | GOODS
+  unitPriceCents  Int
+  quantity        Int @default(1)
+  shippingFeeCents Int @default(0)
+  totalCents      Int
+
+  // PENDING 待卖家确认 | ACCEPTED 交易中 | COMPLETED 已完成 | CANCELLED 已取消
+  status       String @default("PENDING")
+  deliveryType String? // DOWNLOAD | MEETUP | EXPRESS | ONLINE
+  contact      String?
+  address      String?
+  remark       String?
+  cancelReason String?
+
+  acceptedAt  DateTime?
+  completedAt DateTime?
+  cancelledAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages OrderMessage[]
+  review   Review?
+
+  @@index([buyerId, createdAt])
+  @@index([sellerId, createdAt])
+  @@index([status, createdAt])
+  @@index([postId])
+}
+
+model OrderMessage {
+  id      String @id @default(cuid())
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  senderId String
+  sender   User  @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body    String
+  createdAt DateTime @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+model Review {
+  id      String @id @default(cuid())
+  orderId String @unique
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  postId  String?
+  post    Post?  @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  authorId     String
+  author       User   @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  targetUserId String
+  targetUser   User   @relation("ReviewTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+
+  rating Int // 1-5
+  body   String?
+  createdAt DateTime @default(now())
+
+  @@index([targetUserId, createdAt])
+  @@index([postId])
+}

@@ -1,0 +1,231 @@
+# 柳林电子交易所 / Liulin Electronic Exchange (LEE)
+
+面向西南财经大学学生的**数字资料 + 校园实物**交换社区。LEE 不是网盘资料站，也不是传统论坛，
+而是一个由 **电子资料市场 + 实物市场 + 社区 + 搜索入口** 组成的信息市场。
+
+- 英文名：Liulin Electronic Exchange
+- 简称：LEE
+- 当前阶段：MVP。核心闭环已经跑通：**搜索 → 找到资料/商品 → 交易/下载 → 发布 → 评论反馈**。
+
+## 技术栈
+
+- Next.js 16（App Router / Server Actions / Route Handlers）
+- React 19 + TypeScript
+- Tailwind CSS v4 + @appica/ui-react
+- Prisma 7 + SQLite（项目内 node:sqlite driver adapter，无需原生扩展）
+- Zod
+- Bun（本地单元测试）
+
+## 本地启动
+
+```bash
+npm install
+
+# 1. 准备环境变量
+cp .env.example .env
+
+# 2. 生成 Prisma Client
+npm run db:generate
+
+# 3. 初始化 SQLite
+npm run db:init
+
+# 4. 写入开发种子数据
+npm run db:seed
+
+# 5. 启动开发服务器
+npm run dev
+
+# 受限沙箱无法执行 next dev 时，可改用生产模式：
+npm run build
+npm run start
+```
+
+打开 <http://localhost:3000>。
+
+> 需要 Node `>= 22.5.0`。项目使用 Node 内置 `node:sqlite` 访问数据库，不再依赖 `better-sqlite3` 原生模块编译。
+> 如果你本机的 Prisma engine 正常，也可以用 `npm run db:push` 代替 `npm run db:init`。
+
+### 种子账号
+
+种子脚本会创建 8 个演示账号，密码统一为 `lee123456`：
+
+```text
+linyuan / luoqi / chenxi / yangfan / xiaoyu / jiangnan / muyu / demo
+```
+
+`demo` 账号只建议在本地开发环境使用。
+
+## 常用脚本
+
+| 命令 | 说明 |
+| --- | --- |
+| `npm run dev` | 启动开发服务器 |
+| `npm run build` | 生产构建（受限沙箱自动使用 worker threads 完成 page data 收集） |
+| `npm run typecheck` | TypeScript 检查 |
+| `npm run lint` | ESLint |
+| `npm test` | Bun 单元测试 |
+| `npm run verify` | typecheck + lint + test |
+| `npm run db:push` | Prisma schema 同步到 SQLite |
+| `npm run db:init` | 使用 `prisma/schema.sql` 创建本地库 |
+| `npm run db:seed` | 写入种子数据 |
+| `npm run db:studio` | 打开 Prisma Studio |
+| `npm run e2e` | 对运行中的实例做 HTTP 验收（需要先 build + start） |
+| `npm run e2e:orders` | 订单流程验收（下单 → 确认 → 完成 → 评价 → 取消） |
+
+### 端到端验收
+
+**HTTP 层**：`scripts/e2e-http.mts` 会对运行中的生产实例做一轮真实 HTTP 验收：公开页面渲染、
+实物挂牌的独立 URL 与 canonical、登录态订单页、越权访问、搜索、sitemap 与下单页保护。
+
+```bash
+npm run db:reset
+npm run build
+npm run start -- -p 3210        # 另开一个终端
+
+# 再回到项目目录执行验收
+E2E_BASE_URL=http://127.0.0.1:3210 npm run e2e
+```
+
+**服务层**：`scripts/e2e-orders.mts` 直接驱动 `src/server/orders.ts`，覆盖订单全流程与库存增减。
+它会真实写入本地库，跑完记得 `npm run db:reset` 恢复演示数据。
+
+```bash
+npm run e2e:orders
+```
+
+> 两个脚本都复用 `src/lib` 与 `src/server` 源码，通过 `scripts/register-ts.mjs` 注册解析钩子，
+> 因此只能用 **Node** 运行；Bun 目前不支持 `node:sqlite`，无法加载项目的数据层。
+
+## 信息架构：两个市场，一条详情路由
+
+**市集**是主市场：资料 / 实物 / 求资料 / 经验**不是四个板块，而是同一条信息流上的一个筛选维度**；
+课程、分类、标签同样只是挂牌的属性。
+
+**代课**是完全独立的第二个市场（`/substitute`），按交易日 + 连续节次组织，有自己的双向行情盘，
+**不进市集信息流**，市集的计数与 sitemap 也一律排除它。
+
+项目处于 **in dev** 阶段，没有历史包袱：合并时直接做 breaking change，
+**不留重定向、不留兼容层**。
+
+| 入口 | 说明 |
+| --- | --- |
+| `/` | 公共主页：品牌入口 + 登录 / 注册 |
+| `/market` | 登录后的市集面板：搜索 + 类型筛选 + 排序 + 分类/标签 + 分页 |
+| `/market?kind=RESOURCE` | 登录后只看资料（GOODS / WANTED / EXPERIENCE 同理） |
+| `/post/[slug]` | **唯一的详情路由**：所有类型共用，`Product` / `LearningResource` JSON-LD 按类型切换 |
+| `/substitute` | 登录后的代课市场：时段行情盘（求代课 / 接代课 两侧报价）+ 下单面板 |
+| `/substitute?date=YYYY-MM-DD` | 登录后切换到未来 7 个交易日中的某一天 |
+
+已删除的路由：`/resources`、`/goods`、`/wanted`、`/experience`、`/search`（均返回 404），
+以及课程库 `/courses`（课程仍是挂牌属性，但不再是一级入口）。
+搜索和筛选都收敛进 `/market` 的查询参数。
+
+## 已实现的核心页面
+
+- `/publish` **挂售**：一个页面选类型（资料 / 实物 / 求资料 / 经验），表单只显示该类型需要的字段
+- `/market` 市集信息流：类型筛选、排序、分类 / 标签侧栏、分页
+- `/post/[slug]` 详情：正文、文件或外链、下单入口、点赞、收藏、评论、举报
+- `/substitute` **代课市场**：行情盘、双向报价、我的挂单、发布与撤单
+- `/u/[username]` 个人主页：我的挂牌、收藏、下载、点赞
+- `/orders` / `/orders/[id]`：我买到的 / 我卖出的、状态时间线、站内留言、评价
+- `/login` / `/register` 账号登录与注册
+- `/admin/reports` 管理员举报处理：隐藏、删除、封禁作者
+
+### UI 全部基于 Appica UI
+
+界面不再手写等效组件，统一使用 `@appica/ui-react`：
+
+| 场景 | 组件 |
+| --- | --- |
+| 表单与校验 | `Form`（服务端字段错误回填）+ `Field` / `FieldLabel` / `FieldError` |
+| 下拉选择 | `Select` / `SelectTrigger` / `SelectContent` / `SelectItem` |
+| 卡片与容器 | `Card` / `CardHeader` / `CardTitle` / `CardDescription` |
+| 类型筛选 | `ToggleGroup` + `Toggle`（组合 `Button`） |
+| 状态与标签 | `Badge`（可 `render` 成链接，用于标签/分类筛选） |
+| 导航 | `Navigation` / `NavigationList` / `NavigationLink` |
+| 分页 | `Pagination` / `PaginationList` / `PaginationLink` / `PaginationEllipsis` |
+| 行情表 | `Table` / `TableHeader` / `TableRow` / `TableCell` |
+| 布局 | `Card`（替代原先自定义的 `.card` 工具类） |
+
+## 校园实物与订单
+
+- 实物挂牌：成色、地点、交易方式、库存、运费
+- `/goods/[slug]` 商品详情（独立 URL + `Product` JSON-LD）
+- `/orders/new?postId=...` 确认订单：数量、自提 / 快递、联系方式、收货地址
+
+**订单只做「登记与流转」，不做支付**：资金结算由交易双方线下自行完成，平台不经手任何款项。
+
+```text
+PENDING（待卖家确认）→ ACCEPTED（交易中）→ COMPLETED（已完成）
+        ↘ CANCELLED（买家取消 / 卖家拒绝，实物库存与代课名额回补）
+```
+
+- 下单即占用实物库存；取消、拒绝都会把库存加回去。
+- 卖家确认后，买家才能下载付费资料（`/files/[assetId]` 会校验）；免费资料任何人可下载。
+- 订单完成后买家可以评价一次，评分累计到卖家的 `reputation`。
+
+## 代课市场（独立市场）
+
+代课 **不是市集里的一个类型**，而是与市集平行的第二个市场。它在 `Post` 上使用
+`kind = "SUBSTITUTE"`，并额外带四个字段：
+
+```text
+subSide    SEEK 求代课（我出报酬找人替我上） | TAKE 接代课（我去上，收报酬）
+subSlotId  时段 id，如 morning-1-2 / afternoon-2-4 / evening-1-3
+subDate    上课日期 YYYY-MM-DD
+subPeriods 连续节数 2 | 3
+```
+
+口径参照期权行情盘：
+
+| 行情盘概念 | LEE 代课 |
+| --- | --- |
+| 行权价那一行 | 时段（连续 2–3 节） |
+| Calls / Puts 两侧 | 左侧「求代课」/ 右侧「接代课」 |
+| 买价 / 卖价 | 求方出价 / 接方要价 |
+| 成交量、持仓量 | 已成交笔数、在场挂单与剩余名额 |
+| 价差 | 求代课最优出价 − 接代课最优要价，`≥ 0` 即标记「可成交」 |
+
+每天 12 节课：上午 4、下午 5、晚上 3。连续 2–3 节且**不跨越半天边界**，
+因此一共能组合出 15 个时段（上午 5、下午 7、晚上 3）。
+
+- 发布与撤单走 `/substitute` 页面的下单面板，`createSubstituteQuote` 与市集共用同一套挂牌编号序列。
+- 代课报价同样挂在 `/post/[slug]` 详情上，因此点赞、评论、举报、订单流程全部复用。
+- 代课报价的 `stock` 是剩余名额，与实物库存共用「下单占用 / 取消回补」机制。
+- 代课挂牌**不会**出现在 `/market` 信息流、市集统计与 sitemap 中。
+
+## 数据模型
+
+关键模型位于 `prisma/schema.prisma`：
+
+```text
+User, Session, Course, Category, Tag, PostTag,
+Post, Asset, Comment, Like, Favorite, Download, Report, MarketStat,
+Order, OrderMessage, Review
+```
+
+设计要点：
+
+1. `Post` 是唯一内容单位：资料 / 求资料 / 经验帖 / 实物 / 代课 = 一个帖子 = 一个独立 URL。
+2. 计数冗余在 `Post` 上，互动行为在事务中原子自增，便于列表排序。
+3. 课程（Course）仍是挂牌的属性与 SEO 长尾来源，但不再是一级入口。
+4. 金额统一以「分」存储。**MVP 不做支付**：订单只记录双方意图与进度，不产生任何资金流水。
+5. 订单保存下单时的标题与价格快照，帖子被修改或下架也不影响历史订单。
+6. 代课用 `kind = "SUBSTITUTE"` + `subSide` / `subSlotId` / `subDate` / `subPeriods` 表达，
+   市集侧的查询一律带 `kind != "SUBSTITUTE"`，两个市场在数据层就分开了。
+
+## 版权与内容安全
+
+LEE 鼓励原创、授权、开源与公共领域内容。发布时必须选择授权声明；
+资料页提供举报入口，管理员处理流程与删除 / 隐藏能力已在数据模型中预留。
+
+## 当前不做的事情
+
+- 支付通道、资金担保与退款流程（订单只做登记，结算走线下）
+- 复杂推荐算法与 App
+- AI 聊天
+- 会员体系与几十种等级
+- 虚假行情：代课行情盘上的每个数字都来自真实挂单，不生成模拟 K 线或撮合动画
+
+先把「挂售 → 浏览 → 订单」这条主线做扎实，再谈增长与商业化。
