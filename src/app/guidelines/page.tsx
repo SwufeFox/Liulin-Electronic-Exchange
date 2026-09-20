@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader, PageShell } from "@/components/page-shell";
+import { buttonVariants } from "@appica/ui-react/button";
+import { MARKET_PATH } from "@/lib/post-links";
 
 export const metadata: Metadata = {
-  title: "使用说明与责任边界",
+  title: "用户协议与免责声明",
   description:
-    "柳林电子交易所的发布说明、版权与隐私处理方式、交易风险提示、举报下架流程及平台责任边界。",
-  keywords: ["柳林电子交易所使用说明", "校园二手交易注意事项", "课程资料版权", "代课信息风险", "LEE 举报"],
+    "柳林电子交易所（LLeeX）平台服务协议、法律中立声明、免责条款与避风港原则。",
+  keywords: ["柳林电子交易所用户协议", "LLeeX 免责声明", "校园信息平台协议", "避风港原则"],
   alternates: { canonical: "/guidelines" },
   openGraph: {
-    title: "柳林电子交易所使用说明与责任边界",
-    description: "发布、联系、版权、隐私、风险提示与问题内容处理说明。",
+    title: "用户协议与免责声明 - LLeeX",
+    description: "平台角色、中立通道声明、完全责任限制与避风港原则。",
     type: "article",
     url: "/guidelines",
   },
@@ -18,64 +19,88 @@ export const metadata: Metadata = {
 
 export default function GuidelinesPage() {
   return (
-    <PageShell width="narrow">
-      <PageHeader
-        title="使用说明与责任边界"
-        description="少量必要边界，帮助发布者和浏览者判断信息、保护隐私并自行完成交易。"
-      />
+    <main className="mx-auto max-w-4xl px-4 pb-20 pt-8 sm:px-6">
+      <header className="border-b border-border pb-8">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs font-bold tracking-widest text-primary">
+              LLeeX
+            </span>
+            <span className="text-border-strong">/</span>
+            <span className="font-mono text-xs text-foreground-subtle">
+              TERMS & DISCLAIMER
+            </span>
+          </div>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
+            用户协议与免责声明
+          </h1>
+        </div>
+      </header>
 
-      <article className="prose-lee">
-        <h2>平台角色</h2>
-        <p>
-          LEE 提供信息发布、搜索、展示和联系入口。平台不是交易当事人，不代替任何一方作出承诺，
-          不提供支付、资金托管、担保、清算、配送、鉴定或争议裁决服务。挂牌价格属于意向价格，是否联系、接受和履行由用户自行决定。
-        </p>
+      <article className="prose-lee mt-8 space-y-8">
+        <section>
+          <h2>一、平台性质与中立通道声明</h2>
+          <p>
+            柳林电子交易所（LLeeX）仅作为技术性的信息检索、发布与去中心化展示通道（Information Conduit）。
+            平台并非任何具体交易、代课互助或资料流转的参与方，不充当任何用户的买方、卖方、代理人、保证人或仲裁者。
+            平台不设资金池、不经手资金托管，不对任何用户发布之内容的真实性、合法性、有效性、完整性进行前置实质审查。
+          </p>
+        </section>
 
-        <h2>发布者需要确认的事</h2>
-        <p>
-          请只发布自己有权公开的文字、图片和文件，并确保标题、价格、状态、时间与描述没有故意误导。
-          资料来自原创、明确授权、开放许可、公共领域或官方公开来源时，应尽量标明来源和许可。
-          不要公开身份证号、宿舍门牌、私人联系方式、他人姓名与课表等不必要的个人信息。
-        </p>
+        <section>
+          <h2>二、完全免责与风险自担</h2>
+          <p>
+            在适用法律允许的最大限度内，LLeeX 按“现状”（AS-IS）及“现有可用”（AS-AVAILABLE）基础提供服务，明示排除任何形式的明示或默示担保。
+            无论在任何情况下，对于因使用或无法使用本平台、信赖任何用户挂牌、进行线下会面、传输资料文件、私下资金清算，
+            或因参与代课互助而导致的任何教学纪律处分、考勤后果、人身或财产损害，平台均不承担任何直接、间接、连带、附带或惩罚性赔偿责任。
+            所有民事行为与交易风险由当事各方独立判断并自行承担。
+          </p>
+        </section>
 
-        <h2>浏览者需要自行核实的事</h2>
-        <p>
-          用户发布的信息可能不完整、过期或存在错误。联系前请自行核实物品状况、资料版本、课程教师、具体节次、地点、身份和交付条件；
-          对明显异常的低价、外部付款链接、索要验证码或要求提前转账保持警惕。页面展示、排序或搜索结果不构成平台推荐、鉴定或信用背书。
-        </p>
+        <section>
+          <h2>三、用户自主权与自由度</h2>
+          <p>
+            LLeeX 尊重成年在校学生的完全民事自主权与私权自由。在不违反国家法律法规强制性规范的前提下，
+            用户依法享有自由发布学习笔记、二手物品置换意向、需求悬赏及课余时间安排的完整权利。
+            平台不设立多余的主观道德规制或干预性条款，充分赋予校园用户自主协商、自由定价与自愿履约的独立空间。
+          </p>
+        </section>
 
-        <h2>课程资料与版权</h2>
-        <p>
-          不应上传未经许可的教材扫描件、付费课程、受限制题库、考试泄题内容或包含他人隐私的文件。
-          “来源不明”只是信息说明，不会改变原有权利归属，也不会免除发布者应承担的责任。
-          权利人或相关当事人可以通过详情页举报入口提供链接、问题说明和必要证明。
-        </p>
+        <section>
+          <h2>四、法定禁止性红线</h2>
+          <p>
+            用户对自身的挂牌与全部言行独立承担全部法律后果。严禁利用本平台发布、传输或散布下列国家法律法规禁止的内容：
+          </p>
+          <ul className="list-disc ps-5 space-y-1 text-sm text-foreground-muted">
+            <li>包含计算机恶意代码、病毒、木马或危害网络安全的程序；</li>
+            <li>涉及国家秘密、他人商业秘密或未公开的绝密考试试卷；</li>
+            <li>侵犯他人隐私权、名誉权、肖像权或含有骚扰欺诈性质的信息；</li>
+            <li>宣扬违法犯罪、诈骗、色情暴力或违背公序良俗的内容。</li>
+          </ul>
+        </section>
 
-        <h2>代课与校园活动</h2>
-        <p>
-          代课页面只整理双方的时间与报价意向。用户应先确认课程要求和校内规定；因签到、考勤、教学纪律、身份核验、报酬或履行结果产生的后果，
-          由参与者根据实际行为自行承担。平台展示“报价有交集”仅表示两侧意向价格存在重叠，不代表已经成交或一定能够履行。
-        </p>
+        <section>
+          <h2>五、知识产权与避风港原则</h2>
+          <p>
+            LLeeX 遵守国际通行的“通知与移除”（Notice-and-Takedown）避风港原则。
+            若任何版权方或利害关系人认为本站内特定挂牌侵犯其合法权益，可通过相关详情页提供的举报入口提交权属证明及具体涉嫌侵权信息。
+            平台经中立核查后将依法采取断开链接、隐藏或移除等必要措施。采取此类技术措施不构成平台对侵权事实的确认，亦不产生平台连带侵权责任。
+          </p>
+        </section>
 
-        <h2>问题内容处理</h2>
-        <p>
-          对涉嫌侵权、欺诈、违法、恶意软件、隐私泄露、垃圾广告或明显失实的内容，平台可以根据举报材料和可见事实采取限制展示、隐藏文件、删除内容或限制账号等措施。
-          为避免扩大损害，平台可以先行限制访问再核查。采取或未采取上述措施，不表示平台认可任何一方主张。
-        </p>
-
-        <h2>服务可用性与责任限制</h2>
-        <p>
-          在适用法律允许的范围内，LEE 按现状提供服务，不保证信息始终准确、完整、及时，也不保证服务持续可用或文件绝对安全。
-          用户因依赖挂牌信息、与他人联系、线下见面、传输文件或自行结算产生的风险，应由参与者结合实际情况判断和承担。
-          本说明不会排除依法不能排除的责任，也不影响用户依法享有的权利。
-        </p>
-
-        <h2>公开与更新</h2>
-        <p>
-          本页面和<Link href="/about">关于页面</Link>无需登录即可访问，并可能被搜索引擎收录。
-          平台功能或处理方式变化时，本说明可能同步更新；页面显示的现行版本适用于更新后的使用行为。
-        </p>
+        <section>
+          <h2>六、效力与协议成立</h2>
+          <p>
+            您访问、浏览、注册、发布或使用 LLeeX 的任何服务，即表明您已阅读、完全理解并无条件同意受本协议与免责声明的全部约束。
+            如果您不同意本协议的任何条款，请立即停止访问并终止使用本服务。
+          </p>
+        </section>
       </article>
-    </PageShell>
+
+      <nav aria-label="协议页面相关入口" className="mt-10 flex flex-wrap gap-3 border-t border-border pt-6">
+        <Link href="/about" className={buttonVariants({ variant: "outline" })}>返回关于页面</Link>
+        <Link href={MARKET_PATH} className={buttonVariants({ variant: "ghost" })}>浏览市集</Link>
+      </nav>
+    </main>
   );
 }

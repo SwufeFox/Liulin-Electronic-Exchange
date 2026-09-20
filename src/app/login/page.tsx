@@ -54,9 +54,9 @@ export default async function LoginPage({
         </form>
 
         <p className="mt-5 text-center text-xs leading-5 text-foreground-subtle">
-          继续即表示你同意遵守{" "}
+          继续即表示你已阅读并同意{" "}
           <Link href="/guidelines" className="font-medium text-primary hover:text-primary-strong">
-            LEE 社区与版权规范
+            LLeeX 用户协议与免责声明
           </Link>
           。
         </p>
