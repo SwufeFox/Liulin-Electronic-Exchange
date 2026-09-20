@@ -64,19 +64,33 @@ export function PostCard({
   const isFree = post.priceCents === 0;
   const tradeCount = post.salesCount > 0 ? post.salesCount : (post.downloadCount > 0 ? post.downloadCount : 1);
 
+  const isWanted = kind === "WANTED";
+  const cardStyle = isWanted
+    ? "border-amber-400/40 bg-[#fffdf7] dark:bg-amber-950/20 hover:border-amber-500/70 shadow-[0_1px_3px_rgba(217,119,6,0.04)]"
+    : soldOut
+      ? "border-border/60 bg-background-muted/40 opacity-75"
+      : post.pinned
+        ? "border-primary/50 bg-primary/[0.03] hover:border-primary/70"
+        : "border-border/80 bg-background-subtle hover:border-primary/40 hover:bg-background-subtle shadow-[0_1px_3px_rgba(0,0,0,0.02)]";
+
   return (
     <article
-      className={`group relative flex cursor-pointer flex-col justify-between rounded-xl border border-border/80 bg-background-subtle p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-150 hover:border-primary/40 hover:bg-background-subtle hover:shadow-[0_4px_16px_rgba(15,118,110,0.06)] ${
-        post.pinned ? "border-primary/50 bg-primary/[0.02]" : ""
-      } ${className}`}
+      className={`group relative flex cursor-pointer flex-col justify-between rounded-xl border p-4 transition-all duration-150 hover:shadow-[0_4px_16px_rgba(11,143,131,0.06)] ${cardStyle} ${className}`}
     >
       <div>
         {/* 顶部行情行：分类标与标价状态 */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5 text-xs">
-            <span className={`inline-flex items-center rounded px-1.5 py-0.5 font-medium border text-[11px] leading-none shrink-0 ${kindInfo.variant}`}>
-              {kindInfo.label}
-            </span>
+            {isWanted ? (
+              <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium border text-[11px] leading-none shrink-0 text-amber-800 bg-amber-100/70 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800">
+                <span className="size-1.5 rounded-full bg-amber-500" />
+                <span>求购</span>
+              </span>
+            ) : (
+              <span className={`inline-flex items-center rounded px-1.5 py-0.5 font-medium border text-[11px] leading-none shrink-0 ${kindInfo.variant}`}>
+                {kindInfo.label}
+              </span>
+            )}
             {subjectTag ? (
               <span className="truncate text-xs text-foreground-subtle font-medium">
                 {subjectTag}
@@ -102,9 +116,9 @@ export function PostCard({
               <span className="font-mono text-xs text-foreground-subtle">
                 {post.likeCount > 0 ? `${post.likeCount} 赞同` : "经验共享"}
               </span>
-            ) : kind === "WANTED" ? (
-              <span className="font-mono text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800/40">
-                {post.priceCents > 0 ? `悬赏 ${formatPrice(post.priceCents)}` : "求购中"}
+            ) : isWanted ? (
+              <span className="font-mono text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-100/70 dark:bg-amber-950/60 px-2 py-0.5 rounded border border-amber-300/80 dark:border-amber-800/40">
+                {post.priceCents > 0 ? `悬赏 ${formatPrice(post.priceCents)}` : "急求中"}
               </span>
             ) : soldOut ? (
               <span className="rounded bg-background-muted px-2 py-0.5 font-mono text-xs text-foreground-subtle border border-border">

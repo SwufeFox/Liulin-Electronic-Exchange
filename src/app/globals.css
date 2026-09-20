@@ -54,13 +54,13 @@
   --border-emphasis: #94a3b8;
   --border-intense: #475569;
   --border-inverse: #ffffff;
-  --border-overlay: rgb(15 118 110 / 0.12);
+  --border-overlay: rgb(11 143 131 / 0.12);
 
-  --primary: #0f766e;
-  --primary-subtle: #e6fffb;
-  --primary-soft: #ccfbf1;
+  --primary: #0b8f83;
+  --primary-subtle: #e8f7f5;
+  --primary-soft: #cbf2ec;
   --primary-muted: #14b8a6;
-  --primary-strong: #0d5f58;
+  --primary-strong: #087369;
   --primary-foreground: #ffffff;
 
   --secondary: #526765;

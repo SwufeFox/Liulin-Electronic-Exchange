@@ -27,9 +27,9 @@ function NavLinks({ mobile = false }: { mobile?: boolean }) {
       active: pathname === "/substitute" || pathname.startsWith("/substitute/"),
     },
     {
-      href: "/orders",
-      label: "订单",
-      active: pathname === "/orders" || pathname.startsWith("/orders/"),
+      href: "/about#credit",
+      label: "信用",
+      active: pathname === "/about",
     },
   ];
 
