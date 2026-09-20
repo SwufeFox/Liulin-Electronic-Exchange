@@ -34,27 +34,27 @@
   color-scheme: light;
   --radius: 0.625rem;
 
-  --background: #f7faf9;
+  --background: #fafcfb;
   --background-subtle: #ffffff;
-  --background-muted: #edf4f3;
-  --background-strong: #dfeae8;
+  --background-muted: #f2f5f4;
+  --background-strong: #e5eceb;
   --background-inverse: #081011;
 
-  --foreground: #101a19;
-  --foreground-subtle: #5f7573;
-  --foreground-muted: #475a58;
-  --foreground-strong: #192928;
-  --foreground-emphasis: #0b1413;
-  --foreground-intense: #081011;
+  --foreground: #111827;
+  --foreground-subtle: #64748b;
+  --foreground-muted: #475569;
+  --foreground-strong: #1e293b;
+  --foreground-emphasis: #0f172a;
+  --foreground-intense: #020617;
   --foreground-inverse: #ffffff;
 
-  --border: #dee8e6;
-  --border-muted: #eaf1f0;
-  --border-strong: #cad7d5;
-  --border-emphasis: #9ab4b1;
-  --border-intense: #568480;
+  --border: #e2e8e7;
+  --border-muted: #edf2f1;
+  --border-strong: #cbd5d4;
+  --border-emphasis: #94a3b8;
+  --border-intense: #475569;
   --border-inverse: #ffffff;
-  --border-overlay: rgb(57 197 187 / 0.14);
+  --border-overlay: rgb(32 153 144 / 0.12);
 
   --primary: #209990;
   --primary-subtle: #ebf9f8;

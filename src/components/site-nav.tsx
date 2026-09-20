@@ -23,8 +23,10 @@ export function SiteNav({ mobile = false }: { mobile?: boolean }) {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex h-full shrink-0 items-center text-sm font-medium text-foreground-muted transition-colors hover:text-foreground-intense focus-visible:rounded-sm",
-                active && "text-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary",
+                "relative flex h-full shrink-0 items-center px-1 text-sm transition-colors focus-visible:outline-none",
+                active
+                  ? "font-medium text-foreground-intense after:absolute after:inset-x-1 after:bottom-0 after:h-[2px] after:bg-primary"
+                  : "text-foreground-muted hover:text-foreground-intense",
               )}
             >
               {item.label}

@@ -104,10 +104,10 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
                 <Link
                   key={item.slug}
                   href={filterHref(query, { category: item.slug || undefined })}
-                  className={`rounded px-2 py-0.5 transition-colors ${
+                  className={`rounded-full px-2.5 py-0.5 transition-colors ${
                     active
                       ? "bg-foreground-intense text-background-subtle font-medium"
-                      : "text-foreground-muted hover:text-foreground-intense"
+                      : "text-foreground-muted hover:bg-background-muted/80 hover:text-foreground-intense"
                   }`}
                 >
                   {item.name}

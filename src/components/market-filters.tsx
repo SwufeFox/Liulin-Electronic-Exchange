@@ -45,8 +45,8 @@ export function MarketFilters({
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      {/* 紧凑胶囊底座 Segmented Tabs */}
-      <div className="flex w-full items-center overflow-x-auto rounded-lg border border-border bg-background-muted/70 p-1 scrollbar-none sm:w-auto">
+      {/* 极简分类标签 */}
+      <div className="flex w-full items-center gap-1.5 overflow-x-auto scrollbar-none sm:w-auto">
         {KIND_TABS.map((tab) => {
           const active = (query.kind ?? "ALL") === tab.value;
           return (
@@ -58,10 +58,10 @@ export function MarketFilters({
                 go({ kind: tab.value === "ALL" ? undefined : (tab.value as never) })
               }
               className={cn(
-                "relative shrink-0 rounded-md px-3 py-1 text-xs font-semibold transition-all duration-150",
+                "relative shrink-0 rounded-full px-3.5 py-1.5 text-xs transition-colors",
                 active
-                  ? "bg-background-subtle text-primary shadow-xs ring-1 ring-border/80"
-                  : "text-foreground-muted hover:text-foreground-intense"
+                  ? "bg-foreground-intense text-background-subtle font-medium"
+                  : "text-foreground-muted hover:bg-background-muted hover:text-foreground-intense"
               )}
             >
               {tab.label}

@@ -19,7 +19,7 @@ function initials(name: string) {
 export function UserAvatar({
   user,
   size = "md",
-  showBadge = false,
+  showBadge = true,
   className = "",
 }: {
   user: AvatarUser;
@@ -27,24 +27,18 @@ export function UserAvatar({
   showBadge?: boolean;
   className?: string;
 }) {
+  const verifiedRing = showBadge ? "ring-1.5 ring-primary/30 ring-offset-1 ring-offset-background" : "";
+
   return (
-    <div className={`relative inline-flex shrink-0 ${className}`}>
+    <div className={`relative inline-flex shrink-0 rounded-full ${verifiedRing} ${className}`}>
       <Avatar size={size}>
         {user.avatarUrl ? (
           <AvatarImage src={user.avatarUrl} alt={user.displayName} />
         ) : null}
-        <AvatarFallback className="bg-primary-soft font-semibold text-primary-strong">
+        <AvatarFallback className="bg-primary-soft/80 font-medium text-primary-strong">
           {initials(user.displayName)}
         </AvatarFallback>
       </Avatar>
-      {showBadge ? (
-        <span
-          title="西财实名认证"
-          className="absolute -bottom-0.5 -right-0.5 flex size-3 items-center justify-center rounded-full bg-primary text-[8px] font-bold text-white ring-1.5 ring-background"
-        >
-          ✓
-        </span>
-      ) : null}
     </div>
   );
 }
@@ -62,26 +56,16 @@ export function UserChip({
   showBadge?: boolean;
   className?: string;
 }) {
-  const isMaker = (user.contribution ?? 0) >= 50 || user.role === "ADMIN" || user.role === "MODERATOR";
-
   return (
     <Link
       href={`/u/${user.username}`}
-      className={`group inline-flex min-w-0 items-center gap-1.5 ${className}`}
+      className={`group inline-flex min-w-0 items-center gap-2 ${className}`}
     >
-      <UserAvatar user={user} size={size === "md" ? "md" : "xs"} />
-      <span className="min-w-0 flex items-center gap-1">
-        <span className="truncate text-xs font-medium text-foreground-strong group-hover:text-primary">
+      <UserAvatar user={user} size={size === "md" ? "md" : "xs"} showBadge={showBadge} />
+      <span className="min-w-0 flex items-center gap-1.5">
+        <span className="truncate text-xs font-medium text-foreground-strong transition-colors group-hover:text-primary">
           {user.displayName}
         </span>
-        {showBadge ? (
-          <span
-            title="西财实名认证"
-            className="inline-flex size-3.5 items-center justify-center rounded-full bg-primary text-[8px] font-bold text-white"
-          >
-            ✓
-          </span>
-        ) : null}
         {showBio && user.college ? (
           <span className="hidden truncate text-[11px] text-foreground-subtle sm:inline">
             · {user.college}

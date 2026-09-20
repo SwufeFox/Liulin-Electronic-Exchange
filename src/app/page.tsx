@@ -18,25 +18,21 @@ const SECTORS = [
     title: "学习资料",
     desc: "期末真题 · 课程笔记 · 课件代码",
     href: "/market?kind=RESOURCE",
-    tag: "资料",
   },
   {
     title: "校园闲置",
     desc: "二手教材 · 数码配件 · 生活好物",
     href: "/market?kind=GOODS",
-    tag: "闲置",
   },
   {
     title: "代课服务",
     desc: "空堂课表匹配 · 互助行情盘",
     href: "/substitute",
-    tag: "行情",
   },
   {
     title: "求购大厅",
     desc: "急求资料 · 悬赏征集 · 需求发布",
     href: "/market?kind=WANTED",
-    tag: "求购",
   },
 ];
 
@@ -70,22 +66,22 @@ export default async function HomePage() {
           </div>
 
           {/* 今日市场运行看板 */}
-          <div className="grid grid-cols-3 gap-x-6 gap-y-2 rounded-lg border border-border bg-background-subtle px-4 py-3 sm:flex sm:items-center sm:gap-6">
+          <div className="grid grid-cols-3 gap-x-6 gap-y-2 rounded-xl border border-border/70 bg-background-subtle px-4 py-2.5 sm:flex sm:items-center sm:gap-6">
             <div>
-              <div className="text-[11px] text-foreground-subtle">有效挂牌</div>
-              <div className="font-mono text-lg font-bold text-foreground-intense">
+              <div className="text-[11px] text-foreground-subtle/80">有效挂牌</div>
+              <div className="font-mono text-base sm:text-lg font-semibold text-foreground-intense">
                 {formatCount(snapshot.totalPosts)}
               </div>
             </div>
-            <div className="sm:border-l sm:border-border sm:pl-6">
-              <div className="text-[11px] text-foreground-subtle">求购需求</div>
-              <div className="font-mono text-lg font-bold text-foreground-intense">
+            <div className="sm:border-l sm:border-border/60 sm:pl-6">
+              <div className="text-[11px] text-foreground-subtle/80">求购需求</div>
+              <div className="font-mono text-base sm:text-lg font-semibold text-foreground-intense">
                 {formatCount(snapshot.totalWanted)}
               </div>
             </div>
-            <div className="sm:border-l sm:border-border sm:pl-6">
-              <div className="text-[11px] text-foreground-subtle">24h 成交</div>
-              <div className="font-mono text-lg font-bold text-primary">
+            <div className="sm:border-l sm:border-border/60 sm:pl-6">
+              <div className="text-[11px] text-foreground-subtle/80">24h 成交</div>
+              <div className="font-mono text-base sm:text-lg font-semibold text-primary">
                 {formatCount(snapshot.downloads24h)}
               </div>
             </div>
@@ -101,24 +97,19 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 第三层：四维紧凑业务入口 */}
+      {/* 第三层：服务入口 */}
       <section className="mt-8">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {SECTORS.map((sector) => (
             <Link
               key={sector.title}
               href={sector.href}
-              className="group rounded-lg border border-border bg-background-subtle p-3.5 transition-colors hover:border-border-emphasis hover:bg-background-muted/30"
+              className="group rounded-xl p-3 sm:p-3.5 transition-colors hover:bg-background-muted/70"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-foreground-intense group-hover:text-primary transition-colors">
-                  {sector.title}
-                </span>
-                <span className="rounded bg-background-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground-subtle">
-                  {sector.tag}
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs text-foreground-subtle line-clamp-1">
+              <h2 className="text-sm font-semibold text-foreground-intense transition-colors group-hover:text-primary">
+                {sector.title}
+              </h2>
+              <p className="mt-1 text-xs text-foreground-subtle leading-relaxed">
                 {sector.desc}
               </p>
             </Link>

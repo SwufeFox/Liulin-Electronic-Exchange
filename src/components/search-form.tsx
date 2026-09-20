@@ -1,10 +1,9 @@
-import { SearchIcon, CommandIcon } from "@appica/icons-react";
-import { Button } from "@appica/ui-react/button";
+import { SearchIcon } from "@appica/icons-react";
 import { MARKET_PATH } from "@/lib/post-links";
 
 export function SearchForm({
   defaultValue = "",
-  placeholder = "搜索资料、实物、课程、标签或作者……",
+  placeholder = "搜索课程资料、代课、闲置或同学……",
   scope,
   action = MARKET_PATH,
   size = "md",
@@ -22,32 +21,31 @@ export function SearchForm({
       action={action}
       method="get"
       role="search"
-      className={`group relative flex w-full items-center rounded-xl border border-border bg-background-subtle shadow-xs transition-all duration-200 focus-within:border-primary/60 focus-within:ring-4 focus-within:ring-primary/15 hover:border-border-emphasis ${className}`}
+      className={`group relative flex w-full items-center rounded-full border border-border/80 bg-background-subtle shadow-xs transition-all duration-200 hover:border-border-emphasis hover:shadow-sm focus-within:border-transparent focus-within:ring-2 focus-within:ring-primary/25 focus-within:shadow-md ${className}`}
     >
       {scope ? <input type="hidden" name="scope" value={scope} /> : null}
-      <div className="flex h-12 w-full items-center gap-3 px-3.5 sm:px-4">
-        <SearchIcon className="size-5 shrink-0 text-foreground-subtle transition-colors group-focus-within:text-primary" />
+      <div className="flex h-12 w-full items-center gap-3 px-4 sm:h-13 sm:px-5">
+        <SearchIcon className="size-4 shrink-0 text-foreground-subtle/50 transition-colors group-focus-within:text-foreground-muted" />
         <input
           name="q"
           defaultValue={defaultValue}
           autoComplete="off"
           placeholder={placeholder}
           aria-label="搜索市场"
-          className="w-full bg-transparent text-sm font-medium text-foreground-intense placeholder:text-foreground-subtle/70 focus:outline-none"
+          className="w-full bg-transparent text-sm text-foreground-intense placeholder:text-foreground-subtle/60 focus:outline-none"
         />
-        <div className="hidden items-center gap-1 sm:flex">
-          <kbd className="inline-flex h-5 items-center rounded border border-border bg-background-muted px-1.5 font-mono text-[10px] font-semibold text-foreground-subtle">
+        <div className="flex shrink-0 items-center gap-2">
+          <kbd className="hidden h-5 items-center rounded border border-border/60 bg-background-muted/60 px-1.5 font-mono text-[10px] text-foreground-subtle/70 sm:inline-flex">
             /
           </kbd>
+          <button
+            type="submit"
+            aria-label="确认搜索"
+            className="flex size-7 items-center justify-center rounded-full text-xs font-medium text-foreground-muted transition-colors hover:bg-background-muted hover:text-foreground-intense"
+          >
+            <span className="font-mono text-xs text-foreground-subtle">↵</span>
+          </button>
         </div>
-        <Button
-          type="submit"
-          variant="primary"
-          size="sm"
-          className="h-8.5 shrink-0 rounded-lg px-4 font-semibold shadow-xs"
-        >
-          搜索
-        </Button>
       </div>
     </form>
   );

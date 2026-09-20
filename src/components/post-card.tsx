@@ -65,30 +65,37 @@ export function PostCard({
 
   return (
     <article
-      className={`group relative flex flex-col justify-between rounded-lg border border-border bg-background-subtle p-4 transition-colors hover:border-border-emphasis hover:bg-background-muted/20 ${
-        post.pinned ? "border-primary/40 bg-primary/5" : ""
+      className={`group relative flex flex-col justify-between rounded-xl border border-border/70 bg-background-subtle p-4 transition-all hover:border-border-emphasis hover:shadow-xs ${
+        post.pinned ? "border-primary/40 bg-primary/[0.02]" : ""
       } ${className}`}
     >
       <div>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-mono text-xs font-semibold text-primary">
-                [{kindInfo.label}]
+            <div className="flex items-center gap-1.5 text-xs text-foreground-subtle flex-wrap">
+              <span className="font-mono text-[11px] text-foreground-subtle/70">
+                {post.seq ? formatPostNo(post.seq) : `#${post.id.slice(-4)}`}
+              </span>
+              <span>·</span>
+              <span className="font-medium text-foreground-muted">
+                {kindInfo.label}
               </span>
               {subjectTag ? (
-                <span className="max-w-[220px] truncate text-xs text-foreground-subtle">
-                  {subjectTag}
-                </span>
+                <>
+                  <span>·</span>
+                  <span className="max-w-[220px] truncate text-foreground-subtle">
+                    {subjectTag}
+                  </span>
+                </>
               ) : null}
               {post.pinned ? (
-                <span className="text-[11px] font-semibold text-warning">
+                <span className="font-medium text-warning text-[11px]">
                   置顶
                 </span>
               ) : null}
             </div>
 
-            <h3 className="mt-1.5 text-sm font-semibold tracking-tight text-foreground-intense transition-colors group-hover:text-primary">
+            <h3 className="mt-1.5 text-[15px] font-medium leading-snug tracking-tight text-foreground-intense transition-colors group-hover:text-primary">
               <Link href={postHref(post)} className="focus-visible:outline-none">
                 {title}
               </Link>
@@ -101,21 +108,21 @@ export function PostCard({
             ) : null}
           </div>
 
-          {/* 资产定价与交易状态 */}
+          {/* 价格与状态 */}
           <div className="shrink-0 text-right">
             {isSubstitute ? (
               <div className="flex items-baseline gap-0.5 justify-end">
-                <span className="font-mono text-base font-bold text-primary">
+                <span className="font-mono text-base font-semibold text-primary">
                   {formatSubstitutePrice(post.priceCents)}
                 </span>
                 <span className="text-[10px] text-foreground-subtle">/节</span>
               </div>
             ) : kind === "EXPERIENCE" ? (
-              <span className="text-xs font-medium text-foreground-subtle">
-                经验分享
+              <span className="text-xs text-foreground-subtle">
+                经验
               </span>
             ) : kind === "WANTED" ? (
-              <span className="font-mono text-sm font-semibold text-warning">
+              <span className="font-mono text-xs font-semibold text-warning">
                 {post.priceCents > 0 ? `求购 ${formatPrice(post.priceCents)}` : "求购中"}
               </span>
             ) : soldOut ? (
@@ -123,11 +130,11 @@ export function PostCard({
                 已成交
               </span>
             ) : isFree ? (
-              <span className="text-xs font-bold text-primary">
-                免费可取
+              <span className="text-xs font-medium text-primary">
+                免费
               </span>
             ) : (
-              <span className="font-mono text-base font-bold text-foreground-intense">
+              <span className="font-mono text-sm font-semibold text-foreground-intense">
                 {formatPrice(post.priceCents)}
               </span>
             )}
@@ -136,21 +143,21 @@ export function PostCard({
       </div>
 
       {/* 底部作者与发布时间 */}
-      <div className="mt-3.5 flex items-center justify-between border-t border-border/60 pt-2.5 text-xs text-foreground-subtle">
-        <div className="flex min-w-0 items-center gap-1.5">
+      <div className="mt-3.5 flex items-center justify-between border-t border-border/50 pt-2.5 text-xs text-foreground-subtle">
+        <div className="flex min-w-0 items-center gap-2">
           <UserAvatar user={post.author} size="xs" />
           <Link
             href={`/u/${post.author.username}`}
-            className="truncate font-medium text-foreground-strong transition-colors hover:text-primary"
+            className="truncate text-xs font-medium text-foreground-muted transition-colors hover:text-foreground-intense"
           >
             {post.author.displayName}
           </Link>
-          <span className="hidden text-[11px] text-foreground-subtle sm:inline">
-            · {tradeCount}次交易
+          <span className="hidden text-[11px] text-foreground-subtle/80 sm:inline">
+            · {tradeCount}次交换
           </span>
         </div>
 
-        <span className="shrink-0 font-mono text-[11px] tabular text-foreground-subtle">
+        <span className="shrink-0 font-mono text-[11px] tabular text-foreground-subtle/80">
           {formatRelativeTime(post.createdAt)}
         </span>
       </div>

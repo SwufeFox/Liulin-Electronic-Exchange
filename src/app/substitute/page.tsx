@@ -155,11 +155,11 @@ export default async function SubstitutePage({
         </section>
 
         {/* 市场行情看板：四大指标 */}
-        <div className="mt-5 grid grid-cols-2 divide-x divide-border rounded-lg border border-border bg-background-subtle sm:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 divide-x divide-border/60 rounded-xl border border-border/70 bg-background-subtle sm:grid-cols-4">
           {stats.map((item) => (
             <div key={item.label} className="px-4 py-3">
-              <p className="text-[11px] text-foreground-subtle">{item.label}</p>
-              <p className="mt-1 font-mono text-lg font-bold text-foreground-intense">{item.value}</p>
+              <p className="text-[11px] text-foreground-subtle/80">{item.label}</p>
+              <p className="mt-1 font-mono text-base font-semibold text-foreground-intense">{item.value}</p>
             </div>
           ))}
         </div>
