@@ -114,18 +114,6 @@ export default async function SubstitutePage({
   const activeDay = tradingDays.find((day) => day.key === date);
   const activeDayLabel = activeDay?.label ?? date;
 
-  function slotHref(slotId?: string): string {
-    const params = new URLSearchParams({ date, side });
-    if (slotId && slotId !== selectedSlot?.id) {
-      params.set("slot", slotId);
-    }
-    return `/substitute?${params.toString()}`;
-  }
-
-  const primarySlots = book.rows.filter(
-    (row) => [2, 3].includes(row.slot.periods) && [1, 3, 5, 7, 9].includes(row.slot.start),
-  );
-
   return (
     <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6">
       {/* 顶部标题栏：与主页、市集完全对齐 */}
@@ -179,59 +167,19 @@ export default async function SubstitutePage({
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section aria-label="代课报价盘" className="min-w-0">
-          {/* 课节可视化导览轴 */}
-          <div className="mb-4 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-            {primarySlots.map((row) => {
-              const isSelected = selectedSlot?.id === row.slot.id;
-              const hasSeek = row.seek.count > 0;
-              const hasTake = row.take.count > 0;
-              return (
-                <Link
-                  key={row.slot.id}
-                  href={slotHref(row.slot.id)}
-                  className={cn(
-                    "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-all",
-                    isSelected
-                      ? "border-primary bg-primary/10 text-primary font-medium shadow-xs"
-                      : "border-border/60 bg-background-subtle text-foreground-muted hover:border-border-emphasis hover:text-foreground-intense"
-                  )}
-                >
-                  <span className="font-mono">{row.slot.ticker}节</span>
-                  {hasSeek && hasTake ? (
-                    <span className="rounded-full bg-primary/15 px-1.5 py-0.2 text-[10px] font-medium text-primary">供需平衡</span>
-                  ) : hasSeek ? (
-                    <span className="rounded-full bg-info/10 px-1.5 py-0.2 text-[10px] text-info">求 {row.seek.count}</span>
-                  ) : hasTake ? (
-                    <span className="rounded-full bg-warning/10 px-1.5 py-0.2 text-[10px] text-warning">接 {row.take.count}</span>
-                  ) : (
-                    <span className="text-[10px] text-foreground-subtle/50">空闲</span>
-                  )}
-                </Link>
-              );
-            })}
-            {selectedSlot ? (
-              <Link
-                href={slotHref(undefined)}
-                className="shrink-0 rounded-full px-2.5 py-1 text-xs text-foreground-subtle hover:text-foreground-intense transition-colors"
-              >
-                全部时段
-              </Link>
-            ) : null}
+          <div className="mb-2.5 flex items-center justify-between gap-3 text-xs text-foreground-subtle">
+            <span>{activeDayLabel} · 点击整行选时段，点击左／右报价筛选方向</span>
+            <span className="shrink-0 font-mono text-[11px]">单位：元／节</span>
           </div>
-
-          <div className="mb-2 flex items-center justify-between gap-3 text-xs text-foreground-subtle">
-            <span>{activeDayLabel} · 点击整行选时段，点击左／右报价再筛选方向</span>
-            <span className="shrink-0">单位：元／节</span>
-          </div>
-          <div className="overflow-x-auto rounded-xl border border-border bg-background-subtle">
+          <div className="overflow-x-auto rounded-xl border border-border/70 bg-background-subtle shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
             <Table size="sm" hoverableRows className="min-w-[620px]">
               <TableHeader>
-                <TableRow className="h-10 bg-background-muted">
-                  <TableHead className="text-left text-info-strong">求代课最高价</TableHead>
-                  <TableHead className="text-right">需求</TableHead>
-                  <TableHead className="text-center">时段</TableHead>
-                  <TableHead className="text-right text-warning-strong">接代课最低价</TableHead>
-                  <TableHead className="text-right">供给</TableHead>
+                <TableRow className="h-9.5 bg-background-muted/40 border-b border-border/60">
+                  <TableHead className="text-left text-xs font-medium text-foreground-muted">求代课最高价</TableHead>
+                  <TableHead className="text-right text-xs font-medium text-foreground-muted">需求</TableHead>
+                  <TableHead className="text-center text-xs font-medium text-foreground-muted">时段</TableHead>
+                  <TableHead className="text-right text-xs font-medium text-foreground-muted">接代课最低价</TableHead>
+                  <TableHead className="text-right text-xs font-medium text-foreground-muted">供给</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -240,10 +188,10 @@ export default async function SubstitutePage({
                   const rows = book.rows.filter((row) => row.slot.session === session);
                   return (
                     <Fragment key={session}>
-                      <TableRow className="bg-background-muted/60">
-                        <TableCell colSpan={5} className="h-9 py-0">
-                          <span className="text-xs font-medium text-foreground-muted">{band?.label ?? session}</span>
-                          <span className="ms-2 text-xs text-foreground-subtle">{band?.combinations ?? 0} 个时段组合</span>
+                      <TableRow className="bg-background-muted/25 border-y border-border/40">
+                        <TableCell colSpan={5} className="h-8 py-0">
+                          <span className="text-xs font-medium text-foreground-strong">{band?.label ?? session}</span>
+                          <span className="ms-2 text-[11px] text-foreground-subtle">· {band?.combinations ?? 0} 个时段组合</span>
                         </TableCell>
                       </TableRow>
                       {rows.map((row) => (
