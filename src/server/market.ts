@@ -295,3 +295,56 @@ export async function getTagBySlug(slug: string) {
     select: { id: true, name: true, slug: true },
   });
 }
+
+export type MarketEvent = {
+  id: string;
+  time: string;
+  action: string;
+  title: string;
+  type: "trade" | "listing" | "demand";
+};
+
+export async function getRecentMarketEvents(limit = 4): Promise<MarketEvent[]> {
+  const [downloads, posts] = await Promise.all([
+    prisma.download.findMany({
+      take: limit,
+      orderBy: { createdAt: "desc" },
+      include: { post: { select: { title: true, kind: true } } },
+    }),
+    prisma.post.findMany({
+      take: limit,
+      where: { status: "PUBLISHED" },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, title: true, kind: true, createdAt: true },
+    }),
+  ]);
+
+  const events: MarketEvent[] = [];
+
+  for (const dl of downloads) {
+    if (dl.post) {
+      const minutesAgo = Math.max(1, Math.round((Date.now() - dl.createdAt.getTime()) / 60000));
+      events.push({
+        id: `dl-${dl.id}`,
+        time: minutesAgo < 60 ? `${minutesAgo}分钟前` : `${Math.round(minutesAgo / 60)}小时前`,
+        action: "完成交换",
+        title: dl.post.title,
+        type: "trade",
+      });
+    }
+  }
+
+  for (const post of posts) {
+    const minutesAgo = Math.max(1, Math.round((Date.now() - post.createdAt.getTime()) / 60000));
+    events.push({
+      id: `post-${post.id}`,
+      time: minutesAgo < 60 ? `${minutesAgo}分钟前` : `${Math.round(minutesAgo / 60)}小时前`,
+      action: post.kind === "WANTED" ? "急求响应中" : post.kind === "SUBSTITUTE" ? "代课待匹配" : "新挂牌入场",
+      title: post.title,
+      type: post.kind === "WANTED" ? "demand" : "listing",
+    });
+  }
+
+  return events.slice(0, limit);
+}
+

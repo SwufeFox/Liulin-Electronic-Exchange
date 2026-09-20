@@ -4,57 +4,59 @@ import { SearchForm } from "@/components/search-form";
 import { PostCard } from "@/components/post-card";
 import { WillowLine } from "@/components/willow-line";
 import { listPosts } from "@/server/posts";
-import { getMarketSnapshot, getHotCourses } from "@/server/market";
+import { getMarketSnapshot, getHotCourses, getRecentMarketEvents } from "@/server/market";
 import { formatCount } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "柳林电子交易所 LLeeX",
-  description: "西南财经大学校园资料、闲置与代课交换平台。",
+  title: "柳林市场 LLeeX · LIULIN CAMPUS EXCHANGE",
+  description: "西南财经大学校园知识资料、闲置与代课流动网络。",
 };
 
-const SECTORS = [
-  {
-    title: "学习资料",
-    desc: "期末真题 · 课程笔记 · 课件代码",
-    href: "/market?kind=RESOURCE",
-  },
-  {
-    title: "校园闲置",
-    desc: "二手教材 · 数码配件 · 生活好物",
-    href: "/market?kind=GOODS",
-  },
-  {
-    title: "代课互助",
-    desc: "空堂课表匹配 · 互助行情盘",
-    href: "/substitute",
-  },
-  {
-    title: "需求大厅",
-    desc: "急求资料 · 悬赏征集 · 需求发布",
-    href: "/market?kind=WANTED",
-  },
-];
-
-const QUICK_COURSES = [
-  { label: "高等数学", q: "高等数学" },
-  { label: "计量经济学", q: "计量经济学" },
-  { label: "微观经济学", q: "微观经济学" },
-  { label: "Python兼职", q: "Python" },
-  { label: "考研资料", q: "考研" },
-];
-
 export default async function HomePage() {
-  const [latest, snapshot, hotCourses] = await Promise.all([
+  const [latest, snapshot, hotCourses, events] = await Promise.all([
     listPosts({ sort: "latest", pageSize: 8 }),
     getMarketSnapshot(),
     getHotCourses(5),
+    getRecentMarketEvents(4),
   ]);
 
   return (
-    <main className="mx-auto max-w-5xl px-4 pb-20 pt-6 sm:px-6">
-      {/* 市场头部与实时流动三联数字（合并 Hero 与市场看板） */}
+    <main className="mx-auto max-w-5xl px-4 pb-20 pt-5 sm:px-6">
+      {/* 市场实时流动事件流（Event Stream 跑马灯） */}
+      {events.length > 0 ? (
+        <div className="mb-5 flex items-center gap-2.5 overflow-x-auto scrollbar-none rounded-lg border border-border/80 bg-background-subtle px-3 py-1.5 text-xs text-foreground-muted">
+          <span className="inline-flex items-center gap-1 rounded bg-primary-subtle px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-primary shrink-0">
+            <span className="size-1.5 rounded-full bg-primary animate-pulse" />
+            <span>市场脉搏</span>
+          </span>
+          <div className="flex items-center gap-4 text-[11px] font-mono shrink-0">
+            {events.map((e) => (
+              <span key={e.id} className="inline-flex items-center gap-1.5">
+                <span className="text-foreground-subtle/80">{e.time}</span>
+                <span
+                  className={
+                    e.type === "demand"
+                      ? "font-semibold text-amber-600 dark:text-amber-400"
+                      : e.type === "trade"
+                        ? "font-semibold text-primary"
+                        : "font-medium text-foreground-strong"
+                  }
+                >
+                  {e.action}
+                </span>
+                <span className="max-w-[180px] truncate text-foreground-subtle">
+                  {e.title}
+                </span>
+                <span className="text-border-strong">·</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* 市场运行盘（Trading Network / Order Book Hub） */}
       <section className="flex flex-col justify-between gap-4 border-b border-border/70 pb-6 sm:flex-row sm:items-end">
         <div>
           <div className="flex items-center gap-2">
@@ -62,15 +64,15 @@ export default async function HomePage() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
               <span className="relative inline-flex size-2 rounded-full bg-primary" />
             </span>
-            <h1 className="text-xl font-bold tracking-tight text-foreground-intense sm:text-2xl">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
               柳林市场
             </h1>
-            <span className="font-mono text-[11px] text-foreground-subtle tracking-wider uppercase">
-              Live Exchange
+            <span className="font-mono text-xs font-semibold tracking-wider text-primary">
+              LIULIN CAMPUS EXCHANGE
             </span>
           </div>
           <p className="mt-1.5 text-xs text-foreground-muted">
-            西南财经大学校内去中心化知识资料、闲置物品与空堂互助盘
+            今天校园里：<strong className="font-medium text-foreground-strong">{formatCount(snapshot.totalPosts)}</strong> 个标的正在流动 · <strong className="font-medium text-foreground-strong">{formatCount(snapshot.downloads24h)}</strong> 次交换完成 · <strong className="font-medium text-amber-600 dark:text-amber-400">{formatCount(snapshot.totalWanted)}</strong> 个需求等待响应
           </p>
         </div>
 
@@ -84,7 +86,7 @@ export default async function HomePage() {
           </div>
           <div className="h-8 w-px bg-border/70" />
           <div>
-            <div className="font-mono text-2xl font-bold text-teal-800 dark:text-teal-300 tabular">
+            <div className="font-mono text-2xl font-bold text-foreground-intense tabular">
               {formatCount(snapshot.downloads24h)}
             </div>
             <div className="text-[11px] text-foreground-subtle">今日交换</div>
@@ -103,13 +105,16 @@ export default async function HomePage() {
       <section className="mt-6">
         <SearchForm
           size="lg"
-          placeholder="搜课程资料、急求需求、空堂代课、闲置好物..."
+          placeholder="在柳林市场快速检索课程资料、空堂代课、急需悬赏、二手好物..."
         />
 
-        {/* 热门流向：带离散暖色状态点 ● 急求 */}
+        {/* 正在发生 / 热门流向 */}
         {hotCourses.length > 0 ? (
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-[11px] text-foreground-subtle shrink-0">实时流向：</span>
+            <span className="text-[11px] font-mono uppercase tracking-wider text-foreground-subtle shrink-0 flex items-center gap-1">
+              <span className="size-1.5 rounded-full bg-primary animate-pulse" />
+              <span>正在发生：</span>
+            </span>
             {hotCourses.map((course) => (
               <Link
                 key={course.id}
@@ -120,11 +125,12 @@ export default async function HomePage() {
                 {course.wantedCount > 0 ? (
                   <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-amber-600 dark:text-amber-400">
                     <span className="size-1.5 rounded-full bg-amber-500 animate-pulse" />
-                    <span>{course.wantedCount}人急求</span>
+                    <span>↑ {course.wantedCount} 人正在寻找</span>
                   </span>
                 ) : (
-                  <span className="font-mono text-[11px] text-foreground-subtle">
-                    {course.repositoryCount}件
+                  <span className="inline-flex items-center gap-1 font-mono text-[11px] text-primary">
+                    <span className="size-1.5 rounded-full bg-primary" />
+                    <span>{course.repositoryCount} 活跃挂牌</span>
                   </span>
                 )}
               </Link>
@@ -133,7 +139,7 @@ export default async function HomePage() {
         ) : null}
       </section>
 
-      {/* 柳叶流动线（信息流动的克制视觉锚点） */}
+      {/* 柳叶流动线（校园供给与需求的流动指示） */}
       <WillowLine count={snapshot.totalPosts} className="my-6" />
 
       {/* 核心第一屏：正在流动的挂牌（前置展现，进入即见交易） */}
@@ -168,11 +174,11 @@ export default async function HomePage() {
         )}
       </section>
 
-      {/* 市场板块总览（带真实活跃数据） */}
+      {/* 市场板块总览（动态流动状态） */}
       <section className="mt-12 border-t border-border pt-8">
         <div className="flex items-baseline justify-between mb-4">
           <h2 className="text-xs font-semibold tracking-wider text-foreground-subtle uppercase font-mono">
-            MARKET SECTORS · 板块总览
+            LIVE SECTORS · 正在流动的领域
           </h2>
         </div>
 
@@ -183,10 +189,10 @@ export default async function HomePage() {
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-cyan-800 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-200 dark:border-cyan-800/50">
-                资料市场
+                知识资料
               </span>
-              <span className="font-mono text-xs font-semibold text-foreground-subtle">
-                {formatCount(snapshot.totalResources)} 条
+              <span className="font-mono text-xs font-semibold text-primary">
+                今日新增 {snapshot.newPosts24h}
               </span>
             </div>
             <h3 className="mt-3 text-base font-bold text-foreground-intense group-hover:text-primary transition-colors">
@@ -196,7 +202,7 @@ export default async function HomePage() {
               期末真题 · 课程笔记 · 上机代码
             </p>
             <div className="mt-3 text-[11px] font-medium text-primary group-hover:underline">
-              进入市场 →
+              进入流转盘 ({formatCount(snapshot.totalResources)} 份在线) →
             </div>
           </Link>
 
@@ -206,10 +212,10 @@ export default async function HomePage() {
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-amber-800 dark:text-amber-400 bg-amber-100/70 dark:bg-amber-950/60 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-800/50">
-                悬赏等待
+                急求悬赏
               </span>
               <span className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-400">
-                {formatCount(snapshot.totalWanted)} 需求
+                {formatCount(snapshot.totalWanted)} 需求响应中
               </span>
             </div>
             <h3 className="mt-3 text-base font-bold text-foreground-intense group-hover:text-amber-600 transition-colors">
@@ -219,7 +225,7 @@ export default async function HomePage() {
               急求真题 · 悬赏答疑 · 需求征集
             </p>
             <div className="mt-3 text-[11px] font-medium text-amber-700 dark:text-amber-400 group-hover:underline">
-              立即接单 →
+              立即接单响应 →
             </div>
           </Link>
 
@@ -229,9 +235,9 @@ export default async function HomePage() {
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-teal-800 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 px-2 py-0.5 rounded border border-teal-200 dark:border-teal-800/50">
-                空堂互助
+                空堂匹配
               </span>
-              <span className="font-mono text-xs font-semibold text-foreground-subtle">
+              <span className="font-mono text-xs font-semibold text-primary">
                 多时段在线
               </span>
             </div>
@@ -242,7 +248,7 @@ export default async function HomePage() {
               空堂课表匹配 · 互助行情盘
             </p>
             <div className="mt-3 text-[11px] font-medium text-primary group-hover:underline">
-              查看课盘 →
+              查看撮合盘 →
             </div>
           </Link>
 
@@ -252,10 +258,10 @@ export default async function HomePage() {
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-emerald-800 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800/50">
-                实物转让
+                实物交换
               </span>
               <span className="font-mono text-xs font-semibold text-foreground-subtle">
-                {formatCount(snapshot.totalGoods)} 件
+                {formatCount(snapshot.totalGoods)} 件在线
               </span>
             </div>
             <h3 className="mt-3 text-base font-bold text-foreground-intense group-hover:text-primary transition-colors">
@@ -265,7 +271,7 @@ export default async function HomePage() {
               二手教材 · 数码配件 · 生活好物
             </p>
             <div className="mt-3 text-[11px] font-medium text-primary group-hover:underline">
-              挑选好物 →
+              挑选交换好物 →
             </div>
           </Link>
         </div>

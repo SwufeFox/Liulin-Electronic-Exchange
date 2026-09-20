@@ -27,18 +27,27 @@ export function UserAvatar({
   showBadge?: boolean;
   className?: string;
 }) {
-  const verifiedRing = showBadge ? "ring-1.5 ring-primary/30 ring-offset-1 ring-offset-background" : "";
+  const isVerified = showBadge !== false;
 
   return (
-    <div className={`relative inline-flex shrink-0 rounded-full ${verifiedRing} ${className}`}>
-      <Avatar size={size}>
-        {user.avatarUrl ? (
-          <AvatarImage src={user.avatarUrl} alt={user.displayName} />
-        ) : null}
-        <AvatarFallback className="bg-primary-soft/80 font-medium text-primary-strong">
-          {initials(user.displayName)}
-        </AvatarFallback>
-      </Avatar>
+    <div
+      className={`relative inline-flex shrink-0 items-center justify-center rounded-full ${
+        isVerified
+          ? "p-[1.5px] bg-gradient-to-tr from-[#12b5a6] via-[#39c5bb] to-[#38bdf8] shadow-[0_0_8px_rgba(57,197,187,0.25)]"
+          : ""
+      } ${className}`}
+      title={isVerified ? "西财在校学生认证 · 履约信用环" : undefined}
+    >
+      <div className={isVerified ? "rounded-full bg-background p-[1px]" : ""}>
+        <Avatar size={size}>
+          {user.avatarUrl ? (
+            <AvatarImage src={user.avatarUrl} alt={user.displayName} />
+          ) : null}
+          <AvatarFallback className="bg-primary-soft/90 font-medium text-primary-strong">
+            {initials(user.displayName)}
+          </AvatarFallback>
+        </Avatar>
+      </div>
     </div>
   );
 }

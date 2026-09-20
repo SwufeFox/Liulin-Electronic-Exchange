@@ -164,7 +164,11 @@ export function PostCard({
           >
             {post.author.displayName}
           </Link>
-          <CreditBadge trades={tradeCount} />
+          {tradeCount > 1 ? (
+            <span className="text-[11px] font-mono text-foreground-subtle/70">
+              · {tradeCount}次履约
+            </span>
+          ) : null}
         </div>
 
         <span className="shrink-0 font-mono text-[11px] tabular text-foreground-subtle/80">

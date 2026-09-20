@@ -45,10 +45,10 @@ export function Brand({
       <LogoMark />
       <span className="min-w-0 leading-tight">
         <span className="block truncate text-base font-bold tracking-tight text-foreground-intense transition-colors group-hover:text-primary">
-          柳林电子交易所
+          柳林市场
         </span>
         <span className="block truncate font-mono text-[9px] font-medium tracking-widest text-foreground-subtle">
-          LIULIN ELECTRONIC EXCHANGE
+          LIULIN CAMPUS EXCHANGE
         </span>
       </span>
     </Link>
