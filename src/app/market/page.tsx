@@ -51,30 +51,19 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
     <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6">
       {/* 顶部市场索引：与全站完全统一的标题与标语位置 */}
       <header className="border-b border-border pb-8">
-        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-bold tracking-widest text-primary">
-                LLeeX
-              </span>
-              <span className="text-border-strong">/</span>
-              <span className="font-mono text-xs text-foreground-subtle">
-                SWUFE CAMPUS EXCHANGE
-              </span>
-            </div>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
-              市集大厅
-            </h1>
-            <p className="mt-1.5 text-sm text-foreground-muted">
-              浏览在校同学发布的各类课程资料、闲置物品与求购需求
-            </p>
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs font-bold tracking-widest text-primary">
+              LLeeX
+            </span>
+            <span className="text-border-strong">/</span>
+            <span className="font-mono text-xs text-foreground-subtle">
+              SWUFE CAMPUS EXCHANGE
+            </span>
           </div>
-
-          <div className="flex items-center gap-4 text-xs font-mono text-foreground-subtle">
-            <span>实名学生认证 100%</span>
-            <span>·</span>
-            <span>平台零交易抽成</span>
-          </div>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
+            市集
+          </h1>
         </div>
 
         {/* 核心检索 */}
@@ -134,10 +123,10 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-baseline gap-2">
             <h2 className="text-lg font-bold text-foreground-intense">
-              {hasQuery ? `搜索结果` : "挂牌市场"}
+              {hasQuery ? `搜索结果` : "全部挂牌"}
             </h2>
             <span className="font-mono text-xs text-foreground-subtle">
-              {hasQuery ? `找到 ${result.total} 条匹配资产` : `共 ${result.total} 条有效挂牌`}
+              共 {result.total} 条
             </span>
           </div>
           <div className="flex items-center gap-3">
@@ -148,8 +137,8 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
         {result.posts.length === 0 ? (
           <div className="py-12">
             <EmptyState
-              title={hasQuery ? "未找到匹配的挂牌资产" : "当前板块暂无挂牌"}
-              description={hasQuery ? "建议缩减关键词，或尝试搜索课程名（如 计量经济学、高等数学）。" : "成为第一个在此发布挂牌或求购的同学。"}
+              title={hasQuery ? "未找到匹配结果" : "暂无内容"}
+              description={hasQuery ? "建议缩减关键词，或尝试搜索课程名（如 计量经济学、高等数学）。" : "成为第一个在此发布的同学。"}
               actions={BROWSE_ACTIONS}
             />
           </div>

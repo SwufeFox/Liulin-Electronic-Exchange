@@ -22,24 +22,19 @@ export default function AboutPage() {
     <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6">
       {/* 顶部标题栏：与全站四个页面完全对齐 */}
       <header className="border-b border-border pb-8">
-        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-bold tracking-widest text-primary">
-                LLeeX
-              </span>
-              <span className="text-border-strong">/</span>
-              <span className="font-mono text-xs text-foreground-subtle">
-                SWUFE CAMPUS EXCHANGE
-              </span>
-            </div>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
-              关于柳林电子交易所
-            </h1>
-            <p className="mt-1.5 text-sm text-foreground-muted">
-              把校园里的供给、需求和意向价格整理成可以搜索的公开信息。
-            </p>
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs font-bold tracking-widest text-primary">
+              LLeeX
+            </span>
+            <span className="text-border-strong">/</span>
+            <span className="font-mono text-xs text-foreground-subtle">
+              SWUFE CAMPUS EXCHANGE
+            </span>
           </div>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
+            关于
+          </h1>
         </div>
       </header>
 

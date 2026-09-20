@@ -118,30 +118,19 @@ export default async function SubstitutePage({
     <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6">
       {/* 顶部标题栏：与主页、市集完全对齐 */}
       <header className="border-b border-border pb-8">
-        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-bold tracking-widest text-primary">
-                LLeeX
-              </span>
-              <span className="text-border-strong">/</span>
-              <span className="font-mono text-xs text-foreground-subtle">
-                SWUFE CAMPUS EXCHANGE
-              </span>
-            </div>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
-              代课互助
-            </h1>
-            <p className="mt-1.5 text-sm text-foreground-muted">
-              按连续课节双向匹配 · 真实同学课表互通 · 平台担保
-            </p>
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs font-bold tracking-widest text-primary">
+              LLeeX
+            </span>
+            <span className="text-border-strong">/</span>
+            <span className="font-mono text-xs text-foreground-subtle">
+              SWUFE CAMPUS EXCHANGE
+            </span>
           </div>
-
-          <div className="flex items-center gap-4 text-xs font-mono text-foreground-subtle">
-            <span>实名学生认证 100%</span>
-            <span>·</span>
-            <span>无任何中介费</span>
-          </div>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
+            代课互助
+          </h1>
         </div>
 
         {/* 交易日选择 */}

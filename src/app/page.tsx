@@ -70,29 +70,23 @@ export default async function HomePage() {
           </div>
 
           {/* 今日市场运行看板 */}
-          <div className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-lg border border-border bg-background-subtle px-4 py-3 sm:flex sm:items-center sm:gap-6">
+          <div className="grid grid-cols-3 gap-x-6 gap-y-2 rounded-lg border border-border bg-background-subtle px-4 py-3 sm:flex sm:items-center sm:gap-6">
             <div>
-              <div className="text-[11px] text-foreground-subtle">当前有效挂牌</div>
+              <div className="text-[11px] text-foreground-subtle">有效挂牌</div>
               <div className="font-mono text-lg font-bold text-foreground-intense">
                 {formatCount(snapshot.totalPosts)}
               </div>
             </div>
             <div className="sm:border-l sm:border-border sm:pl-6">
-              <div className="text-[11px] text-foreground-subtle">活跃求购需求</div>
+              <div className="text-[11px] text-foreground-subtle">求购需求</div>
               <div className="font-mono text-lg font-bold text-foreground-intense">
                 {formatCount(snapshot.totalWanted)}
               </div>
             </div>
             <div className="sm:border-l sm:border-border sm:pl-6">
-              <div className="text-[11px] text-foreground-subtle">24h 交互成交</div>
+              <div className="text-[11px] text-foreground-subtle">24h 成交</div>
               <div className="font-mono text-lg font-bold text-primary">
                 {formatCount(snapshot.downloads24h)}
-              </div>
-            </div>
-            <div className="sm:border-l sm:border-border sm:pl-6">
-              <div className="text-[11px] text-foreground-subtle">实名认证率</div>
-              <div className="font-mono text-lg font-bold text-foreground-intense">
-                100%
               </div>
             </div>
           </div>
@@ -135,17 +129,12 @@ export default async function HomePage() {
       {/* 第四层：实时挂牌大厅 */}
       <section className="mt-12">
         <div className="flex items-baseline justify-between border-b border-border pb-3">
-          <div className="flex items-baseline gap-2">
-            <h2 className="text-base font-bold text-foreground-intense">实时市场挂牌</h2>
-            <span className="text-xs font-mono text-foreground-subtle">
-              最新发布资产
-            </span>
-          </div>
+          <h2 className="text-base font-bold text-foreground-intense">最新发布</h2>
           <Link
             href="/market"
             className="text-xs font-medium text-foreground-muted hover:text-primary transition-colors"
           >
-            全部挂牌大厅 →
+            查看全部 →
           </Link>
         </div>
 
