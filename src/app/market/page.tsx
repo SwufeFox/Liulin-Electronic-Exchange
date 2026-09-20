@@ -49,22 +49,11 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6">
-      {/* 顶部市场索引：与全站完全统一的标题与标语位置 */}
+      {/* 顶部市场索引 */}
       <header className="border-b border-border pb-8">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-xs font-bold tracking-widest text-primary">
-              LLeeX
-            </span>
-            <span className="text-border-strong">/</span>
-            <span className="font-mono text-xs text-foreground-subtle">
-              LIULIN ELECTRONIC EXCHANGE
-            </span>
-          </div>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
-            市集
-          </h1>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
+          市集
+        </h1>
 
         {/* 核心检索 */}
         <div className="mt-6 max-w-2xl">

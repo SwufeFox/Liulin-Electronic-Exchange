@@ -190,12 +190,12 @@ export function SubstituteOrderPanel({
             <FieldDescription>按时间先后排列；连续 2–3 节，不跨上午、下午或晚上。</FieldDescription>
           </Field>
 
-          <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-3">
+          <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-3">
             <Field name="priceYuan">
               <FieldLabel>报价</FieldLabel>
               <div className="flex items-stretch gap-2">
                 <Input
-                  className="h-11 min-w-0"
+                  className="h-10 min-w-0"
                   inputProps={{
                     name: "priceYuan",
                     type: "number",
@@ -205,13 +205,13 @@ export function SubstituteOrderPanel({
                     onChange: (event) => setPriceYuan(Number(event.target.value)),
                   }}
                 />
-                <span className="flex h-11 shrink-0 items-center rounded-lg border border-border bg-background-muted px-3 text-xs text-foreground-muted">元／节</span>
+                <span className="flex h-10 shrink-0 items-center rounded-lg border border-border bg-background-muted px-3 text-xs text-foreground-muted">元／节</span>
               </div>
             </Field>
 
             <Field name="stock">
               <FieldLabel>名额</FieldLabel>
-              <NumberField min={1} max={99} defaultValue={1} className="h-11 w-full" inputProps={{ name: "stock" }} />
+              <NumberField size="sm" min={1} max={99} defaultValue={1} className="h-10 w-full" inputProps={{ name: "stock" }} />
             </Field>
           </div>
 

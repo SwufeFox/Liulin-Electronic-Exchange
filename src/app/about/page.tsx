@@ -21,20 +21,9 @@ export default function AboutPage() {
   return (
     <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6">
       <header className="border-b border-border pb-8">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-xs font-bold tracking-widest text-primary">
-              LLeeX
-            </span>
-            <span className="text-border-strong">/</span>
-            <span className="font-mono text-xs text-foreground-subtle">
-              LIULIN ELECTRONIC EXCHANGE
-            </span>
-          </div>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
-            关于
-          </h1>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
+          关于
+        </h1>
       </header>
 
       <article className="prose-lee mt-8 space-y-8">
