@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Badge } from "@appica/ui-react/badge";
 import type { PostCardData } from "@/server/selects";
 import {
   GOODS_CONDITION_LABEL,
@@ -9,7 +8,7 @@ import {
   type ResourceType,
 } from "@/lib/domain";
 import { postHref } from "@/lib/post-links";
-import { formatPrice, formatRelativeTime, formatPostNo } from "@/lib/format";
+import { formatPrice, formatRelativeTime } from "@/lib/format";
 import {
   SUBSTITUTE_KIND,
   SUB_SIDE_META,
@@ -17,12 +16,13 @@ import {
   formatSubstitutePrice,
 } from "@/lib/substitute";
 import { UserAvatar } from "./user-avatar";
+import { CreditBadge } from "./credit-badge";
 
-const KIND_META: Record<PostKind, { label: string; icon: string; variant: "primary" | "success" | "warning" | "info" }> = {
-  RESOURCE: { label: "资料", icon: "📚", variant: "primary" },
-  GOODS: { label: "闲置", icon: "🎒", variant: "success" },
-  WANTED: { label: "求购", icon: "🔍", variant: "warning" },
-  EXPERIENCE: { label: "经验", icon: "💡", variant: "info" },
+const KIND_META: Record<PostKind, { label: string; variant: string }> = {
+  RESOURCE: { label: "资料", variant: "text-primary bg-primary-subtle border-primary/25" },
+  GOODS: { label: "闲置", variant: "text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/40" },
+  WANTED: { label: "需求", variant: "text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/40" },
+  EXPERIENCE: { label: "经验", variant: "text-sky-700 bg-sky-50 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800/40" },
 };
 
 function chineseDate(value: string | null) {
@@ -44,7 +44,9 @@ export function PostCard({
   const isSubstitute = post.kind === SUBSTITUTE_KIND;
   const substituteSlot = isSubstitute ? findSubstituteSlot(post.subSlotId) : null;
   const substituteSide = post.subSide === "TAKE" ? "TAKE" : "SEEK";
-  const kindInfo = isSubstitute ? { label: "代课", icon: "📝", variant: "info" as const } : (KIND_META[kind] ?? KIND_META.RESOURCE);
+  const kindInfo = isSubstitute
+    ? { label: "代课", variant: "text-teal-700 bg-teal-50 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800/40" }
+    : (KIND_META[kind] ?? KIND_META.RESOURCE);
   const soldOut = (kind === "GOODS" || isSubstitute) && post.stock <= 0;
 
   const subjectTag = isSubstitute
@@ -60,106 +62,95 @@ export function PostCard({
     : post.title;
 
   const isFree = post.priceCents === 0;
-  const isMaker = (post.author.contribution ?? 0) >= 30;
   const tradeCount = post.salesCount > 0 ? post.salesCount : (post.downloadCount > 0 ? post.downloadCount : 1);
 
   return (
     <article
-      className={`group relative flex cursor-pointer flex-col justify-between rounded-xl border border-border/60 bg-background-subtle p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-all hover:border-border-emphasis hover:bg-background-muted/20 hover:shadow-[0_2px_8px_rgba(0,0,0,0.04)] ${
-        post.pinned ? "border-primary/40 bg-primary/[0.02]" : ""
+      className={`group relative flex cursor-pointer flex-col justify-between rounded-xl border border-border/80 bg-background-subtle p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-150 hover:border-primary/40 hover:bg-background-subtle hover:shadow-[0_4px_16px_rgba(15,118,110,0.06)] ${
+        post.pinned ? "border-primary/50 bg-primary/[0.02]" : ""
       } ${className}`}
     >
       <div>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-xs text-foreground-subtle flex-wrap">
-              <span className="font-mono text-[11px] text-foreground-subtle/70">
-                {post.seq ? formatPostNo(post.seq) : `#${post.id.slice(-4)}`}
+        {/* 顶部行情行：分类标与标价状态 */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5 text-xs">
+            <span className={`inline-flex items-center rounded px-1.5 py-0.5 font-medium border text-[11px] leading-none shrink-0 ${kindInfo.variant}`}>
+              {kindInfo.label}
+            </span>
+            {subjectTag ? (
+              <span className="truncate text-xs text-foreground-subtle font-medium">
+                {subjectTag}
               </span>
-              <span>·</span>
-              <span className="font-medium text-foreground-muted">
-                {kindInfo.label}
+            ) : null}
+            {post.pinned ? (
+              <span className="font-semibold text-warning text-[11px] shrink-0">
+                置顶
               </span>
-              {subjectTag ? (
-                <>
-                  <span>·</span>
-                  <span className="max-w-[220px] truncate text-foreground-subtle">
-                    {subjectTag}
-                  </span>
-                </>
-              ) : null}
-              {post.pinned ? (
-                <span className="font-medium text-warning text-[11px]">
-                  置顶
-                </span>
-              ) : null}
-            </div>
-
-            <h3 className="mt-1.5 text-[15px] font-medium leading-snug tracking-tight text-foreground-intense transition-colors group-hover:text-primary">
-              <Link
-                href={postHref(post)}
-                className="focus-visible:outline-none after:absolute after:inset-0 after:rounded-xl after:z-0"
-              >
-                {title}
-              </Link>
-            </h3>
-
-            {post.summary ? (
-              <p className="mt-1 line-clamp-1 text-xs text-foreground-muted">
-                {post.summary}
-              </p>
             ) : null}
           </div>
 
-          {/* 价格与状态 */}
-          <div className="relative z-10 shrink-0 text-right pt-0.5">
+          {/* 核心价格与交易状态 */}
+          <div className="relative z-10 shrink-0 text-right">
             {isSubstitute ? (
               <div className="flex items-baseline gap-0.5 justify-end">
-                <span className="font-mono text-base font-semibold text-primary">
+                <span className="font-mono text-base font-bold text-primary">
                   {formatSubstitutePrice(post.priceCents)}
                 </span>
-                <span className="text-[10px] text-foreground-subtle">/节</span>
+                <span className="text-[11px] text-foreground-subtle">/节</span>
               </div>
             ) : kind === "EXPERIENCE" ? (
-              post.likeCount > 0 ? (
-                <span className="font-mono text-xs text-foreground-subtle">
-                  {post.likeCount} 赞
-                </span>
-              ) : null
+              <span className="font-mono text-xs text-foreground-subtle">
+                {post.likeCount > 0 ? `${post.likeCount} 赞同` : "经验共享"}
+              </span>
             ) : kind === "WANTED" ? (
-              <span className="font-mono text-xs font-semibold text-warning">
-                {post.priceCents > 0 ? `求购 ${formatPrice(post.priceCents)}` : "求购中"}
+              <span className="font-mono text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800/40">
+                {post.priceCents > 0 ? `悬赏 ${formatPrice(post.priceCents)}` : "求购中"}
               </span>
             ) : soldOut ? (
-              <span className="font-mono text-xs text-foreground-subtle">
+              <span className="rounded bg-background-muted px-2 py-0.5 font-mono text-xs text-foreground-subtle border border-border">
                 已成交
               </span>
             ) : isFree ? (
-              <span className="text-xs font-medium text-primary">
-                免费
+              <span className="font-mono text-xs font-semibold text-primary bg-primary-subtle px-2 py-0.5 rounded border border-primary/20">
+                免费流通
               </span>
             ) : (
-              <span className="font-mono text-sm font-semibold text-foreground-intense">
+              <span className="font-mono text-base font-bold text-foreground-intense group-hover:text-primary transition-colors">
                 {formatPrice(post.priceCents)}
               </span>
             )}
           </div>
         </div>
+
+        {/* 标题 */}
+        <h3 className="mt-2.5 text-[15px] font-semibold leading-snug tracking-tight text-foreground-intense transition-colors group-hover:text-primary">
+          <Link
+            href={postHref(post)}
+            className="focus-visible:outline-none after:absolute after:inset-0 after:rounded-xl after:z-0"
+          >
+            {title}
+          </Link>
+        </h3>
+
+        {/* 描述摘要 */}
+        {post.summary ? (
+          <p className="mt-1.5 line-clamp-2 text-xs text-foreground-muted leading-relaxed">
+            {post.summary}
+          </p>
+        ) : null}
       </div>
 
-      {/* 底部作者与发布时间 */}
-      <div className="relative z-10 mt-3.5 flex items-center justify-between border-t border-border/50 pt-2.5 text-xs text-foreground-subtle">
+      {/* 底部信任底栏：信用标识、作者与时间 */}
+      <div className="relative z-10 mt-4 flex items-center justify-between border-t border-border/60 pt-2.5 text-xs text-foreground-subtle">
         <div className="flex min-w-0 items-center gap-2">
           <UserAvatar user={post.author} size="xs" />
           <Link
             href={`/u/${post.author.username}`}
-            className="truncate text-xs font-medium text-foreground-muted transition-colors hover:text-foreground-intense hover:underline"
+            className="truncate text-xs font-medium text-foreground-strong transition-colors hover:text-primary"
           >
             {post.author.displayName}
           </Link>
-          <span className="hidden text-[11px] text-foreground-subtle/80 sm:inline">
-            · {tradeCount}次交换
-          </span>
+          <CreditBadge trades={tradeCount} />
         </div>
 
         <span className="shrink-0 font-mono text-[11px] tabular text-foreground-subtle/80">
