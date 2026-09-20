@@ -114,6 +114,18 @@ export default async function SubstitutePage({
   const activeDay = tradingDays.find((day) => day.key === date);
   const activeDayLabel = activeDay?.label ?? date;
 
+  function slotHref(slotId?: string): string {
+    const params = new URLSearchParams({ date, side });
+    if (slotId && slotId !== selectedSlot?.id) {
+      params.set("slot", slotId);
+    }
+    return `/substitute?${params.toString()}`;
+  }
+
+  const primarySlots = book.rows.filter(
+    (row) => [2, 3].includes(row.slot.periods) && [1, 3, 5, 7, 9].includes(row.slot.start),
+  );
+
   return (
     <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6">
       {/* 顶部标题栏：与主页、市集完全对齐 */}
@@ -167,6 +179,46 @@ export default async function SubstitutePage({
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section aria-label="代课报价盘" className="min-w-0">
+          {/* 课节可视化导览轴 */}
+          <div className="mb-4 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+            {primarySlots.map((row) => {
+              const isSelected = selectedSlot?.id === row.slot.id;
+              const hasSeek = row.seek.count > 0;
+              const hasTake = row.take.count > 0;
+              return (
+                <Link
+                  key={row.slot.id}
+                  href={slotHref(row.slot.id)}
+                  className={cn(
+                    "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-all",
+                    isSelected
+                      ? "border-primary bg-primary/10 text-primary font-medium shadow-xs"
+                      : "border-border/60 bg-background-subtle text-foreground-muted hover:border-border-emphasis hover:text-foreground-intense"
+                  )}
+                >
+                  <span className="font-mono">{row.slot.ticker}节</span>
+                  {hasSeek && hasTake ? (
+                    <span className="rounded-full bg-primary/15 px-1.5 py-0.2 text-[10px] font-medium text-primary">供需平衡</span>
+                  ) : hasSeek ? (
+                    <span className="rounded-full bg-info/10 px-1.5 py-0.2 text-[10px] text-info">求 {row.seek.count}</span>
+                  ) : hasTake ? (
+                    <span className="rounded-full bg-warning/10 px-1.5 py-0.2 text-[10px] text-warning">接 {row.take.count}</span>
+                  ) : (
+                    <span className="text-[10px] text-foreground-subtle/50">空闲</span>
+                  )}
+                </Link>
+              );
+            })}
+            {selectedSlot ? (
+              <Link
+                href={slotHref(undefined)}
+                className="shrink-0 rounded-full px-2.5 py-1 text-xs text-foreground-subtle hover:text-foreground-intense transition-colors"
+              >
+                全部时段
+              </Link>
+            ) : null}
+          </div>
+
           <div className="mb-2 flex items-center justify-between gap-3 text-xs text-foreground-subtle">
             <span>{activeDayLabel} · 点击整行选时段，点击左／右报价再筛选方向</span>
             <span className="shrink-0">单位：元／节</span>

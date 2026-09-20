@@ -36,6 +36,14 @@ const SECTORS = [
   },
 ];
 
+const QUICK_COURSES = [
+  { label: "高等数学", q: "高等数学" },
+  { label: "计量经济学", q: "计量经济学" },
+  { label: "微观经济学", q: "微观经济学" },
+  { label: "Python兼职", q: "Python" },
+  { label: "考研资料", q: "考研" },
+];
+
 export default async function HomePage() {
   const [latest, snapshot] = await Promise.all([
     listPosts({ sort: "latest", pageSize: 8 }),
@@ -94,6 +102,17 @@ export default async function HomePage() {
             size="lg"
             placeholder="搜索课程资料、代课需求、校园闲置..."
           />
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+            {QUICK_COURSES.map((item) => (
+              <Link
+                key={item.label}
+                href={`/market?${new URLSearchParams({ q: item.q }).toString()}`}
+                className="rounded-full border border-border/70 bg-background-subtle px-2.5 py-0.5 text-xs text-foreground-muted transition-colors hover:border-border-emphasis hover:text-foreground-intense"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 

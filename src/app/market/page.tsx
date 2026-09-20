@@ -75,13 +75,12 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
             size="lg"
           />
 
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-foreground-subtle">热门:</span>
-            {HOT_NEEDS.slice(0, 4).map((item) => (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+            {HOT_NEEDS.slice(0, 5).map((item) => (
               <Link
                 key={item.label}
                 href={`${MARKET_PATH}?${new URLSearchParams({ q: item.query }).toString()}`}
-                className="text-foreground-muted hover:text-primary transition-colors"
+                className="rounded-full border border-border/70 bg-background-subtle px-2.5 py-0.5 text-xs text-foreground-muted transition-colors hover:border-border-emphasis hover:text-foreground-intense"
               >
                 {item.label}
               </Link>

@@ -65,7 +65,7 @@ export function PostCard({
 
   return (
     <article
-      className={`group relative flex cursor-pointer flex-col justify-between rounded-xl border border-border/70 bg-background-subtle p-4 transition-all hover:border-border-emphasis hover:bg-background-muted/25 hover:shadow-xs ${
+      className={`group relative flex cursor-pointer flex-col justify-between rounded-xl border border-border/60 bg-background-subtle p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-all hover:border-border-emphasis hover:bg-background-muted/20 hover:shadow-[0_2px_8px_rgba(0,0,0,0.04)] ${
         post.pinned ? "border-primary/40 bg-primary/[0.02]" : ""
       } ${className}`}
     >
@@ -112,7 +112,7 @@ export function PostCard({
           </div>
 
           {/* 价格与状态 */}
-          <div className="relative z-10 shrink-0 text-right">
+          <div className="relative z-10 shrink-0 text-right pt-0.5">
             {isSubstitute ? (
               <div className="flex items-baseline gap-0.5 justify-end">
                 <span className="font-mono text-base font-semibold text-primary">
@@ -121,9 +121,11 @@ export function PostCard({
                 <span className="text-[10px] text-foreground-subtle">/节</span>
               </div>
             ) : kind === "EXPERIENCE" ? (
-              <span className="text-xs text-foreground-subtle">
-                经验
-              </span>
+              post.likeCount > 0 ? (
+                <span className="font-mono text-xs text-foreground-subtle">
+                  {post.likeCount} 赞
+                </span>
+              ) : null
             ) : kind === "WANTED" ? (
               <span className="font-mono text-xs font-semibold text-warning">
                 {post.priceCents > 0 ? `求购 ${formatPrice(post.priceCents)}` : "求购中"}

@@ -24,9 +24,9 @@
   --color-brand-900: #0d483f;
   --color-brand-950: #052b27;
 
-  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --font-mono: "SFMono-Regular", "Cascadia Code", Consolas, monospace;
+  --font-mono: "SFMono-Regular", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
 }
 
 :root,

@@ -469,16 +469,16 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
 
           <Card className="[--card-radius:var(--radius-xl)]" contentProps={{ className: "gap-0 p-4" }}>
             <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold text-foreground-strong">发布者信息</p>
+              <p className="text-sm font-semibold text-foreground-strong">发布者</p>
             </div>
             <Link href={`/u/${post.author.username}`} className="group mt-3 flex items-center gap-3">
               <UserAvatar user={post.author} size="lg" />
               <span className="min-w-0">
-                <span className="truncate text-sm font-bold text-foreground-strong group-hover:text-primary">
+                <span className="truncate text-sm font-bold text-foreground-strong transition-colors group-hover:text-primary">
                   {post.author.displayName}
                 </span>
                 <span className="mt-0.5 block text-xs text-foreground-subtle">
-                  {tier.label} · 贡献 {formatCount(post.author.contribution)}
+                  在校同学 · 交换经验 {formatCount(post.author.contribution)}
                 </span>
               </span>
             </Link>
@@ -492,18 +492,18 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
             </div>
             <Link
               href={`/u/${post.author.username}`}
-              className="mt-4 inline-flex text-xs font-medium text-primary hover:text-primary-strong"
+              className="mt-4 inline-flex text-xs font-medium text-primary hover:text-primary-strong transition-colors"
             >
               查看主页 →
             </Link>
           </Card>
 
           <Card className="[--card-radius:var(--radius-xl)]" contentProps={{ className: "gap-0 p-4" }}>
-            <p className="text-sm font-semibold text-foreground-strong">交易与版权</p>
-            <p className="mt-3 text-xs leading-4 text-foreground-subtle">
+            <p className="text-sm font-semibold text-foreground-strong">交易与权益</p>
+            <p className="mt-3 text-xs leading-5 text-foreground-subtle">
               {isGoods
-                ? "LEE 只登记订单与进度，不经手款项：建议优先校内面交，快递请自行核对地址与物流信息。"
-                : "LEE 不鼓励上传盗版教材、付费课程与未授权内容。如发现侵权，请使用举报入口。"}
+                ? "LLeeX 只登记意向挂牌与交易进度，不经手款项：建议优先校内线下自提面交，当面核实成色。"
+                : "LLeeX 倡导课程笔记与真题互通，请勿上传未授权收费课程或侵权材料。"}
             </p>
             <p className="mt-2 text-xs leading-4 text-foreground-subtle">
               同类型挂牌：
