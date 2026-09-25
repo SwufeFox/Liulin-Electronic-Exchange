@@ -4,7 +4,7 @@ import { orderAttentionFor } from "@/lib/order-attention";
 export type HeaderAttention = {
   /** 需要当前用户动手的订单：确认、完成、评价，或轮到回复对方。 */
   orders: number;
-  /** 已匹配、等待任一方确认完成的代课。 */
+  /** 代课待办：已匹配的委派记录，以及需要当前用户动手的代课订单。 */
   substitutes: number;
   /** 待处理举报（仅工作人员）。 */
   moderation: number;
@@ -25,6 +25,7 @@ export async function getHeaderAttention(userId: string, staff: boolean): Promis
         buyerId: true,
         sellerId: true,
         status: true,
+        kind: true,
         review: { select: { id: true } },
         messages: { orderBy: { createdAt: "desc" }, take: 1, select: { senderId: true } },
       },
@@ -38,7 +39,7 @@ export async function getHeaderAttention(userId: string, staff: boolean): Promis
     staff ? prisma.report.count({ where: { status: "OPEN" } }) : Promise.resolve(0),
   ]);
 
-  const ordersNeedingAttention = orders.filter((order) => {
+  const needsAttention = (order: (typeof orders)[number]) => {
     const { needsAction, awaitingReply } = orderAttentionFor(
       {
         buyerId: order.buyerId,
@@ -50,7 +51,9 @@ export async function getHeaderAttention(userId: string, staff: boolean): Promis
       userId,
     );
     return needsAction || awaitingReply;
-  }).length;
+  };
+  const ordersNeedingAttention = orders.filter(needsAttention).length;
+  const substituteOrders = orders.filter((order) => order.kind === "SUBSTITUTE" && needsAttention(order)).length;
 
-  return { orders: ordersNeedingAttention, substitutes, moderation };
+  return { orders: ordersNeedingAttention, substitutes: substitutes + substituteOrders, moderation };
 }

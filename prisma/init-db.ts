@@ -39,6 +39,10 @@ ensureColumn("Post", "subSlotId", '"subSlotId" TEXT');
 ensureColumn("Post", "subDate", '"subDate" TEXT');
 ensureColumn("Post", "subPeriods", '"subPeriods" INTEGER');
 ensureColumn("Order", "acceptedAt", '"acceptedAt" DATETIME');
+ensureColumn("User", "notifyEmail", '"notifyEmail" TEXT');
+ensureColumn("User", "notifyEmailVerifiedAt", '"notifyEmailVerifiedAt" DATETIME');
+ensureColumn("User", "notifyBrowser", '"notifyBrowser" INTEGER NOT NULL DEFAULT 0');
+ensureColumn("User", "notifyEmailOn", '"notifyEmailOn" INTEGER NOT NULL DEFAULT 0');
 
 // 老库补号：按创建时间（同一时刻按 id）给出 1..N 的挂牌编号，再建唯一索引。
 // 唯一索引必须等补号之后才能建，否则既有行全为 NULL 也能建，但新行就没法保证唯一。

@@ -22,7 +22,11 @@ CREATE TABLE IF NOT EXISTS "User" (
   "contribution" INTEGER NOT NULL DEFAULT 0,
   "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "lastSeenAt" DATETIME
+  "lastSeenAt" DATETIME,
+  "notifyEmail" TEXT,
+  "notifyEmailVerifiedAt" DATETIME,
+  "notifyBrowser" INTEGER NOT NULL DEFAULT 0,
+  "notifyEmailOn" INTEGER NOT NULL DEFAULT 0
 );
 CREATE UNIQUE INDEX IF NOT EXISTS "User_username_key" ON "User"("username");
 CREATE UNIQUE INDEX IF NOT EXISTS "User_email_key" ON "User"("email");
@@ -311,3 +315,20 @@ CREATE TABLE IF NOT EXISTS "Review" (
 CREATE UNIQUE INDEX IF NOT EXISTS "Review_orderId_key" ON "Review"("orderId");
 CREATE INDEX IF NOT EXISTS "Review_targetUserId_createdAt_idx" ON "Review"("targetUserId", "createdAt");
 CREATE INDEX IF NOT EXISTS "Review_postId_idx" ON "Review"("postId");
+
+CREATE TABLE IF NOT EXISTS "Notice" (
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "userId" TEXT NOT NULL,
+  "kind" TEXT NOT NULL,
+  "title" TEXT NOT NULL,
+  "body" TEXT NOT NULL,
+  "href" TEXT NOT NULL,
+  "wantBrowser" INTEGER NOT NULL DEFAULT 0,
+  "pushedAt" DATETIME,
+  "emailedAt" DATETIME,
+  "emailError" TEXT,
+  "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "Notice_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+CREATE INDEX IF NOT EXISTS "Notice_userId_pushedAt_idx" ON "Notice"("userId", "pushedAt");
+CREATE INDEX IF NOT EXISTS "Notice_userId_createdAt_idx" ON "Notice"("userId", "createdAt");

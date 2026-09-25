@@ -3,6 +3,7 @@ import { prisma } from "../lib/db";
 import { shortId } from "../lib/slug";
 import { isStaff } from "../lib/domain";
 import type { DeliveryType } from "../lib/domain";
+import { notifyCounterparty } from "./notices";
 
 /**
  * 交易服务层（MVP：只做订单处理，不做支付）。
@@ -188,6 +189,14 @@ export async function createOrderForUser(input: CreateOrderInput): Promise<Trade
       return order.id;
     });
 
+    await notifyCounterparty({
+      recipientId: post.authorId,
+      actorId: input.buyerId,
+      orderId,
+      title: post.title,
+      listingKind: post.kind,
+      event: "placed",
+    });
     return { ok: true, orderId };
   } catch (error) {
     if (error instanceof Error && error.message === "OUT_OF_STOCK") {
@@ -205,7 +214,7 @@ export async function acceptOrderForSeller(
 ): Promise<TradeResult> {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
-    select: { id: true, orderNo: true, sellerId: true, status: true },
+    select: { id: true, orderNo: true, buyerId: true, sellerId: true, status: true, title: true, kind: true },
   });
 
   if (!order || order.sellerId !== sellerId) {
@@ -223,6 +232,14 @@ export async function acceptOrderForSeller(
     return { ok: false, error: "订单状态已变化，请刷新后重试。" };
   }
 
+  await notifyCounterparty({
+    recipientId: order.buyerId,
+    actorId: sellerId,
+    orderId: order.id,
+    title: order.title,
+    listingKind: order.kind,
+    event: "accepted",
+  });
   return { ok: true, orderId: order.id, orderNo: order.orderNo };
 }
 
@@ -237,6 +254,8 @@ export async function completeOrder(orderId: string, userId: string): Promise<Tr
       sellerId: true,
       postId: true,
       status: true,
+      title: true,
+      kind: true,
     },
   });
 
@@ -269,6 +288,15 @@ export async function completeOrder(orderId: string, userId: string): Promise<Tr
     return { ok: false, error: "订单状态已变化，请刷新后重试。" };
   }
 
+  const recipientId = order.buyerId === userId ? order.sellerId : order.buyerId;
+  await notifyCounterparty({
+    recipientId,
+    actorId: userId,
+    orderId: order.id,
+    title: order.title,
+    listingKind: order.kind,
+    event: "completed",
+  });
   return { ok: true, orderId: order.id, orderNo: order.orderNo };
 }
 
@@ -289,6 +317,7 @@ export async function cancelOrder(
       kind: true,
       postId: true,
       quantity: true,
+      title: true,
     },
   });
 
@@ -328,6 +357,16 @@ export async function cancelOrder(
     return { ok: false, error: "订单状态已变化，请刷新后重试。" };
   }
 
+  const recipientId = order.buyerId === userId ? order.sellerId : order.buyerId;
+  await notifyCounterparty({
+    recipientId,
+    actorId: userId,
+    orderId: order.id,
+    title: order.title,
+    listingKind: order.kind,
+    event: "cancelled",
+    reason: reason?.trim() || fallback,
+  });
   return { ok: true, orderId: order.id, orderNo: order.orderNo };
 }
 
@@ -341,7 +380,7 @@ export async function sendOrderMessage(
 
   const order = await prisma.order.findUnique({
     where: { id: orderId },
-    select: { id: true, buyerId: true, sellerId: true },
+    select: { id: true, buyerId: true, sellerId: true, title: true, kind: true },
   });
   if (!order || (order.buyerId !== senderId && order.sellerId !== senderId)) {
     return { ok: false, error: "订单不存在或无权留言。" };
@@ -349,6 +388,16 @@ export async function sendOrderMessage(
 
   await prisma.orderMessage.create({
     data: { orderId: order.id, senderId, body: trimmed.slice(0, 1000) },
+  });
+  const recipientId = order.buyerId === senderId ? order.sellerId : order.buyerId;
+  await notifyCounterparty({
+    recipientId,
+    actorId: senderId,
+    orderId: order.id,
+    title: order.title,
+    listingKind: order.kind,
+    event: "message",
+    snippet: trimmed,
   });
   return { ok: true, orderId: order.id };
 }
@@ -369,6 +418,8 @@ export async function submitReview(
       sellerId: true,
       postId: true,
       status: true,
+      title: true,
+      kind: true,
       review: { select: { id: true } },
     },
   });
@@ -398,5 +449,14 @@ export async function submitReview(
     data: { reputation: { increment: safeRating } },
   });
 
+  await notifyCounterparty({
+    recipientId: order.sellerId,
+    actorId: authorId,
+    orderId: order.id,
+    title: order.title,
+    listingKind: order.kind,
+    event: "review",
+    rating: safeRating,
+  });
   return { ok: true, orderId: order.id, orderNo: order.orderNo };
 }

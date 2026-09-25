@@ -49,6 +49,35 @@ function resolveSiteUrl(): string {
   return value.replace(/\/$/, "");
 }
 
+export type SmtpConfig = {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  pass: string;
+  from: string;
+};
+
+/** 邮件通道。缺任何一项就视为未配置，不在启动时抛错。 */
+function readSmtp(): SmtpConfig | null {
+  const host = readRuntimeEnv("SMTP_HOST");
+  const user = readRuntimeEnv("SMTP_USER");
+  const pass = readRuntimeEnv("SMTP_PASS");
+  const from = readRuntimeEnv("SMTP_FROM");
+  if (!host || !user || !pass || !from) return null;
+  const port = Number(readRuntimeEnv("SMTP_PORT") ?? 465);
+  if (!Number.isInteger(port) || port <= 0) return null;
+  const secureFlag = readRuntimeEnv("SMTP_SECURE");
+  return {
+    host,
+    port,
+    user,
+    pass,
+    from,
+    secure: secureFlag ? secureFlag === "true" : port === 465,
+  };
+}
+
 export const env = {
   /** SQLite 连接串，形如 file:./dev.db（相对 prisma/ 目录） */
   databaseUrl: required("DATABASE_URL", "file:./dev.db"),
@@ -80,6 +109,9 @@ export const env = {
     market: readRuntimeEnv("NEXT_PUBLIC_ADSENSE_SLOT_MARKET"),
     post: readRuntimeEnv("NEXT_PUBLIC_ADSENSE_SLOT_POST"),
   },
+
+  /** 发信配置。未配置时邮件提示只能保存地址，不能真正发出。 */
+  smtp: readSmtp(),
 } as const;
 
 export { IS_PRODUCTION };

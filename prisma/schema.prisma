@@ -48,6 +48,12 @@ model User {
   updatedAt DateTime @updatedAt
   lastSeenAt DateTime?
 
+  // 提示：浏览器通知与邮件。notifyEmail 是接收地址，可以和登录邮箱不同。
+  notifyEmail           String?
+  notifyEmailVerifiedAt DateTime?
+  notifyBrowser         Boolean @default(false)
+  notifyEmailOn         Boolean @default(false)
+
   posts         Post[]
   comments      Comment[]
   likes         Like[]
@@ -65,6 +71,7 @@ model User {
 
   substituteOrdersPublished SubstituteOrder[] @relation("SubstituteOrderPublisher")
   substituteOrdersTaken     SubstituteOrder[] @relation("SubstituteOrderTaker")
+  notices       Notice[]
 
   @@index([contribution])
   @@index([status])
@@ -507,4 +514,23 @@ model SubstituteOrder {
   @@index([publisherId, status])
   @@index([takerId, status])
   @@index([courseId])
+}
+
+/// 一次需要告诉用户的事件。红点仍由订单状态现算；这张表只服务浏览器通知和邮件。
+model Notice {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind        String
+  title       String
+  body        String
+  href        String
+  wantBrowser Boolean   @default(false)
+  pushedAt    DateTime?
+  emailedAt   DateTime?
+  emailError  String?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, pushedAt])
+  @@index([userId, createdAt])
 }

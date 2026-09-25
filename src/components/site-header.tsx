@@ -10,6 +10,7 @@ import { Brand } from "./brand";
 import { SiteNav } from "./site-nav";
 import { ThemeToggle } from "./theme-toggle";
 import { UserNavMenu } from "./user-nav-menu";
+import { NoticeWatcher } from "./notice-watcher";
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
@@ -58,6 +59,7 @@ export async function SiteHeader() {
       <div className="border-t border-border-muted md:hidden">
         <SiteNav mobile substituteAttention={Boolean(attention?.substitutes)} />
       </div>
+      {user ? <NoticeWatcher /> : null}
     </header>
   );
 }

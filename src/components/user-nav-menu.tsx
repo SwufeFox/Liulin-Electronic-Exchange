@@ -7,6 +7,7 @@ import {
   ReceiptIcon,
   CalendarEventIcon,
   ShieldCheckIcon,
+  BellIcon,
   LogoutIcon,
 } from "@appica/icons-react";
 import { UserAvatar } from "./user-avatar";
@@ -120,6 +121,15 @@ export function UserNavMenu({
                 aria-label={`${attention.substitutes} 项待处理`}
               />
             ) : null}
+          </Link>
+
+          <Link
+            href="/settings/notices"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2.5 rounded-[4px] px-3 py-2 text-xs font-medium text-foreground-muted hover:bg-background-muted hover:text-foreground-intense transition-colors"
+          >
+            <BellIcon className="size-4 shrink-0 text-foreground-subtle" />
+            <span>提示</span>
           </Link>
 
           <Link

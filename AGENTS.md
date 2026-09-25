@@ -35,6 +35,7 @@ Route handler (route.ts) ──► access check ──► stream / redirect
 - **Denormalised counters** live on `Post` and are incremented atomically inside transactions. Post serial numbers come from `allocatePostSeq` (`src/server/posts.ts`), which must stay inside a transaction.
 - **Orders are a ledger, not payments.** Status is `PENDING` → `ACCEPTED` → `COMPLETED`; `CANCELLED` exits from the first two. Chinese labels live in `ORDER_STATUS_META` (`src/lib/domain.ts`). Stocked listings (`GOODS` and `SUBSTITUTE`) decrement `Post.stock` inside the create transaction and increment it back on cancel. A paid download unlocks only after the seller accepts. One review per completed order increments the seller's `reputation`.
 - **Substitute quotes** are a second board on the same `Post` table: `subSide` is `SEEK` (求代课) or `TAKE` (接代课), quote status is `OPEN | MATCHED | COMPLETED | CANCELLED`. Slot math — 12 periods/day, 15 valid 2–3 period windows, no half-day crossing — lives in `src/lib/substitute.ts`. Do not re-derive it.
+- **Notices are events, not the red dot.** The header dot is still derived on each render. Discrete events (order placed — including a substitute take — accepted, completed, cancelled, message, review) are written to `Notice` by `notifyCounterparty` after the trade commit. Browser push only happens while a tab is open and `notifyBrowser` is on; email requires a verified `notifyEmail`, `notifyEmailOn`, and a complete SMTP config. A missing SMTP config must not throw at boot.
 
 ## Key Directories
 
@@ -103,9 +104,9 @@ uses throwaway credentials plus `https://preview.invalid` as the metadata origin
 | `src/lib/env.ts` | The only place allowed to read configuration. Also `resolveDatabasePath` / `resolveStorageKey` (path-traversal guard). |
 | `src/lib/auth.ts` | Session cookie, bcrypt hashing, `getCurrentUser`, `requireUser` / `requireStaff`, session revocation. |
 | `src/lib/domain.ts` | Enumerations and their Chinese labels — `POST_KINDS`, `LICENSES`, `TRADE_METHODS`, price bounds, `isStaff`. |
-| `src/server/selects.ts` | Shared Prisma `select` projections; add a field here instead of duplicating it per query. |
-| `src/app/actions/posts.ts` | The reference Server Action: zod schema, slug allocation, file storage, `revalidatePath`. |
 | `src/lib/substitute.ts` | Slot model for the 代课 board (12 periods/day, 15 valid 2–3 period slots, no half-day crossing). |
+| `src/server/notices.ts`, `src/lib/notices.ts` | Event copy and delivery. Browser polling is `/api/notices`; settings live at `/settings/notices`. |
+| `src/app/actions/posts.ts` | The reference Server Action: zod schema, slug allocation, file storage, `revalidatePath`. |
 | `next.config.ts` | CSP headers, `/about` `/guidelines` `/privacy` → `/eura` redirects, `serverExternalPackages`, `LEE_DEBUG_MODE` dist dir. |
 | `src/app/globals.css` | The design-token source of truth (`--background`, `--foreground`, `--primary`, `--brand-*`) for both themes. |
 | `src/app/icon.svg`, `src/components/brand.tsx` | Logo geometry — the two files share one coordinate set; change them together. |
@@ -122,6 +123,7 @@ uses throwaway credentials plus `https://preview.invalid` as the metadata origin
   - `tsconfig.json` deliberately includes `.next-debug/types/**` in the typecheck. Deleting a route while a stale debug build exists makes `npm run typecheck` fail with errors inside `.next-debug` — delete the directory (`build:debug` regenerates it).
   - `npm run db:generate` writes the Prisma client into `node_modules/@prisma/client`, which is shared by git worktrees: generating from one worktree changes the client for all of them.
   - The stale `dev.db` in the repository root is **unused** — every script resolves `file:./dev.db` relative to `prisma/`. Do not add code that reads the root copy.
+  - Mail is optional. `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` must all be set or `env.smtp` stays `null`. Do not invent a sender.
 
 ## Deployment
 

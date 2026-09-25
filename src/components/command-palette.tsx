@@ -95,6 +95,14 @@ export function CommandPalette() {
       href: "/orders",
     },
     {
+      id: "notices",
+      category: "NAV",
+      title: "提示设置",
+      subtitle: "浏览器系统提示，以及接收提示的邮箱",
+      shortcut: "G N",
+      href: "/settings/notices",
+    },
+    {
       id: "eura",
       category: "NAV",
       title: "LLeeX EURA · 终端用户规则协议",
