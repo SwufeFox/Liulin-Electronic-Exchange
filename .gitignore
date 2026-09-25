@@ -38,3 +38,6 @@ next-env.d.ts
 /coverage
 /logs
 *.tsbuildinfo
+/dist/
+.vinext/
+.wrangler/

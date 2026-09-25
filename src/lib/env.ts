@@ -1,11 +1,11 @@
 /**
  * 环境变量读取与校验。任何模块都从这里取配置，不直接读 process.env。
  */
-import "dotenv/config";
 import path from "node:path";
+import { IS_PRODUCTION, readRuntimeEnv } from "@/lib/runtime-env";
 
 function required(name: string, fallback?: string): string {
-  const value = process.env[name] ?? fallback;
+  const value = readRuntimeEnv(name) ?? fallback;
   if (value === undefined || value === "") {
     throw new Error(
       `缺少环境变量 ${name}。请复制 .env.example 为 .env 后重试。`,
@@ -16,7 +16,7 @@ function required(name: string, fallback?: string): string {
 
 const authSecret = required("AUTH_SECRET", "lee-insecure-dev-secret");
 if (
-  process.env.NODE_ENV === "production" &&
+  IS_PRODUCTION &&
   (
     authSecret === "lee-insecure-dev-secret" ||
     authSecret === "dev-only-insecure-secret-change-me-in-production" ||
@@ -26,6 +26,29 @@ if (
   throw new Error("生产环境 AUTH_SECRET 必须是至少 32 字符的随机值，不能使用示例密钥。");
 }
 
+function resolveSiteUrl(): string {
+  const production = IS_PRODUCTION;
+  const value =
+    readRuntimeEnv("SITE_URL") ?? (production ? undefined : "http://localhost:3000");
+  if (!value) {
+    throw new Error("生产环境必须配置 HTTPS 站点根地址 SITE_URL。");
+  }
+
+  const url = new URL(value);
+  if (
+    production &&
+    (url.protocol !== "https:" ||
+      url.hostname === "localhost" ||
+      url.hostname.endsWith(".localhost") ||
+      url.hostname === "127.0.0.1" ||
+      url.hostname === "[::1]")
+  ) {
+    throw new Error("生产环境 SITE_URL 必须是 HTTPS 公网地址，不能使用 localhost。");
+  }
+
+  return value.replace(/\/$/, "");
+}
+
 export const env = {
   /** SQLite 连接串，形如 file:./dev.db（相对 prisma/ 目录） */
   databaseUrl: required("DATABASE_URL", "file:./dev.db"),
@@ -33,22 +56,20 @@ export const env = {
   /** 会话令牌哈希盐 & 匿名访客哈希盐 */
   authSecret,
 
-  /** 站点根地址，用于 canonical / OG / sitemap 的绝对 URL */
-  siteUrl: (
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
-  ).replace(/\/$/, ""),
+  /** 站点根地址，用于 canonical / OG / sitemap；生产须配置 HTTPS 公网地址。 */
+  siteUrl: resolveSiteUrl(),
 
   /** 上传文件落盘目录（相对项目根） */
-  storageDir: process.env.STORAGE_DIR ?? "storage",
+  storageDir: readRuntimeEnv("STORAGE_DIR") ?? "storage",
 
   /** 单文件上传上限（字节） */
-  maxUploadBytes: Number(process.env.MAX_UPLOAD_BYTES ?? 25 * 1024 * 1024),
+  maxUploadBytes: Number(readRuntimeEnv("MAX_UPLOAD_BYTES") ?? 25 * 1024 * 1024),
 
   /** 是否开放注册 */
-  registrationOpen: process.env.NEXT_PUBLIC_REGISTRATION_OPEN !== "false",
+  registrationOpen: readRuntimeEnv("NEXT_PUBLIC_REGISTRATION_OPEN") !== "false",
 } as const;
 
-export const IS_PRODUCTION = process.env.NODE_ENV === "production";
+export { IS_PRODUCTION };
 
 /**
  * 把 DATABASE_URL 解析为绝对文件路径。

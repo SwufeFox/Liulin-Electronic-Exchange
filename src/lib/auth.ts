@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { compare, hash } from "bcryptjs";
 import type { User } from "@prisma/client";
 import { prisma } from "./db";
-import { env } from "./env";
+import { env, IS_PRODUCTION } from "./env";
 
 const SESSION_COOKIE = "lee_session";
 const SESSION_DAYS = 30;
@@ -55,7 +55,7 @@ export async function createSession(userId: string, userAgent?: string | null) {
   store.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: IS_PRODUCTION,
     path: "/",
     maxAge: SESSION_DAYS * 24 * 60 * 60,
   });

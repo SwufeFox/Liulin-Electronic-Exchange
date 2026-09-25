@@ -105,13 +105,13 @@ npm run e2e:orders
 
 The current deployment model is one application instance using SQLite and local upload files. Keep both on durable storage. Multi-instance or network-mounted SQLite deployment has not been verified; do not scale horizontally without replacing the database/storage adapters.
 
-Use Node.js 22.5 or newer. Generate a random `AUTH_SECRET` once with `node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))'`, then store it in the deployment secret store. Production rejects the example secret; do not regenerate it per release or existing sessions will be invalidated. Provision the actual origin and persistent paths before applying schema:
+Use Node.js 22.5 or newer. Generate a random `AUTH_SECRET` once with `node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))'`, then store it in the deployment secret store. Production rejects the example secret; do not regenerate it per release or existing sessions will be invalidated. Provision the actual HTTPS origin in `SITE_URL` and persistent Node storage paths before applying schema:
 
 ```bash
 : "${AUTH_SECRET:?set the persistent secret from the deployment secret store}"
 export DATABASE_URL="file:/srv/lee/data/lee.db"
 export STORAGE_DIR="/srv/lee/storage"
-export NEXT_PUBLIC_SITE_URL="https://<provisioned-staging-host>"
+export SITE_URL="https://<provisioned-staging-host>"
 
 npm ci
 npm run db:push
@@ -120,6 +120,23 @@ npm run start
 ```
 
 `db:push` also generates Prisma Client and applies the idempotent open-report-key migration. It keeps the oldest existing open report per reporter/target and marks later duplicates rejected. Do not run `db:reset` or `db:seed` against staging; both are for local fixtures. Provision the staging hostname and persistent volume outside this repository before deployment.
+
+## Cloudflare Workers (vinext)
+
+Cloudflare currently recommends [vinext](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/) for Next.js on Workers. vinext is beta. The existing `npm run dev`, `npm run build`, and `npm run start` scripts remain unchanged for the Node path; the separate Worker path is:
+
+```bash
+npx vinext check
+npm run build:vinext
+npx wrangler deploy --dry-run --config dist/server/wrangler.json
+```
+
+The dry run validates the generated Worker bundle and assets; it does not deploy. Do not deploy this project yet. Set the real HTTPS `SITE_URL` as a Worker variable and `AUTH_SECRET` as a Worker secret (`npx wrangler secret put AUTH_SECRET`) before a future deployment. This app uses its own username/password login and has no external OAuth callback URL; `SITE_URL` supplies canonical, robots, and sitemap origins, and session cookies are `Secure` in production.
+The generated deploy command is `npm run deploy:vinext`; it has not been run and must remain unused until the database/storage migration and external bindings are complete.
+
+The current Worker config only binds static assets (`ASSETS`). The app database still uses Prisma with a custom `node:sqlite` adapter, which is a non-functional stub in Workers even with `nodejs_compat`. Uploads still use `node:fs`; Workers' `/tmp` filesystem is temporary per request. A persistent Worker-compatible database adapter and object-storage adapter (for example, D1 and R2 bindings) plus migration and end-to-end validation are required before deployment. Local `DATABASE_URL=file:...` and `STORAGE_DIR` do not provide persistent Worker storage.
+
+The current build and dry-run commands are safe to use before those bindings exist. A successful bundle does not mean application routes that query the database or access uploaded files can run.
 
 ## 信息架构：两个市场，一条详情路由
 
