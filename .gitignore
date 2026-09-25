@@ -5,6 +5,7 @@
 
 # next.js
 /.next/
+/.next-debug/
 /out/
 next-env.d.ts
 
@@ -19,6 +20,8 @@ next-env.d.ts
 /prisma/dev.db
 /prisma/dev.db-journal
 /prisma/*.db
+/prisma/*.db-wal
+/prisma/*.db-shm
 /prisma/*.db-journal
 
 # generated prisma client
@@ -26,6 +29,7 @@ next-env.d.ts
 
 # uploaded files (user content — never commit)
 /storage
+/storage-debug/
 
 # env
 .env

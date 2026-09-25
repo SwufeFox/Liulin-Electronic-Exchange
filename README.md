@@ -56,6 +56,16 @@ linyuan / luoqi / chenxi / yangfan / xiaoyu / jiangnan / muyu / demo
 
 `demo` 账号只建议在本地开发环境使用。
 
+### 生产式调试预览（独立种子数据）
+
+```bash
+npm run build:debug
+npm run start:debug -- --port 3001
+```
+
+`build:debug` 会重置并填充独立的 `prisma/debug.db`，将上传文件写入 `storage-debug`，并把生产构建输出到 `.next-debug`。普通的 `prisma/dev.db`、`storage/` 和 `.next` 不会被覆盖。`start:debug` 复用已填充的调试库；每次重新构建只重置调试库。调试模式使用本地专用凭据和 `https://preview.invalid` 作为 metadata origin；不要部署此调试构建。需要其他 HTTPS metadata origin 时设置 `DEBUG_SITE_URL`。
+`start:debug` 默认只监听 `127.0.0.1`；种子账号使用公开的演示密码，切勿将此模式暴露到公网。
+
 ## 常用脚本
 
 | 命令 | 说明 |

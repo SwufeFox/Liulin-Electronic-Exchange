@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "node scripts/build.mjs",
+    "build:debug": "node scripts/debug-preview.mjs build",
     "start": "next start",
+    "start:debug": "node scripts/debug-preview.mjs start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "bun test",

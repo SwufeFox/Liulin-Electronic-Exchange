@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const useBuildWorkerThreads = process.env.LEE_BUILD_WORKER_THREADS === "1";
 
 const nextConfig: NextConfig = {
+  distDir: process.env.LEE_DEBUG_MODE === "1" ? ".next-debug" : ".next",
   reactStrictMode: true,
   // Prisma 保持 external，SQLite 通过项目内的 node:sqlite driver adapter 访问。
   serverExternalPackages: ["@prisma/client", "@prisma/driver-adapter-utils"],
