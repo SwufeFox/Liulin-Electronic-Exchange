@@ -96,6 +96,49 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   return safeUser;
 });
 
+/**
+ * 当前会话的非敏感标识（不含令牌本身）。
+ * 账户安全页与改密流程需要区分「本次会话」与其余会话。
+ */
+export async function getCurrentSession(): Promise<{ id: string; userId: string } | null> {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+
+  const session = await prisma.session.findUnique({
+    where: { token: hashToken(token) },
+    select: { id: true, userId: true, expiresAt: true },
+  });
+
+  if (!session) return null;
+  if (session.expiresAt.getTime() < Date.now()) {
+    await prisma.session.delete({ where: { id: session.id } }).catch(() => {});
+    return null;
+  }
+  return { id: session.id, userId: session.userId };
+}
+
+/** 注销指定的会话；会话不存在或不属于当前用户时返回 false。 */
+export async function revokeSession(sessionId: string): Promise<boolean> {
+  const current = await getCurrentSession();
+  if (!current) return false;
+
+  const result = await prisma.session.deleteMany({
+    where: { id: sessionId, userId: current.userId },
+  });
+  return result.count > 0;
+}
+
+/** 注销当前用户除本次以外的全部会话；当前设备保持登录。 */
+export async function revokeOtherSessions(): Promise<void> {
+  const current = await getCurrentSession();
+  if (!current) return;
+
+  await prisma.session.deleteMany({
+    where: { userId: current.userId, id: { not: current.id } },
+  });
+}
+
 export async function requireUser(nextPath: string): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user) {

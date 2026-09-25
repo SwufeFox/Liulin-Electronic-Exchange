@@ -6,6 +6,7 @@ import { formatDate, formatCount } from "@/lib/format";
 import { MARKET_PATH } from "@/lib/post-links";
 import { PostCard } from "@/components/post-card";
 import { UserAvatar } from "@/components/user-avatar";
+import { EditProfileDialog } from "@/components/edit-profile-dialog";
 import { PostOwnerControls } from "@/components/post-owner-controls";
 import { UserFinancialReportDialog } from "@/components/user-financial-report-dialog";
 import { cn } from "@/lib/cn";
@@ -82,6 +83,7 @@ export default async function UserPage({
               <div className="flex items-center gap-2.5">
                 <h1 className="text-xl font-bold text-foreground-intense">{user.displayName}</h1>
                 <span className="font-mono text-xs text-foreground-subtle">@{user.username}</span>
+                {isOwner ? <EditProfileDialog user={user} /> : null}
               </div>
               <p className="mt-1 text-xs text-foreground-subtle">
                 {user.school ?? "西南财经大学"}
