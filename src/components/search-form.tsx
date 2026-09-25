@@ -78,7 +78,7 @@ export function SearchForm({
       role="search"
       className={`group relative flex w-full items-center rounded-[6px] border transition-all duration-150 ${
         inverted
-          ? "border-white/20 bg-white/[0.08] backdrop-blur-md focus-within:border-blue-400 focus-within:bg-white/[0.12] focus-within:ring-1 focus-within:ring-blue-400"
+          ? "border-blue-600/25 bg-white/75 backdrop-blur-md focus-within:border-blue-500 focus-within:bg-white focus-within:ring-1 focus-within:ring-blue-500 dark:border-white/20 dark:bg-white/[0.08] dark:focus-within:border-blue-400 dark:focus-within:bg-white/[0.12] dark:focus-within:ring-blue-400"
           : "border-slate-200/90 bg-white focus-within:border-primary focus-within:ring-1 focus-within:ring-primary dark:border-white/[0.1] dark:bg-background-subtle"
       } ${className}`}
     >
@@ -87,7 +87,7 @@ export function SearchForm({
         <SearchIcon
           className={`size-4 shrink-0 transition-colors ${
             inverted
-              ? "text-blue-300 group-focus-within:text-white"
+              ? "text-blue-500 group-focus-within:text-blue-700 dark:text-blue-300 dark:group-focus-within:text-white"
               : "text-foreground-subtle/60 group-focus-within:text-primary"
           }`}
         />
@@ -100,7 +100,7 @@ export function SearchForm({
           aria-label="统一搜索"
           className={`w-full bg-transparent text-sm focus:outline-none ${
             inverted
-              ? "text-white placeholder:text-blue-100/50"
+              ? "text-slate-900 placeholder:text-slate-400 dark:text-white dark:placeholder:text-blue-100/50"
               : "text-foreground-intense placeholder:text-foreground-subtle/60"
           }`}
         />
@@ -110,7 +110,7 @@ export function SearchForm({
             onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
             className={`hidden sm:inline-flex items-center rounded-[3px] border px-1.5 py-0.5 text-[10px] font-mono transition-colors cursor-pointer select-none ${
               inverted
-                ? "border-white/15 bg-white/10 text-blue-200 hover:border-white/30 hover:text-white"
+                ? "border-blue-600/20 bg-blue-600/[0.06] text-blue-700 hover:border-blue-500 hover:text-blue-800 dark:border-white/15 dark:bg-white/10 dark:text-blue-200 dark:hover:border-white/30 dark:hover:text-white"
                 : "border-border/80 bg-background-muted text-foreground-subtle hover:border-primary/50 hover:text-primary"
             }`}
             title="打开指令终端 (⌘K / Ctrl+K)"

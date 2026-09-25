@@ -116,15 +116,15 @@ export default async function HomePage({
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-20 pt-6 sm:px-6">
-      {/* 视觉主锚点：深邃学府群青基底 + 激光经纬金融坐标纹理 + 戏剧性尺度排版 */}
-      <section className="relative overflow-hidden rounded-[8px] border border-[#162744] bg-[#071326] px-6 py-9 sm:py-12 sm:px-8 text-center shadow-xl dark:border-white/[0.08] dark:bg-[#080d19]">
+      {/* 视觉主锚点：浅色为「图纸蓝」纸面，深色为群青底，共用经纬金融坐标纹理与戏剧性尺度排版 */}
+      <section className="relative overflow-hidden rounded-[8px] border border-[#dae6f5] bg-[#f4f8fd] px-6 py-9 text-center shadow-sm sm:py-12 sm:px-8 dark:border-white/[0.08] dark:bg-[#080d19] dark:shadow-xl">
         {/* 背景 1：微妙的径向中心漫射光源 */}
-        <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 size-96 rounded-full bg-blue-600/15 blur-3xl select-none" />
+        <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 size-96 rounded-full bg-blue-500/10 blur-3xl select-none dark:bg-blue-600/15" />
 
         {/* 背景 2：金融交易所矢量经纬线与斐波那契网格刻度 */}
         <svg
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 size-full stroke-blue-400/[0.07] select-none [mask-image:radial-gradient(ellipse_60%_60%_at_50%_50%,#000_70%,transparent_100%)]"
+          className="pointer-events-none absolute inset-0 size-full stroke-blue-600/[0.09] select-none dark:stroke-blue-400/[0.07] [mask-image:radial-gradient(ellipse_60%_60%_at_50%_50%,#000_70%,transparent_100%)]"
         >
           <defs>
             <pattern id="exchange-grid" width="32" height="32" patternUnits="userSpaceOnUse">
@@ -137,24 +137,24 @@ export default async function HomePage({
         </svg>
 
         {/* 经纬度地理坐标与终端版本（右上角微印章） */}
-        <div className="absolute right-4 top-3 hidden font-mono text-[9px] tracking-widest text-blue-300/40 uppercase sm:block select-none">
+        <div className="absolute right-4 top-3 hidden font-mono text-[9px] tracking-widest text-blue-700/45 uppercase sm:block select-none dark:text-blue-300/40">
           LAT 30.68° N · LON 103.82° E
         </div>
 
         <div className="relative z-10 mx-auto max-w-xl">
           {/* 状态徽标 Pill：999px 全圆角，与硬朗 6px 卡片形成有意识的层级对抗 */}
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/25 bg-blue-500/10 px-3 py-1 font-mono text-[11px] font-medium tracking-[0.12em] text-blue-300 select-none">
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-600/25 bg-blue-600/[0.07] px-3 py-1 font-mono text-[11px] font-medium tracking-[0.12em] text-blue-700 select-none dark:border-blue-400/25 dark:bg-blue-500/10 dark:text-blue-300">
             <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <span>LLeeX · 柳林电子交易所</span>
           </div>
 
           {/* 主标题：戏剧性超大字号 (34-44px) + 紧凑字间距 (-0.03em)，打破原先平淡的 24px */}
-          <h1 className="mt-3.5 text-2xl sm:text-[40px] font-extrabold tracking-[-0.03em] text-white leading-[1.15]">
+          <h1 className="mt-3.5 text-2xl sm:text-[40px] font-extrabold tracking-[-0.03em] text-[#0b1b33] leading-[1.15] dark:text-white">
             流通学业智慧与校园资产
           </h1>
 
           {/* 副标题：收细缩紧 (13px)，强化排版比例反差 */}
-          <p className="mt-2 text-xs sm:text-[13px] font-normal leading-relaxed text-blue-200/70 tracking-wide">
+          <p className="mt-2 text-xs sm:text-[13px] font-normal leading-relaxed text-slate-500 tracking-wide dark:text-blue-200/70">
             西财学子自营的课程真题、自制笔记、实物闲置与全日双向代课行情。
           </p>
 
@@ -167,12 +167,12 @@ export default async function HomePage({
             />
 
             <div className="mt-3.5 flex items-center justify-center gap-1.5 overflow-x-auto py-0.5 text-xs no-scrollbar">
-              <span className="shrink-0 font-mono text-[11px] text-blue-300/60 me-1">热门标的:</span>
+              <span className="shrink-0 font-mono text-[11px] text-slate-400 me-1 dark:text-blue-300/60">热门标的:</span>
               {HOT_TAGS.map((tag) => (
                 <Link
                   key={tag.label}
                   href={tag.href}
-                  className="shrink-0 rounded-[4px] border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-mono text-[11px] text-blue-100/75 transition-colors hover:border-white/30 hover:bg-white/[0.12] hover:text-white"
+                  className="shrink-0 rounded-[4px] border border-slate-200 bg-white px-2.5 py-0.5 font-mono text-[11px] text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-blue-100/75 dark:hover:border-white/30 dark:hover:bg-white/[0.12] dark:hover:text-white"
                 >
                   {tag.label}
                 </Link>
