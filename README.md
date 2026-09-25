@@ -66,17 +66,19 @@ linyuan / luoqi / chenxi / yangfan / xiaoyu / jiangnan / muyu / demo
 | `npm run lint` | ESLint |
 | `npm test` | Bun 单元测试 |
 | `npm run verify` | typecheck + lint + test |
-| `npm run db:push` | Prisma schema 同步到 SQLite |
-| `npm run db:init` | 使用 `prisma/schema.sql` 创建本地库 |
+| `npm run db:push` | 同步 SQLite schema、生成 Prisma Client 并迁移待处理举报唯一键 |
+| `npm run db:init` | 使用 `prisma/schema.sql` 初始化本地库并迁移待处理举报唯一键 |
 | `npm run db:seed` | 写入种子数据 |
 | `npm run db:studio` | 打开 Prisma Studio |
 | `npm run e2e` | 对运行中的实例做 HTTP 验收（需要先 build + start） |
 | `npm run e2e:orders` | 订单流程验收（下单 → 确认 → 完成 → 评价 → 取消） |
+| `npm run e2e:security` | 运行中的实例上的 HTTP 授权、下载与会话验收（默认端口 3211） |
+| `npm run e2e:reports` | 并发举报、审核状态与旧数据迁移验收 |
 
 ### 端到端验收
 
-**HTTP 层**：`scripts/e2e-http.mts` 会对运行中的生产实例做一轮真实 HTTP 验收：公开页面渲染、
-实物挂牌的独立 URL 与 canonical、登录态订单页、越权访问、搜索、sitemap 与下单页保护。
+**HTTP 层**：`scripts/e2e-http.mts` 会对运行中的生产实例做一轮真实 HTTP 验收：首页与登录后的市集筛选、
+实物挂牌独立 URL 与 canonical、登录态订单页、越权访问、搜索、sitemap 与挂售页。
 
 ```bash
 npm run db:reset
@@ -94,8 +96,30 @@ E2E_BASE_URL=http://127.0.0.1:3210 npm run e2e
 npm run e2e:orders
 ```
 
-> 两个脚本都复用 `src/lib` 与 `src/server` 源码，通过 `scripts/register-ts.mjs` 注册解析钩子，
+**举报层**：`scripts/e2e-reports.mts` 验收重复 OPEN 去重、并发审核、挂牌终态以及旧数据迁移；它会在当前本地库插入并清理合成记录。
+
+> 验收脚本复用 `src/lib` 与 `src/server` 源码，通过 `scripts/register-ts.mjs` 注册解析钩子，
 > 因此只能用 **Node** 运行；Bun 目前不支持 `node:sqlite`，无法加载项目的数据层。
+
+## Staging deployment
+
+The current deployment model is one application instance using SQLite and local upload files. Keep both on durable storage. Multi-instance or network-mounted SQLite deployment has not been verified; do not scale horizontally without replacing the database/storage adapters.
+
+Use Node.js 22.5 or newer. Generate a random `AUTH_SECRET` once with `node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))'`, then store it in the deployment secret store. Production rejects the example secret; do not regenerate it per release or existing sessions will be invalidated. Provision the actual origin and persistent paths before applying schema:
+
+```bash
+: "${AUTH_SECRET:?set the persistent secret from the deployment secret store}"
+export DATABASE_URL="file:/srv/lee/data/lee.db"
+export STORAGE_DIR="/srv/lee/storage"
+export NEXT_PUBLIC_SITE_URL="https://<provisioned-staging-host>"
+
+npm ci
+npm run db:push
+npm run build
+npm run start
+```
+
+`db:push` also generates Prisma Client and applies the idempotent open-report-key migration. It keeps the oldest existing open report per reporter/target and marks later duplicates rejected. Do not run `db:reset` or `db:seed` against staging; both are for local fixtures. Provision the staging hostname and persistent volume outside this repository before deployment.
 
 ## 信息架构：两个市场，一条详情路由
 

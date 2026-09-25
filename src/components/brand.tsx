@@ -30,7 +30,6 @@ function LogoMark({ className = "" }: { className?: string }) {
 }
 
 export function Brand({
-  compact = false,
   className = "",
 }: {
   compact?: boolean;

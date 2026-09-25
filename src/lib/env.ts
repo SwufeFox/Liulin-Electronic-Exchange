@@ -17,9 +17,13 @@ function required(name: string, fallback?: string): string {
 const authSecret = required("AUTH_SECRET", "lee-insecure-dev-secret");
 if (
   process.env.NODE_ENV === "production" &&
-  (authSecret === "lee-insecure-dev-secret" || authSecret.length < 32)
+  (
+    authSecret === "lee-insecure-dev-secret" ||
+    authSecret === "dev-only-insecure-secret-change-me-in-production" ||
+    authSecret.length < 32
+  )
 ) {
-  throw new Error("生产环境 AUTH_SECRET 必须是至少 32 字符的随机值。");
+  throw new Error("生产环境 AUTH_SECRET 必须是至少 32 字符的随机值，不能使用示例密钥。");
 }
 
 export const env = {

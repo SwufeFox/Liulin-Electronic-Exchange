@@ -16,7 +16,6 @@ import {
   formatSubstitutePrice,
 } from "@/lib/substitute";
 import { UserAvatar } from "./user-avatar";
-import { CreditBadge } from "./credit-badge";
 
 const KIND_META: Record<PostKind, { label: string; variant: string }> = {
   RESOURCE: { label: "资料", variant: "text-primary bg-primary-subtle border-primary/25" },

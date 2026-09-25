@@ -28,6 +28,7 @@ import { decodeParam } from "@/lib/slug";
 import { MARKET_PATH, postHref } from "@/lib/post-links";
 import { toSearchString } from "@/lib/market-query";
 import { getCommentThread, getPostBySlug, getRelatedPosts } from "@/server/posts";
+import { canAccessPostResource } from "@/server/orders";
 import { Markdown } from "./markdown";
 import { PostCard } from "./post-card";
 import { UserAvatar } from "./user-avatar";
@@ -95,6 +96,14 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
   const loginHref = `/login?next=${encodeURIComponent(detailHref)}`;
   const tier = makerTier(post.author.contribution);
   const isFree = post.priceCents <= 0;
+  const canShowExternalLink = Boolean(
+    post.externalUrl &&
+      !asset &&
+      (await canAccessPostResource(
+        { id: post.id, authorId: post.author.id, priceCents: post.priceCents },
+        viewer,
+      )),
+  );
   const isGoods = post.kind === "GOODS";
   const marketKindHref = `${MARKET_PATH}${toSearchString({ kind: post.kind })}`;
 
@@ -454,7 +463,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
               </div>
             ) : null}
 
-            {post.externalUrl && !asset ? (
+            {canShowExternalLink && post.externalUrl && !asset ? (
               <a
                 href={post.externalUrl}
                 target="_blank"

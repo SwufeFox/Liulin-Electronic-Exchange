@@ -18,6 +18,7 @@ import {
   sendOrderMessage,
   submitReview,
 } from "../src/server/orders.ts";
+import { withdrawSubstituteQuote } from "../src/server/substitute.ts";
 
 const raw = (process.env.DATABASE_URL ?? "file:./dev.db").replace(/^file:/, "");
 const dbPath = path.isAbsolute(raw) ? raw : path.resolve(process.cwd(), "prisma", raw);
@@ -33,14 +34,115 @@ function check(label: string, condition: boolean, detail = "") {
   }
 }
 
-const buyer = await prisma.user.findUniqueOrThrow({ where: { username: "demo" } });
-const seller = await prisma.user.findUniqueOrThrow({ where: { username: "jiangnan" } });
+const BUYER_ID = "e2e-order-buyer";
+const SELLER_ID = "e2e-order-seller";
+const GOODS_ID = "e2e-order-goods";
+const SUBSTITUTE_ID = "e2e-order-substitute";
+
+const buyer = await prisma.user.upsert({
+  where: { id: BUYER_ID },
+  update: { username: "e2e_order_buyer", displayName: "E2E Order Buyer", role: "USER", status: "ACTIVE" },
+  create: {
+    id: BUYER_ID,
+    username: "e2e_order_buyer",
+    displayName: "E2E Order Buyer",
+    passwordHash: "not-a-login-credential",
+  },
+});
+const seller = await prisma.user.upsert({
+  where: { id: SELLER_ID },
+  update: { username: "e2e_order_seller", displayName: "E2E Order Seller", role: "USER", status: "ACTIVE" },
+  create: {
+    id: SELLER_ID,
+    username: "e2e_order_seller",
+    displayName: "E2E Order Seller",
+    passwordHash: "not-a-login-credential",
+  },
+});
+
+await prisma.order.deleteMany({
+  where: {
+    OR: [
+      { buyerId: BUYER_ID },
+      { sellerId: SELLER_ID },
+      { postId: { in: [GOODS_ID, SUBSTITUTE_ID] } },
+    ],
+  },
+});
+const goodsSeq = (await prisma.post.aggregate({ _max: { seq: true } }))._max.seq;
+const goodsPost = await prisma.post.upsert({
+  where: { id: GOODS_ID },
+  update: {
+    slug: "e2e-orders-goods",
+    kind: "GOODS",
+    title: "E2E synthetic goods",
+    summary: "Synthetic order regression fixture",
+    authorId: SELLER_ID,
+    status: "PUBLISHED",
+    priceCents: 2500,
+    stock: 50,
+    salesCount: 0,
+    goodsCondition: "GOOD",
+    location: "Synthetic test location",
+    tradeMethod: "MEETUP",
+  },
+  create: {
+    id: GOODS_ID,
+    slug: "e2e-orders-goods",
+    seq: (goodsSeq ?? 0) + 1,
+    kind: "GOODS",
+    title: "E2E synthetic goods",
+    summary: "Synthetic order regression fixture",
+    authorId: SELLER_ID,
+    status: "PUBLISHED",
+    priceCents: 2500,
+    stock: 50,
+    goodsCondition: "GOOD",
+    location: "Synthetic test location",
+    tradeMethod: "MEETUP",
+  },
+});
+const substituteSeq = (await prisma.post.aggregate({ _max: { seq: true } }))._max.seq;
+const substitutePost = await prisma.post.upsert({
+  where: { id: SUBSTITUTE_ID },
+  update: {
+    slug: "e2e-orders-substitute",
+    kind: "SUBSTITUTE",
+    title: "E2E synthetic substitute",
+    summary: "Synthetic order regression fixture",
+    authorId: SELLER_ID,
+    status: "PUBLISHED",
+    priceCents: 5000,
+    stock: 20,
+    salesCount: 0,
+  },
+  create: {
+    id: SUBSTITUTE_ID,
+    slug: "e2e-orders-substitute",
+    seq: (substituteSeq ?? 0) + 1,
+    kind: "SUBSTITUTE",
+    title: "E2E synthetic substitute",
+    summary: "Synthetic order regression fixture",
+    authorId: SELLER_ID,
+    status: "PUBLISHED",
+    priceCents: 5000,
+    stock: 20,
+  },
+});
 
 async function goodsWithStock() {
-  return prisma.post.findFirstOrThrow({
-    where: { kind: "GOODS", authorId: seller.id, stock: { gte: 1 } },
-    orderBy: { stock: "desc" },
+  return prisma.post.findUniqueOrThrow({ where: { id: goodsPost.id } });
+}
+
+async function createGoodsOrderId(): Promise<string> {
+  const result = await createOrderForUser({
+    postId: goodsPost.id,
+    buyerId: buyer.id,
+    quantity: 1,
+    deliveryType: "MEETUP",
   });
+  if (!result.ok || !result.orderId) throw new Error(`Fixture order failed: ${result.ok ? "missing ID" : result.error}`);
+  return result.orderId;
 }
 
 console.log("\n[1] 下单登记");
@@ -83,8 +185,19 @@ check("空留言被拒绝", !(await sendOrderMessage(orderId, buyer.id, "   ")).
 order = await getOrderById(orderId);
 check("留言已落库", (order?.messages.length ?? 0) === 2, `${order?.messages.length} 条`);
 
+const concurrentSalesBefore = (await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).salesCount;
+const concurrentResults = await Promise.all([
+  completeOrder(orderId, buyer.id),
+  completeOrder(orderId, seller.id),
+]);
+check("并发完成只允许一次状态转换", concurrentResults.filter((result) => result.ok).length === 1);
+check(
+  "并发完成只增加一次成交数",
+  (await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).salesCount ===
+    concurrentSalesBefore + 1,
+);
 console.log("\n[5] 标记完成 + 评价");
-check("买家标记完成成功", (await completeOrder(orderId, buyer.id)).ok);
+check("完成后的重复完成被拒绝", !(await completeOrder(orderId, buyer.id)).ok);
 order = await getOrderById(orderId);
 check("状态变为已完成", order?.status === "COMPLETED", order?.status);
 check("成交数 +1", (await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).salesCount >= 1);
@@ -94,6 +207,64 @@ check("重复评价被拒绝", !(await submitReview(orderId, buyer.id, 4, "重�
 check("卖家不能替买家评价", !(await submitReview(orderId, seller.id, 5, "越权评价")).ok);
 order = await getOrderById(orderId);
 check("评价已入库", order?.review?.rating === 5);
+
+console.log("\n[5a] 并发状态冲突与库存不变量");
+let transitionOrderId = await createGoodsOrderId();
+const transitionStock = (await goodsWithStock()).stock;
+let transitionResults = await Promise.all([
+  acceptOrderForSeller(transitionOrderId, seller.id),
+  acceptOrderForSeller(transitionOrderId, seller.id),
+]);
+check("并发重复接单只有一次成功", transitionResults.filter((result) => result.ok).length === 1);
+check("重复接单后为交易中且库存未回补", (await getOrderById(transitionOrderId))?.status === "ACCEPTED" && (await goodsWithStock()).stock === transitionStock);
+check("交易中订单不能取消", !(await cancelOrder(transitionOrderId, buyer.id)).ok);
+check("接受后只能由参与者完成", !(await completeOrder(transitionOrderId, "unrelated-e2e-user")).ok);
+check("并发接单后可完成", (await completeOrder(transitionOrderId, seller.id)).ok);
+
+const acceptCancelStock = (await goodsWithStock()).stock;
+transitionOrderId = await createGoodsOrderId();
+transitionResults = await Promise.all([
+  acceptOrderForSeller(transitionOrderId, seller.id),
+  cancelOrder(transitionOrderId, buyer.id, "accept-cancel race"),
+]);
+const acceptCancelOrder = await getOrderById(transitionOrderId);
+const acceptCancelFinalStock = (await goodsWithStock()).stock;
+check("接单与取消冲突只有一个胜出", transitionResults.filter((result) => result.ok).length === 1);
+check("接单取消冲突只产生合法终态", acceptCancelOrder?.status === "ACCEPTED" || acceptCancelOrder?.status === "CANCELLED");
+check(
+  "接单取消冲突的库存与终态一致",
+  acceptCancelOrder?.status === "CANCELLED"
+    ? acceptCancelFinalStock === acceptCancelStock
+    : acceptCancelOrder?.status === "ACCEPTED" && acceptCancelFinalStock === acceptCancelStock - 1,
+);
+if (acceptCancelOrder?.status === "ACCEPTED") {
+  check("接单冲突胜出后可完成", (await completeOrder(transitionOrderId, buyer.id)).ok);
+}
+
+const doubleCancelStock = (await goodsWithStock()).stock;
+transitionOrderId = await createGoodsOrderId();
+transitionResults = await Promise.all([
+  cancelOrder(transitionOrderId, buyer.id, "repeat cancel"),
+  cancelOrder(transitionOrderId, buyer.id, "repeat cancel"),
+]);
+check("重复并发取消只成功一次", transitionResults.filter((result) => result.ok).length === 1);
+check("重复取消后库存恰好回补", (await goodsWithStock()).stock === doubleCancelStock);
+check("取消后的陈旧接单请求被拒绝", !(await acceptOrderForSeller(transitionOrderId, seller.id)).ok);
+check("取消后的重复取消被拒绝", !(await cancelOrder(transitionOrderId, seller.id)).ok);
+
+const completeCancelStock = (await goodsWithStock()).stock;
+const completeCancelSales = (await goodsWithStock()).salesCount;
+transitionOrderId = await createGoodsOrderId();
+check("完成取消冲突前卖家接单", (await acceptOrderForSeller(transitionOrderId, seller.id)).ok);
+transitionResults = await Promise.all([
+  completeOrder(transitionOrderId, buyer.id),
+  cancelOrder(transitionOrderId, seller.id, "complete-cancel race"),
+]);
+check("完成与取消冲突只完成一次", transitionResults.filter((result) => result.ok).length === 1);
+check("完成取消冲突保持完成态", (await getOrderById(transitionOrderId))?.status === "COMPLETED");
+check("完成取消冲突不错误回补库存", (await goodsWithStock()).stock === completeCancelStock - 1);
+check("完成取消冲突成交数只增加一次", (await goodsWithStock()).salesCount === completeCancelSales + 1);
+
 
 console.log("\n[6] 取消订单回补库存");
 const cancelPost = await goodsWithStock();
@@ -136,18 +307,10 @@ console.log("\n[7] 卖家视角能看到待确认订单");
 const pendingForSeller = await prisma.order.count({
   where: { sellerId: seller.id, status: "PENDING" },
 });
-check("存在待卖家确认的订单", pendingForSeller >= 0, `${pendingForSeller} 条`);
+check("订单全部完成或取消后无待确认订单", pendingForSeller === 0, `${pendingForSeller} 条`);
 
 console.log("\n[8] 代课报价下单（独立市场，共用订单流程）");
-const subQuote = await prisma.post.findFirstOrThrow({
-  where: {
-    kind: "SUBSTITUTE",
-    status: "PUBLISHED",
-    authorId: { not: buyer.id },
-    stock: { gte: 1 },
-  },
-  orderBy: { createdAt: "desc" },
-});
+const subQuote = await prisma.post.findUniqueOrThrow({ where: { id: substitutePost.id } });
 const subStockBefore = subQuote.stock;
 const subCreated = await createOrderForUser({
   postId: subQuote.id,
@@ -181,6 +344,16 @@ await prisma.post.update({ where: { id: subQuote.id }, data: { stock: 0 } });
 const soldOut = await createOrderForUser({ postId: subQuote.id, buyerId: buyer.id, quantity: 1 });
 check("名额满时代课报价拒绝下单", !soldOut.ok, soldOut.ok ? "" : soldOut.error);
 await prisma.post.update({ where: { id: subQuote.id }, data: { stock: subStockBefore } });
+const withdrawalResults = await Promise.all([
+  withdrawSubstituteQuote(subQuote.id, seller.id),
+  withdrawSubstituteQuote(subQuote.id, seller.id),
+]);
+check("并发下架报价只允许一次状态转换", withdrawalResults.filter((result) => result.ok).length === 1);
+const withdrawnQuote = await prisma.post.findUniqueOrThrow({
+  where: { id: subQuote.id },
+  select: { status: true },
+});
+check("下架报价保持终态", withdrawnQuote.status === "REMOVED", withdrawnQuote.status);
 
 await prisma.$disconnect();
 console.log(failures === 0 ? "\n订单流程验收全部通过 ✅" : `\n订单流程验收存在 ${failures} 项失败 ❌`);

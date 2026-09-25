@@ -11,14 +11,16 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "db:generate": "prisma generate",
-    "db:init": "node --experimental-strip-types prisma/init-db.ts",
-    "db:push": "prisma db push",
+    "db:init": "node --experimental-strip-types prisma/init-db.ts && npm run db:generate && node scripts/migrate-report-open-keys.mjs",
+    "db:push": "prisma db push && npm run db:generate && node scripts/migrate-report-open-keys.mjs",
     "db:seed": "node --experimental-strip-types prisma/seed.ts",
     "db:studio": "prisma studio",
-    "db:reset": "node --experimental-strip-types prisma/init-db.ts && node --experimental-strip-types prisma/seed.ts",
+    "db:reset": "npm run db:init && npm run db:seed",
     "verify": "npm run typecheck && npm run lint && npm test",
     "e2e": "node --experimental-strip-types --import ./scripts/register-ts.mjs scripts/e2e-http.mts",
-    "e2e:orders": "node --experimental-strip-types --import ./scripts/register-ts.mjs scripts/e2e-orders.mts"
+    "e2e:orders": "node --experimental-strip-types --import ./scripts/register-ts.mjs scripts/e2e-orders.mts",
+    "e2e:security": "node --experimental-strip-types --import ./scripts/register-ts.mjs scripts/e2e-security.mts",
+    "e2e:reports": "node --experimental-strip-types --import ./scripts/register-ts.mjs scripts/e2e-reports.mts"
   },
   "dependencies": {
     "@appica/icons-react": "1.0.0",

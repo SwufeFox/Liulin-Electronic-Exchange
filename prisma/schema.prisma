@@ -344,6 +344,8 @@ model Report {
   contact String? // 权利人联系方式（侵权投诉用）
 
   status String @default("OPEN") // OPEN | RESOLVED | REJECTED
+  // Non-null only while the report is OPEN; unique to this reporter and target.
+  openKey String? @unique
 
   handledById String?
   handledBy   User?     @relation("ReportResolver", fields: [handledById], references: [id], onDelete: SetNull)
@@ -355,7 +357,6 @@ model Report {
   @@index([status, createdAt])
   @@index([targetType, targetId])
   @@index([postId])
-  // 同一用户对同一对象只保留一条待处理举报（应用层保证，索引辅助查询）
   @@index([reporterId, targetType, targetId])
 }
 

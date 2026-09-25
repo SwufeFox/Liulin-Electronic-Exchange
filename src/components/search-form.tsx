@@ -6,7 +6,7 @@ export function SearchForm({
   placeholder = "搜索课程资料、代课、闲置或同学……",
   scope,
   action = MARKET_PATH,
-  size = "md",
+  size: _size = "md",
   className = "",
 }: {
   defaultValue?: string;

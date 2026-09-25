@@ -221,6 +221,7 @@ CREATE TABLE IF NOT EXISTS "Report" (
   "detail" TEXT,
   "contact" TEXT,
   "status" TEXT NOT NULL DEFAULT 'OPEN',
+  "openKey" TEXT,
   "handledById" TEXT,
   "handledAt" DATETIME,
   "handleNote" TEXT,

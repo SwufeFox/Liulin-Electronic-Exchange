@@ -182,3 +182,18 @@ export function formatSubstituteSpread(cents: number | null): string {
   const body = Number.isInteger(yuan) ? String(yuan) : yuan.toFixed(2);
   return `${cents < 0 ? "-" : ""}¥${body}`;
 }
+
+/**
+ * 判断当前报价是否满足盘口现有挂单（即可直接吃单成交）。
+ * - 求代课（买方出价）：出价 >= 卖方要价 即可吃单
+ * - 接代课（卖方要价）：要价 <= 买方出价 即可吃单
+ */
+export function canTakeSubstituteOrder(
+  side: SubSide,
+  priceCents: number,
+  opposingBest: number | null,
+): boolean {
+  if (opposingBest === null || !Number.isFinite(priceCents)) return false;
+  return side === "SEEK" ? priceCents >= opposingBest : priceCents <= opposingBest;
+}
+

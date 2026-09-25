@@ -5,6 +5,7 @@ import { getCurrentUser, hashVisitor } from "@/lib/auth";
 import { MARKET_PATH, postHref } from "@/lib/post-links";
 import { env } from "@/lib/env";
 
+import { canAccessPostResource } from "@/server/orders";
 const SIX_HOURS = 6 * 60 * 60 * 1000;
 
 async function recordDownload(input: {
@@ -68,6 +69,8 @@ export async function GET(
       id: true,
       slug: true,
       status: true,
+      priceCents: true,
+      authorId: true,
       externalUrl: true,
       assets: { select: { id: true }, take: 1 },
     },
@@ -78,6 +81,9 @@ export async function GET(
   }
 
   const user = await getCurrentUser();
+  if (!(await canAccessPostResource(post, user))) {
+    return NextResponse.redirect(new URL(postHref(post), request.url));
+  }
   const forwardedFor = request.headers.get("x-forwarded-for") ?? "";
   const ip = forwardedFor.split(",")[0]?.trim() || "local";
   const userAgent = request.headers.get("user-agent") ?? "unknown";

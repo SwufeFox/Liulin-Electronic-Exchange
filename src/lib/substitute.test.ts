@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   addSubstituteDays,
+  canTakeSubstituteOrder,
   findSubstituteSlot,
   formatSubstituteDate,
   formatSubstitutePrice,
@@ -62,6 +63,21 @@ describe("代课报价", () => {
     expect(formatSubstituteSpread(1000)).toBe("¥10");
     expect(formatSubstituteSpread(-1000)).toBe("-¥10");
     expect(formatSubstituteSpread(550)).toBe("¥5.50");
+  });
+
+  test("吃单判定：求代课出价高于等于卖方要价，接代课要价低于等于买方出价", () => {
+    // SEEK: 买方出价 >= 卖方要价
+    expect(canTakeSubstituteOrder("SEEK", 5300, 0)).toBe(true); // 53元吃0元人情单
+    expect(canTakeSubstituteOrder("SEEK", 5000, 5000)).toBe(true); // 平价撮合
+    expect(canTakeSubstituteOrder("SEEK", 4000, 5000)).toBe(false); // 出价不够
+    expect(canTakeSubstituteOrder("SEEK", 5300, null)).toBe(false); // 无对手单
+
+    // TAKE: 卖方要价 <= 买方出价
+    expect(canTakeSubstituteOrder("TAKE", 5000, 5300)).toBe(true); // 50元要价吃53元买单
+    expect(canTakeSubstituteOrder("TAKE", 5300, 5300)).toBe(true); // 平价撮合
+    expect(canTakeSubstituteOrder("TAKE", 0, 5300)).toBe(true); // 人情要价吃53元买单
+    expect(canTakeSubstituteOrder("TAKE", 6000, 5300)).toBe(false); // 要价过高无法吃单
+    expect(canTakeSubstituteOrder("TAKE", 5000, null)).toBe(false); // 无对手单
   });
 });
 

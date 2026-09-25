@@ -5,7 +5,6 @@ import { getCurrentUser } from "@/lib/auth";
 import { formatDate, formatCount } from "@/lib/format";
 import { MARKET_PATH } from "@/lib/post-links";
 import { PostCard } from "@/components/post-card";
-import { EmptyState } from "@/components/empty-state";
 import { UserAvatar } from "@/components/user-avatar";
 import { cn } from "@/lib/cn";
 import {

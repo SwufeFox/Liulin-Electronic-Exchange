@@ -298,7 +298,7 @@ export async function withdrawSubstituteQuote(
   authorId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const updated = await prisma.post.updateMany({
-    where: { id: postId, authorId, kind: SUBSTITUTE_KIND },
+    where: { id: postId, authorId, kind: SUBSTITUTE_KIND, status: "PUBLISHED" },
     data: { status: "REMOVED" },
   });
   if (updated.count === 0) return { ok: false, error: "没有找到这条报价。" };

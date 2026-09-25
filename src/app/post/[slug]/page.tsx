@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { getCurrentUser } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { PostDetailView, loadPostForDetail } from "@/components/post-detail";
-import { POST_KIND_META, type PostKind } from "@/lib/domain";
+import { POST_KIND_META, isStaff as isStaffRole, type PostKind } from "@/lib/domain";
 import { postHref } from "@/lib/post-links";
 
 export const dynamic = "force-dynamic";
@@ -13,8 +14,16 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const post = await loadPostForDetail(slug);
-
   if (!post) return { title: "挂牌不存在" };
+
+  const viewer = await getCurrentUser();
+  if (
+    post.status !== "PUBLISHED" &&
+    viewer?.id !== post.author.id &&
+    !isStaffRole(viewer?.role)
+  ) {
+    return { title: "挂牌不存在", robots: { index: false } };
+  }
 
   const kindMeta = POST_KIND_META[post.kind as PostKind] ?? POST_KIND_META.RESOURCE;
   const canonical = postHref(post);

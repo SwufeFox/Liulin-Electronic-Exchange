@@ -86,22 +86,36 @@ async function main() {
     select: { id: true, orderNo: true, buyerId: true, sellerId: true },
   });
 
-  console.log("\n[1] 首页就是市集");
+  console.log("\n[1] 首页与登录后的市集");
   const home = await get("/");
   check(
-    "GET / 跳到市集",
-    isRedirect(home) && redirectTarget(home).includes("/market"),
-    `status=${home.status} → ${redirectTarget(home)}`,
+    "公开首页返回 200",
+    home.status === 200 && home.body.includes("柳林市场"),
+    `status=${home.status}`,
   );
 
-  const market = await get("/market");
-  check("GET /market 返回 200", market.status === 200, `status=${market.status}`);
-  check("市集说明「同一条信息流」", market.body.includes("同一条信息流"));
-  check("市集含全部/资料/实物/求资料/经验筛选", ["全部", "资料", "实物", "求资料", "经验"].every((label) => market.body.includes(label)));
-  check("市集含搜索框", market.body.includes("搜索资料、实物、课程、标签或作者"));
-  check("市集分类是纯文本一行", market.body.includes("分类") && market.body.includes("考试复习"));
+  const market = await get("/market", cookie);
+  check("登录后 GET /market 返回 200", market.status === 200, `status=${market.status}`);
+  check(
+    "市集包含当前分类筛选",
+    ["全部挂牌", "学习资料", "校园闲置", "求购大厅", "经验分享"].every((label) =>
+      market.body.includes(label),
+    ),
+  );
+  check(
+    "市集提供可访问搜索表单",
+    market.body.includes('role="search"') &&
+      market.body.includes('aria-label="搜索市场"') &&
+      market.body.includes('name="q"'),
+  );
   check("市集不再展示课程快捷入口", !market.body.includes("热门课程") && !market.body.includes('href="/courses"'));
   check("挂牌计数不再像动态提醒", !market.body.includes("条新信息"));
+
+  const resourceFilterPage = await get("/market?kind=RESOURCE", cookie);
+  check(
+    "资料筛选展示二级分类",
+    resourceFilterPage.status === 200 && resourceFilterPage.body.includes("考试复习"),
+  );
 
   console.log("\n[2] 类型筛选是同一个列表的维度");
   for (const [kind, marker] of [
@@ -109,18 +123,18 @@ async function main() {
     ["GOODS", goodsPost.title],
     ["WANTED", wantedPost.title],
   ] as const) {
-    const filtered = await get(`/market?kind=${kind}`);
+    const filtered = await get(`/market?kind=${kind}`, cookie);
     check(`GET /market?kind=${kind} 返回 200`, filtered.status === 200, `status=${filtered.status}`);
     check(`筛选结果包含该类挂牌`, filtered.body.includes(marker));
   }
 
-  const goodsOnly = await get("/market?kind=GOODS");
+  const goodsOnly = await get("/market?kind=GOODS", cookie);
   check("实物筛选不混入资料挂牌", !goodsOnly.body.includes(resourcePost.title));
 
-  const sorted = await get("/market?sort=downloads");
+  const sorted = await get("/market?sort=downloads", cookie);
   check("排序参数可切换", sorted.status === 200 && sorted.body.includes("成交量"));
 
-  const searched = await get(`/market?q=${encodeURIComponent("计算器")}`);
+  const searched = await get(`/market?q=${encodeURIComponent("计算器")}`, cookie);
   check("市集内搜索命中实物", searched.body.includes("计算器"));
 
   console.log("\n[3] 已合并的旧路由全部移除");
@@ -192,7 +206,7 @@ async function main() {
   console.log("\n[8] SEO");
   const sitemap = await get("/sitemap.xml");
   check("sitemap 返回 200", sitemap.status === 200);
-  check("sitemap 含 /market", sitemap.body.includes("/market"));
+  check("sitemap 不收录登录后的市集面板", !sitemap.body.includes("/market"));
   check(
     "sitemap 用统一的 /post/ 详情 URL",
     sitemap.body.includes(`/post/${encodeURIComponent(goodsPost.slug)}`) ||
@@ -239,7 +253,7 @@ async function main() {
   );
 
   console.log("\n[10] 代课是独立市场");
-  const substitutePage = await get("/substitute");
+  const substitutePage = await get("/substitute", cookie);
   check("GET /substitute 返回 200", substitutePage.status === 200, `status=${substitutePage.status}`);
   check(
     "代课页给出双向行情（求代课 / 接代课）",

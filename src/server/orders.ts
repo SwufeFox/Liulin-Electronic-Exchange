@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../lib/db";
 import { shortId } from "../lib/slug";
+import { isStaff } from "../lib/domain";
 import type { DeliveryType } from "../lib/domain";
 
 /**
@@ -92,6 +93,17 @@ export async function hasAcceptedOrderForPost(userId: string, postId: string) {
     select: { id: true },
   });
   return Boolean(order);
+}
+
+/** Shared authorization for paid resource bytes and external destinations. */
+export async function canAccessPostResource(
+  post: { id: string; authorId: string; priceCents: number },
+  viewer: { id: string; role: string } | null,
+) {
+  if (post.priceCents <= 0) return true;
+  if (!viewer) return false;
+  if (viewer.id === post.authorId || isStaff(viewer.role)) return true;
+  return hasAcceptedOrderForPost(viewer.id, post.id);
 }
 
 export type CreateOrderInput = {
@@ -203,10 +215,13 @@ export async function acceptOrderForSeller(
     return { ok: false, error: "订单当前不是待确认状态。" };
   }
 
-  await prisma.order.update({
-    where: { id: order.id },
+  const updated = await prisma.order.updateMany({
+    where: { id: order.id, sellerId, status: "PENDING" },
     data: { status: "ACCEPTED", acceptedAt: new Date() },
   });
+  if (updated.count === 0) {
+    return { ok: false, error: "订单状态已变化，请刷新后重试。" };
+  }
 
   return { ok: true, orderId: order.id, orderNo: order.orderNo };
 }
@@ -232,18 +247,27 @@ export async function completeOrder(orderId: string, userId: string): Promise<Tr
     return { ok: false, error: "只有交易中的订单可以标记完成。" };
   }
 
-  await prisma.$transaction(async (tx) => {
-    await tx.order.update({
-      where: { id: order.id },
+  const completed = await prisma.$transaction(async (tx) => {
+    const updated = await tx.order.updateMany({
+      where: {
+        id: order.id,
+        status: "ACCEPTED",
+        OR: [{ buyerId: userId }, { sellerId: userId }],
+      },
       data: { status: "COMPLETED", completedAt: new Date() },
     });
+    if (updated.count === 0) return false;
     if (order.postId) {
       await tx.post.update({
         where: { id: order.postId },
         data: { salesCount: { increment: 1 } },
       });
     }
+    return true;
   });
+  if (!completed) {
+    return { ok: false, error: "订单状态已变化，请刷新后重试。" };
+  }
 
   return { ok: true, orderId: order.id, orderNo: order.orderNo };
 }
@@ -277,22 +301,32 @@ export async function cancelOrder(
 
   const fallback = order.sellerId === userId ? "卖家取消" : "买家取消";
 
-  await prisma.$transaction(async (tx) => {
-    if (["GOODS", "SUBSTITUTE"].includes(order.kind) && order.postId) {
-      await tx.post.update({
-        where: { id: order.postId },
-        data: { stock: { increment: order.quantity } },
-      });
-    }
-    await tx.order.update({
-      where: { id: order.id },
+  const cancelled = await prisma.$transaction(async (tx) => {
+    const updated = await tx.order.updateMany({
+      where: {
+        id: order.id,
+        status: "PENDING",
+        OR: [{ buyerId: userId }, { sellerId: userId }],
+      },
       data: {
         status: "CANCELLED",
         cancelledAt: new Date(),
         cancelReason: reason?.trim() || fallback,
       },
     });
+    if (updated.count === 0) return false;
+
+    if (["GOODS", "SUBSTITUTE"].includes(order.kind) && order.postId) {
+      await tx.post.update({
+        where: { id: order.postId },
+        data: { stock: { increment: order.quantity } },
+      });
+    }
+    return true;
   });
+  if (!cancelled) {
+    return { ok: false, error: "订单状态已变化，请刷新后重试。" };
+  }
 
   return { ok: true, orderId: order.id, orderNo: order.orderNo };
 }

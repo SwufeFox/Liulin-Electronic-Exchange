@@ -3,9 +3,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { resolveStorageKey } from "@/lib/env";
 import { getCurrentUser } from "@/lib/auth";
-import { hasAcceptedOrderForPost } from "@/server/orders";
+import { canAccessPostResource } from "@/server/orders";
 import { MARKET_PATH, postHref } from "@/lib/post-links";
-import { isStaff } from "@/lib/domain";
 
 /**
  * 文件下载。
@@ -37,13 +36,7 @@ export async function GET(
 
   if (asset.post.priceCents > 0) {
     const viewer = await getCurrentUser();
-    const allowed =
-      viewer &&
-      (viewer.id === asset.post.authorId ||
-        isStaff(viewer.role) ||
-        (await hasAcceptedOrderForPost(viewer.id, asset.post.id)));
-
-    if (!allowed) {
+    if (!(await canAccessPostResource(asset.post, viewer))) {
       return NextResponse.redirect(
         new URL(postHref({ slug: asset.post.slug }), request.url),
       );

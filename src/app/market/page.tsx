@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Badge } from "@appica/ui-react/badge";
 import { listPosts } from "@/server/posts";
 import { getCategoriesWithCounts } from "@/server/market";
 import { MARKET_PATH } from "@/lib/post-links";

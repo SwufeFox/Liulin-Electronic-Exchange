@@ -20,7 +20,6 @@ import {
   formatSubstitutePrice,
   getSubstituteSlotSummary,
   getSubstituteTradingDays,
-  substituteTotalCents,
   todaySubstituteDate,
   type SubSide,
 } from "@/lib/substitute";
@@ -91,6 +90,16 @@ export default async function SubstitutePage({
     sessionSummaries.map((summary) => [summary.key, summary]),
   );
   const sessionOrder = sessionSummaries.map((summary) => summary.key);
+
+  const bookDepth = Object.fromEntries(
+    book.rows.map((row) => [
+      row.slot.id,
+      {
+        seek: { best: row.seek.best, count: row.seek.count, open: row.seek.open },
+        take: { best: row.take.best, count: row.take.count, open: row.take.open },
+      },
+    ]),
+  );
 
   const allQuotes = book.rows
     .flatMap((row) => [...row.seek.quotes, ...row.take.quotes])
@@ -210,6 +219,7 @@ export default async function SubstitutePage({
             initialSide={side}
             initialSlotId={selectedSlot?.id}
             myQuotes={myQuotes}
+            bookDepth={bookDepth}
           />
         </aside>
       </div>

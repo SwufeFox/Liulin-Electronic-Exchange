@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { postHref, MARKET_PATH } from "@/lib/post-links";
 import { REPORT_REASONS, type ReportReason } from "@/lib/domain";
+import { createOpenReport } from "@/server/reports";
 
 function internalPath(value: FormDataEntryValue | null, fallback: string): string {
   const path = String(value ?? "").trim();
@@ -210,20 +211,6 @@ export async function submitReportAction(
   }
 
   const data = parsed.data;
-  const existing = await prisma.report.findFirst({
-    where: {
-      reporterId: user.id,
-      targetType: data.targetType,
-      targetId: data.targetId,
-      status: "OPEN",
-    },
-    select: { id: true },
-  });
-
-  if (existing) {
-    return { error: "你已经提交过举报，我们正在处理，无需重复提交。" };
-  }
-
   const post = data.postId
     ? await prisma.post.findUnique({
         where: { id: data.postId },
@@ -231,18 +218,19 @@ export async function submitReportAction(
       })
     : null;
 
-  await prisma.report.create({
-    data: {
-      targetType: data.targetType,
-      targetId: data.targetId,
-      targetLabel: post?.title?.slice(0, 120) ?? null,
-      postId: post?.id ?? null,
-      reporterId: user.id,
-      reason: data.reason as ReportReason,
-      detail: data.detail || null,
-      contact: data.contact || null,
-    },
+  const created = await createOpenReport({
+    targetType: data.targetType,
+    targetId: data.targetId,
+    targetLabel: post?.title?.slice(0, 120) ?? null,
+    postId: post?.id ?? null,
+    reporterId: user.id,
+    reason: data.reason as ReportReason,
+    detail: data.detail || null,
+    contact: data.contact || null,
   });
+  if (!created) {
+    return { error: "你已经提交过举报，我们正在处理，无需重复提交。" };
+  }
 
   if (post) revalidatePost(post);
 

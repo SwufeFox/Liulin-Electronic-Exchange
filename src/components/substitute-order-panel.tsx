@@ -7,7 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@appica/ui-react/alert";
 import { Badge } from "@appica/ui-react/badge";
 import { Button, buttonVariants } from "@appica/ui-react/button";
 import { Card } from "@appica/ui-react/card";
-import { Field, FieldDescription, FieldLabel } from "@appica/ui-react/field";
+import { Field, FieldLabel } from "@appica/ui-react/field";
 import { Form } from "@appica/ui-react/form";
 import { Input } from "@appica/ui-react/input";
 import { NumberField } from "@appica/ui-react/number-field";
@@ -18,7 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@appica/ui-react/select";
-import { Separator } from "@appica/ui-react/separator";
 import { Toggle } from "@appica/ui-react/toggle";
 import { ToggleGroup } from "@appica/ui-react/toggle-group";
 import { Textarea } from "@appica/ui-react/textarea";
@@ -31,6 +30,7 @@ import {
 import {
   SUB_SIDE_META,
   SUB_SIDES,
+  canTakeSubstituteOrder,
   formatSubstitutePrice,
   getSubstituteSlots,
   type SubSide,
@@ -45,6 +45,20 @@ type PanelUser = {
   avatarUrl: string | null;
 } | null;
 
+export type SlotDepthSummary = {
+  best: number | null;
+  count: number;
+  open?: number;
+};
+
+export type SubstituteBookDepth = Record<
+  string,
+  {
+    seek: SlotDepthSummary;
+    take: SlotDepthSummary;
+  }
+>;
+
 const SESSION_ORDER = { MORNING: 0, AFTERNOON: 1, EVENING: 2 } as const;
 const SLOTS = getSubstituteSlots().sort(
   (a, b) =>
@@ -57,11 +71,6 @@ const SLOT_ITEMS: Record<string, string> = Object.fromEntries(
   SLOTS.map((slot) => [slot.id, `${slot.sessionLabel}第 ${slot.start}-${slot.end} 节 · ${slot.periods} 节`]),
 );
 
-const SESSION_TONE: Record<string, string> = {
-  MORNING: "text-info",
-  AFTERNOON: "text-warning",
-  EVENING: "text-primary",
-};
 
 /**
  * 代课下单面板：一个方向的报价单 + 当日自己的挂单。
@@ -74,12 +83,14 @@ export function SubstituteOrderPanel({
   initialSide,
   initialSlotId,
   myQuotes = [],
+  bookDepth = {},
 }: {
   user: PanelUser;
   date: string;
   initialSide: SubSide;
   initialSlotId?: string;
   myQuotes?: SubstituteQuote[];
+  bookDepth?: SubstituteBookDepth;
 }) {
   const router = useRouter();
   const [side, setSide] = useState<SubSide>(initialSide);
@@ -87,6 +98,26 @@ export function SubstituteOrderPanel({
     SLOTS.some((slot) => slot.id === initialSlotId) ? (initialSlotId as string) : (SLOTS[0]?.id ?? ""),
   );
   const [priceYuan, setPriceYuan] = useState<number>(0);
+
+  const [initialSelection, setInitialSelection] = useState({
+    side: initialSide,
+    slotId: initialSlotId,
+  });
+  if (
+    initialSelection.side !== initialSide ||
+    initialSelection.slotId !== initialSlotId
+  ) {
+    setInitialSelection({ side: initialSide, slotId: initialSlotId });
+    if (initialSelection.side !== initialSide) setSide(initialSide);
+    if (
+      initialSelection.slotId !== initialSlotId &&
+      initialSlotId &&
+      SLOTS.some((slot) => slot.id === initialSlotId)
+    ) {
+      setSlotId(initialSlotId);
+    }
+  }
+
   const [state, formAction, pending] = useActionState<SubstituteState, FormData>(
     createSubstituteAction,
     {},
@@ -104,6 +135,25 @@ export function SubstituteOrderPanel({
   const totalYuan = (Number(priceYuan) || 0) * (selectedSlot?.periods ?? 0);
   const meta = SUB_SIDE_META[side];
   const sideTone = side === "SEEK" ? "text-info" : "text-warning";
+
+  const currentSlotDepth = bookDepth[slotId];
+  const opposingSide = side === "SEEK" ? currentSlotDepth?.take : currentSlotDepth?.seek;
+  const opposingBest = opposingSide?.best ?? null;
+  const opposingCount = opposingSide?.count ?? 0;
+
+  const canTakeOrder = useMemo(() => {
+    if (opposingBest === null || opposingCount <= 0) return false;
+    return canTakeSubstituteOrder(side, priceCents, opposingBest);
+  }, [side, priceCents, opposingBest, opposingCount]);
+
+  const opposingSummary = useMemo(() => {
+    if (opposingBest === null) return null;
+    return {
+      label: side === "SEEK" ? "卖方最优" : "买方最优",
+      price: formatSubstitutePrice(opposingBest),
+      count: opposingCount,
+    };
+  }, [side, opposingBest, opposingCount]);
 
   if (!user) {
     return (
@@ -187,7 +237,6 @@ export function SubstituteOrderPanel({
                 ))}
               </SelectContent>
             </Select>
-            <FieldDescription>按时间先后排列；连续 2–3 节，不跨上午、下午或晚上。</FieldDescription>
           </Field>
 
           <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-3">
@@ -215,9 +264,23 @@ export function SubstituteOrderPanel({
             </Field>
           </div>
 
-          <div className="rounded-lg bg-background-muted px-3 py-2 text-xs text-foreground-muted">
-            {selectedSlot ? `${selectedSlot.periods} 节 × ${priceYuan || 0} 元／节` : "请选择时段"}
-            <span className="float-right font-semibold tabular text-foreground-strong">总报酬 ¥{totalYuan}</span>
+          <div className="space-y-2">
+            <div className="rounded-lg bg-background-muted px-3 py-2 text-xs text-foreground-muted">
+              {selectedSlot ? `${selectedSlot.periods} 节 × ${priceYuan || 0} 元／节` : "请选择时段"}
+              <span className="float-right font-semibold tabular text-foreground-strong">总报酬 ¥{totalYuan}</span>
+            </div>
+
+            {canTakeOrder && opposingSummary ? (
+              <div className="flex items-center justify-between rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-200">
+                <div className="flex items-center gap-1.5 font-medium">
+                  <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                  <span>当前报价可直接吃单</span>
+                </div>
+                <span className="font-mono text-[11px] tabular-nums text-emerald-800/90 dark:text-emerald-300/90">
+                  {opposingSummary.label} {opposingSummary.price} · {opposingSummary.count} 笔在场
+                </span>
+              </div>
+            ) : null}
           </div>
 
           <Field name="title">
