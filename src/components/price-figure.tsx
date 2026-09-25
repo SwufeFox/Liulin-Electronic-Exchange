@@ -20,12 +20,12 @@ export function PriceFigure({
   if (!Number.isFinite(cents) || cents <= 0) {
     return (
       <span
-        className={`inline-flex items-center rounded px-2 py-0.5 font-medium border ${
+        className={`inline-flex items-center rounded px-2 py-0.5 font-medium border leading-none ${
           size === "detail" ? "text-xs px-2.5 py-1" : "text-[11px]"
         } ${
           freeLabel === "人情"
-            ? "border-amber-200/80 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300"
-            : "border-emerald-200/80 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+            ? "border-amber-200/80 bg-amber-50 text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-300"
+            : "border-emerald-200/80 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-300"
         } ${className}`}
       >
         {freeLabel}
@@ -37,7 +37,7 @@ export function PriceFigure({
   const amount = Number.isInteger(yuan) ? String(yuan) : yuan.toFixed(2);
 
   return (
-    <span className={`inline-flex items-baseline justify-end ${className}`}>
+    <span className={`inline-flex items-baseline justify-end leading-none ${className}`}>
       <span
         className={`font-normal text-neutral-400 dark:text-neutral-500 ${
           size === "detail" ? "me-0.5 text-sm" : "me-0.5 text-xs"
@@ -65,3 +65,4 @@ export function PriceFigure({
     </span>
   );
 }
+

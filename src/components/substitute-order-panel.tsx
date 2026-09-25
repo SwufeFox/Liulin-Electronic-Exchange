@@ -7,7 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@appica/ui-react/alert";
 import { Badge } from "@appica/ui-react/badge";
 import { Button, buttonVariants } from "@appica/ui-react/button";
 import { Card } from "@appica/ui-react/card";
-import { Field, FieldLabel } from "@appica/ui-react/field";
+import { Field, FieldDescription, FieldLabel } from "@appica/ui-react/field";
 import { Form } from "@appica/ui-react/form";
 import { Input } from "@appica/ui-react/input";
 import { NumberField } from "@appica/ui-react/number-field";
@@ -71,7 +71,6 @@ const SLOT_ITEMS: Record<string, string> = Object.fromEntries(
   SLOTS.map((slot) => [slot.id, `${slot.sessionLabel}第 ${slot.start}-${slot.end} 节 · ${slot.periods} 节`]),
 );
 
-
 /**
  * 代课下单面板：一个方向的报价单 + 当日自己的挂单。
  *
@@ -99,24 +98,17 @@ export function SubstituteOrderPanel({
   );
   const [priceYuan, setPriceYuan] = useState<number>(0);
 
-  const [initialSelection, setInitialSelection] = useState({
-    side: initialSide,
-    slotId: initialSlotId,
-  });
-  if (
-    initialSelection.side !== initialSide ||
-    initialSelection.slotId !== initialSlotId
-  ) {
-    setInitialSelection({ side: initialSide, slotId: initialSlotId });
-    if (initialSelection.side !== initialSide) setSide(initialSide);
-    if (
-      initialSelection.slotId !== initialSlotId &&
-      initialSlotId &&
-      SLOTS.some((slot) => slot.id === initialSlotId)
-    ) {
+  useEffect(() => {
+    if (initialSlotId && SLOTS.some((slot) => slot.id === initialSlotId)) {
       setSlotId(initialSlotId);
     }
-  }
+  }, [initialSlotId]);
+
+  useEffect(() => {
+    if (initialSide) {
+      setSide(initialSide);
+    }
+  }, [initialSide]);
 
   const [state, formAction, pending] = useActionState<SubstituteState, FormData>(
     createSubstituteAction,
@@ -215,8 +207,7 @@ export function SubstituteOrderPanel({
             </Toggle>
           ))}
         </ToggleGroup>
-        <p className="mt-2 text-xs leading-5 text-foreground-muted">{meta.description}</p>
-
+ 
         <Form action={formAction} className="mt-4 space-y-4">
           <input type="hidden" name="side" value={side} />
           <input type="hidden" name="date" value={date} />
@@ -225,7 +216,7 @@ export function SubstituteOrderPanel({
           <Field name="slotId">
             <FieldLabel>代课时段</FieldLabel>
             <Select items={SLOT_ITEMS} value={slotId} onValueChange={(value) => setSlotId(String(value))}>
-              <SelectTrigger className="h-11">
+              <SelectTrigger className="h-10">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -237,6 +228,7 @@ export function SubstituteOrderPanel({
                 ))}
               </SelectContent>
             </Select>
+            <FieldDescription className="text-[11px] text-foreground-subtle">连续 2–3 节，不跨早/中/晚</FieldDescription>
           </Field>
 
           <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-3">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser, safeNextPath } from "@/lib/auth";
 import { toQuery, type RawSearchParams } from "@/lib/search-params";
@@ -43,6 +44,18 @@ export default async function RegisterPage({
             <RegisterForm next={next} />
           </div>
         </Card>
+
+        <p className="mt-5 text-center text-xs leading-5 text-foreground-subtle">
+          注册即表示你已阅读并同意{" "}
+          <Link href="/eura" className="font-medium text-primary hover:underline">
+            LLeeX EURA 终端用户协议
+          </Link>
+          {" "}与{" "}
+          <Link href="/help/email" className="font-medium text-primary hover:underline">
+            西财邮箱使用说明
+          </Link>
+          。
+        </p>
       </div>
     </div>
   );

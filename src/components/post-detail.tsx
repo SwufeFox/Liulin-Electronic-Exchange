@@ -96,6 +96,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
   const loginHref = `/login?next=${encodeURIComponent(detailHref)}`;
   const tier = makerTier(post.author.contribution);
   const isFree = post.priceCents <= 0;
+  // 外链同样受挂牌可见性约束：未授权的访客不应拿到下载地址。
   const canShowExternalLink = Boolean(
     post.externalUrl &&
       !asset &&
@@ -192,26 +193,26 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
         </Alert>
       ) : null}
 
-      <nav className="mb-7 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.08em] text-foreground-subtle">
-        <Link href={MARKET_PATH} className="hover:text-primary">
+      <nav className="mb-7 flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+        <Link href={MARKET_PATH} className="hover:text-primary transition-colors">
           市集
         </Link>
-        <span>/</span>
-        <Link href={marketKindHref} className="hover:text-primary">
+        <span className="text-neutral-300 dark:text-neutral-700">/</span>
+        <Link href={marketKindHref} className="hover:text-primary transition-colors">
           {kindMeta.label}
         </Link>
         {post.course ? (
           <>
-            <span>/</span>
-            <span className="text-foreground-muted">{post.course.name}</span>
+            <span className="text-neutral-300 dark:text-neutral-700">/</span>
+            <span className="text-neutral-500 dark:text-neutral-400">{post.course.name}</span>
           </>
         ) : null}
-        <span>/</span>
-        <span className="truncate text-foreground-muted">{post.title}</span>
+        <span className="text-neutral-300 dark:text-neutral-700">/</span>
+        <span className="truncate font-sans font-medium text-neutral-800 dark:text-neutral-200">{post.title}</span>
       </nav>
 
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <article className="min-w-0 rounded-[28px] border border-border/70 bg-background-subtle/75 p-5 shadow-[var(--lee-shadow-sm)] backdrop-blur-sm sm:p-8">
+        <article className="min-w-0 rounded-xl border border-slate-200/80 bg-background-subtle p-5 dark:border-white/[0.08] sm:p-8">
           {post.coverImageUrl ? (
             <Card className="mb-5" inset={false}>
               <CardMedia>
@@ -223,13 +224,17 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
           ) : null}
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant={KIND_BADGE[post.kind as PostKind] ?? "primary"}>
+            <Badge
+              variant={KIND_BADGE[post.kind as PostKind] ?? "primary"}
+              className="border border-primary/30 dark:border-blue-400/40 font-medium"
+            >
               {kindMeta.label}
             </Badge>
             {post.category ? (
               <Badge
                 variant="outline"
                 size="sm"
+                className="border-slate-300 bg-slate-50/80 text-foreground-strong dark:border-slate-700 dark:bg-slate-800/80 dark:text-neutral-100 font-medium"
                 render={
                   <Link
                     href={`${MARKET_PATH}${toSearchString({ category: post.category.slug })}`}
@@ -241,17 +246,21 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
               </Badge>
             ) : null}
             {typeLabel ? (
-              <Badge variant="soft" size="sm">
+              <Badge
+                variant="soft"
+                size="sm"
+                className="border border-slate-200/90 text-foreground-strong dark:border-slate-700 dark:bg-slate-800/70 dark:text-neutral-200"
+              >
                 {typeLabel}
               </Badge>
             ) : null}
             {isGoods && post.stock <= 0 ? (
-              <Badge variant="error" size="sm">
+              <Badge variant="error" size="sm" className="border border-red-300 dark:border-red-800/60 font-medium">
                 已售罄
               </Badge>
             ) : null}
             {post.pinned ? (
-              <Badge variant="warning" size="sm">
+              <Badge variant="warning" size="sm" className="border border-amber-300 dark:border-amber-800/60 font-medium">
                 置顶
               </Badge>
             ) : null}
@@ -329,6 +338,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
                   key={tag.id}
                   variant="outline"
                   size="sm"
+                  className="border-slate-300 bg-slate-50/70 text-foreground-muted hover:border-primary/50 hover:text-primary dark:border-slate-700 dark:bg-slate-800/80 dark:text-neutral-200 dark:hover:border-primary transition-colors"
                   render={<Link href={`${MARKET_PATH}${toSearchString({ tag: tag.slug })}`} />}
                 >
                   #{tag.name}
@@ -421,15 +431,17 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
 
             <Separator className="mt-4" />
 
-            <div className="mt-3 text-xs leading-5 text-foreground-subtle">
-              <p>
-                {formatCount(post.viewCount)} 次浏览
-                {isGoods
-                  ? ` · ${formatCount(post.salesCount)} 次成交`
-                  : ` · ${formatCount(post.downloadCount)} 次下载`}
+            <div className="mt-3.5 space-y-1 text-xs">
+              <p className="text-foreground-muted">
+                <span className="font-mono font-semibold text-foreground-strong">{formatCount(post.viewCount)}</span> 次浏览
+                {isGoods ? (
+                  <> · <span className="font-mono font-semibold text-foreground-strong">{formatCount(post.salesCount)}</span> 次成交</>
+                ) : (
+                  <> · <span className="font-mono font-semibold text-foreground-strong">{formatCount(post.downloadCount)}</span> 次下载</>
+                )}
               </p>
-              <p>
-                {formatCount(post.favoriteCount)} 收藏 · {formatCount(post.likeCount)} 点赞
+              <p className="text-foreground-muted">
+                <span className="font-mono font-semibold text-foreground-strong">{formatCount(post.favoriteCount)}</span> 收藏 · <span className="font-mono font-semibold text-foreground-strong">{formatCount(post.likeCount)}</span> 点赞
               </p>
             </div>
 
@@ -450,20 +462,24 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
             </div>
 
             {asset ? (
-              <div className="mt-4 flex items-start gap-2.5 rounded-lg bg-background-muted px-3 py-2.5">
-                <FileIcon className="mt-0.5 size-4 shrink-0 text-primary" />
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-medium text-foreground-strong">
+              <div className="mt-4 flex items-center gap-3 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 dark:border-border/80 dark:bg-background-muted/60">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-subtle text-primary font-mono text-[11px] font-bold uppercase border border-primary/20">
+                  {asset.fileName.split(".").pop() || "FILE"}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold text-foreground-intense">
                     {asset.fileName}
                   </p>
-                  <p className="mt-0.5 text-xs text-foreground-subtle">
-                    {formatBytes(asset.sizeBytes)} · 已成交 {formatCount(asset.downloadCount)} 次
+                  <p className="mt-0.5 font-mono text-[11px] text-foreground-muted">
+                    <span className="font-medium text-foreground-strong">{formatBytes(asset.sizeBytes)}</span>
+                    <span className="mx-1.5 text-slate-300 dark:text-border">·</span>
+                    <span>已下载 <strong className="font-semibold text-foreground-strong">{formatCount(asset.downloadCount)}</strong> 次</span>
                   </p>
                 </div>
               </div>
             ) : null}
 
-            {canShowExternalLink && post.externalUrl && !asset ? (
+            {canShowExternalLink && post.externalUrl ? (
               <a
                 href={post.externalUrl}
                 target="_blank"
@@ -486,18 +502,33 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
                 <span className="truncate text-sm font-bold text-foreground-strong transition-colors group-hover:text-primary">
                   {post.author.displayName}
                 </span>
-                <span className="mt-0.5 block text-xs text-foreground-subtle">
-                  在校同学 · 交换经验 {formatCount(post.author.contribution)}
+                <span className="mt-1 flex items-center gap-1.5 text-xs text-foreground-subtle">
+                  <span className="rounded border border-primary/20 bg-primary-subtle px-1.5 py-0.5 text-[10px] font-medium text-primary-strong">
+                    经验值 {formatCount(post.author.contribution)}
+                  </span>
+                  <span>在校同学</span>
                 </span>
               </span>
             </Link>
             {post.author.bio ? (
-              <CardDescription className="mt-3 text-xs">{post.author.bio}</CardDescription>
+              <CardDescription className="mt-3 text-xs leading-relaxed text-foreground-muted">{post.author.bio}</CardDescription>
             ) : null}
-            <div className="mt-3 flex flex-wrap gap-2 text-xs text-foreground-subtle">
-              {post.author.college ? <span>{post.author.college}</span> : null}
-              {post.author.major ? <span>{post.author.major}</span> : null}
-              {post.author.grade ? <span>{post.author.grade}</span> : null}
+            <div className="mt-3 flex flex-wrap gap-1.5 text-xs text-foreground-subtle">
+              {post.author.college ? (
+                <span className="rounded border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-[11px] text-foreground-muted dark:border-border dark:bg-background-muted">
+                  {post.author.college}
+                </span>
+              ) : null}
+              {post.author.major ? (
+                <span className="rounded border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-[11px] text-foreground-muted dark:border-border dark:bg-background-muted">
+                  {post.author.major}
+                </span>
+              ) : null}
+              {post.author.grade ? (
+                <span className="rounded border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-[11px] text-foreground-muted dark:border-border dark:bg-background-muted">
+                  {post.author.grade}
+                </span>
+              ) : null}
             </div>
             <Link
               href={`/u/${post.author.username}`}

@@ -196,4 +196,3 @@ export function canTakeSubstituteOrder(
   if (opposingBest === null || !Number.isFinite(priceCents)) return false;
   return side === "SEEK" ? priceCents >= opposingBest : priceCents <= opposingBest;
 }
-

@@ -24,7 +24,14 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       </header>
       <nav aria-label="管理导航" className="flex h-12 gap-7 overflow-x-auto border-b border-border scrollbar-none">
         <Link href="/admin" className="flex h-full items-center text-sm font-medium text-foreground-muted hover:text-primary">总览</Link>
+        <Link href="/admin/posts" className="flex h-full items-center text-sm font-medium text-foreground-muted hover:text-primary">内容管理</Link>
         <Link href="/admin/reports" className="flex h-full items-center text-sm font-medium text-foreground-muted hover:text-primary">举报审核</Link>
+        {staff.role === "ADMIN" ? (
+          <>
+            <Link href="/admin/users" className="flex h-full items-center text-sm font-medium text-foreground-muted hover:text-primary">用户管理</Link>
+            <Link href="/admin/audit" className="flex h-full items-center text-sm font-medium text-foreground-muted hover:text-primary">审计日志</Link>
+          </>
+        ) : null}
       </nav>
       {children}
     </main>

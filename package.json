@@ -2,7 +2,7 @@
   "name": "liulin-electronic-exchange",
   "version": "0.1.0",
   "private": true,
-  "description": "柳林电子交易所 (LEE) — 西南财经大学学生数字资料与校园实物交换社区",
+  "description": "LLeeX 柳林电子交易所 — 西南财经大学学生数字资料与校园实物交换社区",
   "scripts": {
     "dev": "next dev",
     "build": "node scripts/build.mjs",

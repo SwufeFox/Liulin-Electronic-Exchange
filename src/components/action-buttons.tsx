@@ -34,11 +34,20 @@ export function LikeButton({
         type="submit"
         variant={liked ? "soft" : "outline"}
         size="sm"
-        className={cn(liked && "text-primary-strong")}
+        className={cn(
+          "gap-1.5 transition-all",
+          liked
+            ? "border-rose-300/80 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-800/70 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/60 font-semibold shadow-2xs"
+            : "text-foreground-muted hover:text-foreground-intense hover:border-slate-300 dark:hover:border-border-emphasis",
+        )}
       >
-        {liked ? <HeartFilledIcon className="size-3.5" /> : <HeartIcon className="size-3.5" />}
-        {liked ? "已点赞" : "点赞"}
-        <span className="tabular">{formatCount(count)}</span>
+        {liked ? (
+          <HeartFilledIcon className="size-3.5 text-rose-600 dark:text-rose-400" />
+        ) : (
+          <HeartIcon className="size-3.5 text-foreground-subtle" />
+        )}
+        <span>{liked ? "已点赞" : "点赞"}</span>
+        <span className="font-mono tabular text-xs">{formatCount(count)}</span>
       </Button>
     </form>
   );
@@ -63,11 +72,20 @@ export function FavoriteButton({
         type="submit"
         variant={favorited ? "soft" : "outline"}
         size="sm"
-        className={cn(favorited && "text-primary-strong")}
+        className={cn(
+          "gap-1.5 transition-all",
+          favorited
+            ? "border-amber-300/80 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60 font-semibold shadow-2xs"
+            : "text-foreground-muted hover:text-foreground-intense hover:border-slate-300 dark:hover:border-border-emphasis",
+        )}
       >
-        {favorited ? <StarFilledIcon className="size-3.5" /> : <StarIcon className="size-3.5" />}
-        {favorited ? "已收藏" : "收藏"}
-        <span className="tabular">{formatCount(count)}</span>
+        {favorited ? (
+          <StarFilledIcon className="size-3.5 text-amber-500 dark:text-amber-400" />
+        ) : (
+          <StarIcon className="size-3.5 text-foreground-subtle" />
+        )}
+        <span>{favorited ? "已收藏" : "收藏"}</span>
+        <span className="font-mono tabular text-xs">{formatCount(count)}</span>
       </Button>
     </form>
   );

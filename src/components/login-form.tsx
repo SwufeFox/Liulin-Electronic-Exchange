@@ -43,7 +43,7 @@ export function LoginForm({ next }: { next: string }) {
       ) : null}
 
       <Button type="submit" size="lg" disabled={pending} className="w-full">
-        {pending ? "登录中……" : "登录 LEE"}
+        {pending ? "登录中……" : "登录 LLeeX"}
       </Button>
 
       <p className="text-center text-xs text-foreground-subtle">

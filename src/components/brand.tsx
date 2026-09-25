@@ -1,35 +1,7 @@
 import Link from "next/link";
 
-const LOGO_SRC: string | null = null;
-
-function LeeMark({ className = "" }: { className?: string }) {
-  return (
-    <span
-      className={`relative inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-foreground-intense text-background-subtle ring-1 ring-primary/25 shadow-xs ${className}`}
-      aria-hidden="true"
-    >
-      <span className="font-mono text-[11px] font-bold tracking-tight">
-        <span className="text-primary">LL</span>ee<span className="text-primary">X</span>
-      </span>
-    </span>
-  );
-}
-
-function LogoMark({ className = "" }: { className?: string }) {
-  if (!LOGO_SRC) return <LeeMark className={className} />;
-
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={LOGO_SRC}
-      alt="LLeeX Logo"
-      width={32}
-      className={`size-8 shrink-0 object-contain ${className}`}
-    />
-  );
-}
-
 export function Brand({
+  compact = false,
   className = "",
 }: {
   compact?: boolean;
@@ -41,15 +13,22 @@ export function Brand({
       className={`group inline-flex min-w-0 items-center gap-2.5 ${className}`}
       aria-label="LLeeX 柳林电子交易所首页"
     >
-      <LogoMark />
-      <span className="min-w-0 leading-tight">
-        <span className="block truncate text-base font-bold tracking-tight text-foreground-intense transition-colors group-hover:text-primary">
-          柳林市场
-        </span>
-        <span className="block truncate font-mono text-[9px] font-medium tracking-widest text-foreground-subtle">
-          LIULIN CAMPUS EXCHANGE
-        </span>
+      <span
+        className="inline-flex h-7 px-2 shrink-0 items-center justify-center rounded-[4px] bg-primary text-primary-foreground font-mono text-[11px] font-bold tracking-wider select-none shadow-none border border-primary-strong/40"
+        aria-hidden="true"
+      >
+        LLeeX
       </span>
+      <div className="flex flex-col min-w-0">
+        <span className="text-[15px] font-bold tracking-tight text-foreground-intense transition-colors group-hover:text-primary leading-tight">
+          柳林电子交易所
+        </span>
+        {compact ? null : (
+          <span className="font-mono text-[9px] tracking-widest text-foreground-subtle uppercase leading-none mt-0.5">
+            Liulin Electronic Exchange
+          </span>
+        )}
+      </div>
     </Link>
   );
 }

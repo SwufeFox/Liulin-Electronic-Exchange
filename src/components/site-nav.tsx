@@ -1,40 +1,64 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { cn } from "@/lib/cn";
 
-function NavLinks({ mobile = false }: { mobile?: boolean }) {
+function NavLinks({
+  mobile = false,
+  substituteAttention = false,
+}: {
+  mobile?: boolean;
+  substituteAttention?: boolean;
+}) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const kind = searchParams?.get("kind");
 
   const items = [
     {
       href: "/market",
       label: "市集",
-      active: pathname === "/market" && kind !== "WANTED",
-    },
-    {
-      href: "/market?kind=WANTED",
-      label: "需求",
-      active: pathname === "/market" && kind === "WANTED",
+      active: pathname === "/market" || pathname.startsWith("/market/"),
+      attention: false,
     },
     {
       href: "/substitute",
       label: "代课",
       active: pathname === "/substitute" || pathname.startsWith("/substitute/"),
-    },
-    {
-      href: "/about#credit",
-      label: "信用",
-      active: pathname === "/about",
+      attention: substituteAttention,
     },
   ];
 
+  if (mobile) {
+    return (
+      <div className="grid w-full grid-cols-2 h-11 items-center text-center">
+        {items.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={item.active ? "page" : undefined}
+            className={cn(
+              "relative flex h-full w-full items-center justify-center text-sm transition-colors focus-visible:outline-none",
+              item.active
+                ? "font-semibold text-foreground-intense after:absolute after:inset-x-3 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-primary"
+                : "text-foreground-muted hover:text-foreground-intense",
+            )}
+          >
+            <span>{item.label}</span>
+            {item.attention ? (
+              <span
+                className="ms-1 size-1.5 rounded-full bg-error"
+                aria-label="有待处理事项"
+              />
+            ) : null}
+          </Link>
+        ))}
+      </div>
+    );
+  }
+
   return (
-    <div className={cn("flex items-center", mobile ? "h-11 gap-6 px-4" : "h-16 gap-7")}>
+    <div className="flex items-center h-full gap-7">
       {items.map((item) => (
         <Link
           key={item.href}
@@ -47,18 +71,33 @@ function NavLinks({ mobile = false }: { mobile?: boolean }) {
               : "text-foreground-muted hover:text-foreground-intense",
           )}
         >
-          {item.label}
+          <span>{item.label}</span>
+          {item.attention ? (
+            <span
+              className="ms-1.5 size-1.5 rounded-full bg-error"
+              aria-label="有待处理事项"
+            />
+          ) : null}
         </Link>
       ))}
     </div>
   );
 }
 
-export function SiteNav({ mobile = false }: { mobile?: boolean }) {
+export function SiteNav({
+  mobile = false,
+  substituteAttention = false,
+}: {
+  mobile?: boolean;
+  substituteAttention?: boolean;
+}) {
   return (
-    <nav aria-label={mobile ? "移动端导航" : "主导航"} className={cn(mobile && "overflow-x-auto scrollbar-none")}>
+    <nav
+      aria-label={mobile ? "移动端导航" : "主导航"}
+      className={cn(mobile ? "w-full" : "h-full overflow-x-auto scrollbar-none")}
+    >
       <Suspense fallback={null}>
-        <NavLinks mobile={mobile} />
+        <NavLinks mobile={mobile} substituteAttention={substituteAttention} />
       </Suspense>
     </nav>
   );

@@ -30,6 +30,7 @@ import {
 } from "@/server/substitute";
 import { SubstituteMarketRow } from "@/components/substitute-market-row";
 import { SubstituteOrderPanel } from "@/components/substitute-order-panel";
+import { SubstituteViewSwitcher } from "@/components/substitute-view-switcher";
 
 export const dynamic = "force-dynamic";
 
@@ -56,11 +57,9 @@ function tradingDayHref(date: string, side: SubSide): string {
   return `/substitute?${params.toString()}`;
 }
 
-
 function toneOf(side: SubSide): string {
   return side === "SEEK" ? "text-info" : "text-warning";
 }
-
 
 export default async function SubstitutePage({
   searchParams,
@@ -76,6 +75,7 @@ export default async function SubstitutePage({
     selectedSlot && (query.filterSide === "SEEK" || query.filterSide === "TAKE")
       ? query.filterSide
       : undefined;
+  const onlyQuoted = query.onlyQuoted === "1";
 
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(tradingDayHref(date, side))}`);
@@ -110,37 +110,56 @@ export default async function SubstitutePage({
       (!filterSide || quote.side === filterSide),
   );
 
-  const stats = [
-    { label: "求代课挂单", value: String(book.totals.seek) },
-    { label: "接代课挂单", value: String(book.totals.take) },
-    { label: "报价有交集时段", value: String(book.totals.tradable) },
-    {
-      label: "参考均价",
-      value: index.value === null ? "—" : formatSubstitutePrice(index.value),
-    },
-  ] as const;
-
   const activeDay = tradingDays.find((day) => day.key === date);
   const activeDayLabel = activeDay?.label ?? date;
+  const selectedSlotLabel = selectedSlot
+    ? `${selectedSlot.sessionLabel}第 ${selectedSlot.start}-${selectedSlot.end} 节`
+    : undefined;
 
   return (
-    <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6">
-      {/* 顶部标题栏 */}
-      <header className="border-b border-border pb-8">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
-          代课互助
-        </h1>
+    <main className="mx-auto max-w-5xl px-4 pb-20 pt-6 sm:px-6">
+      {/* 紧凑标题栏与数据摘要：去仪表盘化 */}
+      <header className="border-b border-border pb-3.5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground-intense">
+            代课互助
+          </h1>
 
-        {/* 交易日选择 */}
-        <section aria-label="交易日" className="mt-6 flex h-8 items-center gap-1 overflow-x-auto scrollbar-none">
+          {/* 单行紧凑摘要 */}
+          <div className="flex flex-wrap items-center gap-x-2 text-xs text-foreground-subtle">
+            <span>求代课 <strong className="font-mono text-foreground-intense">{book.totals.seek}</strong></span>
+            <span>·</span>
+            <span>接代课 <strong className="font-mono text-foreground-intense">{book.totals.take}</strong></span>
+            <span>·</span>
+            <span>双向有报价 <strong className="font-mono text-foreground-intense">{book.totals.tradable}</strong> 时段</span>
+            {index.value !== null ? (
+              <>
+                <span>·</span>
+                <span>参考均价 <strong className="font-mono text-foreground-intense">{formatSubstitutePrice(index.value)}</strong></span>
+              </>
+            ) : null}
+          </div>
+        </div>
+
+        {/* 交易日选择：紧凑水平排列 */}
+        <section
+          aria-label="交易日"
+          className="mt-3 flex h-8 items-center gap-1 overflow-x-auto scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0"
+        >
           {tradingDays.map((day) => {
             const active = day.key === date;
+            const dayUrl = `/substitute?${new URLSearchParams({
+              date: day.key,
+              side,
+              ...(selectedSlot ? { slot: selectedSlot.id } : {}),
+              ...(onlyQuoted ? { onlyQuoted: "1" } : {}),
+            }).toString()}`;
             return (
               <Link
                 key={day.key}
-                href={tradingDayHref(day.key, side)}
+                href={dayUrl}
                 className={cn(
-                  "flex h-8 shrink-0 items-center rounded-md px-3 text-xs font-medium tabular transition-colors",
+                  "flex h-7.5 shrink-0 items-center rounded-md px-3 text-xs font-medium tabular transition-colors",
                   active
                     ? "bg-foreground-intense text-background-subtle font-semibold"
                     : "text-foreground-muted hover:bg-background-muted hover:text-foreground-intense",
@@ -151,122 +170,174 @@ export default async function SubstitutePage({
             );
           })}
         </section>
-
-        {/* 市场行情看板：四大指标 */}
-        <div className="mt-5 grid grid-cols-2 divide-x divide-border/60 rounded-xl border border-border/70 bg-background-subtle sm:grid-cols-4">
-          {stats.map((item) => (
-            <div key={item.label} className="px-4 py-3">
-              <p className="text-[11px] text-foreground-subtle/80">{item.label}</p>
-              <p className="mt-1 font-mono text-base font-semibold text-foreground-intense">{item.value}</p>
-            </div>
-          ))}
-        </div>
       </header>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <section aria-label="代课报价盘" className="min-w-0">
-          <div className="mb-2.5 flex items-center justify-between gap-3 text-xs text-foreground-subtle">
-            <span>{activeDayLabel} · 点击整行选时段，点击左／右报价筛选方向</span>
-            <span className="shrink-0 font-mono text-[11px]">单位：元／节</span>
-          </div>
-          <div className="overflow-x-auto rounded-xl border border-border/70 bg-background-subtle shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-            <Table size="sm" hoverableRows className="min-w-[620px]">
-              <TableHeader>
-                <TableRow className="h-9.5 bg-background-muted/40 border-b border-border/60">
-                  <TableHead className="text-left text-xs font-medium text-foreground-muted">求代课最高价</TableHead>
-                  <TableHead className="text-right text-xs font-medium text-foreground-muted">需求</TableHead>
-                  <TableHead className="text-center text-xs font-medium text-foreground-muted">时段</TableHead>
-                  <TableHead className="text-right text-xs font-medium text-foreground-muted">接代课最低价</TableHead>
-                  <TableHead className="text-right text-xs font-medium text-foreground-muted">供给</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sessionOrder.map((session) => {
-                  const band = bandBySession[session];
-                  const rows = book.rows.filter((row) => row.slot.session === session);
-                  return (
-                    <Fragment key={session}>
-                      <TableRow className="bg-background-muted/25 border-y border-border/40">
-                        <TableCell colSpan={5} className="h-8 py-0">
-                          <span className="text-xs font-medium text-foreground-strong">{band?.label ?? session}</span>
-                          <span className="ms-2 text-[11px] text-foreground-subtle">· {band?.combinations ?? 0} 个时段组合</span>
-                        </TableCell>
+      {/* 核心市场交易区：移动端支持分段切换，桌面端并排展示 */}
+      <div className="mt-6">
+        <SubstituteViewSwitcher
+          myQuotesCount={myQuotes.length}
+          selectedSlotLabel={selectedSlotLabel}
+          matrix={
+            <div className="space-y-8">
+              <section aria-label="代课报价盘" className="min-w-0">
+                <div className="mb-2 flex items-center justify-between gap-3 text-xs text-foreground-subtle">
+                  <div className="flex items-center gap-2">
+                    <span>{activeDayLabel}</span>
+                    <span>·</span>
+                    <Link
+                      href={`/substitute?${new URLSearchParams({
+                        date,
+                        side,
+                        ...(selectedSlot ? { slot: selectedSlot.id } : {}),
+                        ...(onlyQuoted ? {} : { onlyQuoted: "1" }),
+                      }).toString()}`}
+                      className={cn(
+                        "rounded px-2 py-0.5 text-xs transition-colors",
+                        onlyQuoted
+                          ? "bg-foreground-intense text-background-subtle font-medium"
+                          : "text-foreground-muted hover:text-foreground-intense hover:bg-background-muted",
+                      )}
+                    >
+                      {onlyQuoted ? "显示全部时段" : "仅看有报价"}
+                    </Link>
+                  </div>
+                  <span className="shrink-0 font-mono text-[11px]">元／节</span>
+                </div>
+                <div className="overflow-x-auto rounded-xl border border-border/70 bg-background-subtle shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+                  <Table size="sm" hoverableRows className="w-full min-w-full sm:min-w-[620px]">
+                    <TableHeader>
+                      <TableRow className="h-9.5 bg-background-muted/40 border-b border-border/60">
+                        {/* 移动端 3 列表头 */}
+                        <TableHead className="text-left text-xs font-medium text-foreground-muted sm:hidden">
+                          求代课 (最高/需求)
+                        </TableHead>
+                        <TableHead className="text-center text-xs font-medium text-foreground-muted sm:hidden">
+                          时段
+                        </TableHead>
+                        <TableHead className="text-right text-xs font-medium text-foreground-muted sm:hidden">
+                          接代课 (最低/供给)
+                        </TableHead>
+
+                        {/* 桌面端 5 列展开表头 */}
+                        <TableHead className="hidden text-left text-xs font-medium text-foreground-muted sm:table-cell">
+                          求代课最高价
+                        </TableHead>
+                        <TableHead className="hidden text-right text-xs font-medium text-foreground-muted sm:table-cell">
+                          需求
+                        </TableHead>
+                        <TableHead className="hidden text-center text-xs font-medium text-foreground-muted sm:table-cell">
+                          时段
+                        </TableHead>
+                        <TableHead className="hidden text-right text-xs font-medium text-foreground-muted sm:table-cell">
+                          接代课最低价
+                        </TableHead>
+                        <TableHead className="hidden text-right text-xs font-medium text-foreground-muted sm:table-cell">
+                          供给
+                        </TableHead>
                       </TableRow>
-                      {rows.map((row) => (
-                        <SubstituteMarketRow
-                          key={row.slot.id}
-                          date={date}
-                          side={side}
-                          slot={row.slot}
-                          seek={{ best: row.seek.best, count: row.seek.count }}
-                          take={{ best: row.take.best, count: row.take.count }}
-                          selected={selectedSlot?.id === row.slot.id}
-                          selectedFilterSide={filterSide}
-                        />
-                      ))}
-                    </Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        </section>
+                    </TableHeader>
+                    <TableBody>
+                      {sessionOrder.map((session) => {
+                        const band = bandBySession[session];
+                        const rows = book.rows.filter((row) => row.slot.session === session);
+                        const displayRows = onlyQuoted
+                          ? rows.filter((row) => row.seek.count + row.take.count > 0)
+                          : rows;
+                        if (onlyQuoted && displayRows.length === 0) return null;
+                        return (
+                          <Fragment key={session}>
+                            <TableRow className="bg-background-muted/25 border-y border-border/40">
+                              <TableCell colSpan={3} className="h-7 py-0 sm:hidden">
+                                <span className="text-xs font-medium text-foreground-strong">{band?.label ?? session}</span>
+                              </TableCell>
+                              <TableCell colSpan={5} className="hidden h-7 py-0 sm:table-cell">
+                                <span className="text-xs font-medium text-foreground-strong">{band?.label ?? session}</span>
+                              </TableCell>
+                            </TableRow>
+                            {displayRows.map((row) => (
+                              <SubstituteMarketRow
+                                key={row.slot.id}
+                                date={date}
+                                side={side}
+                                slot={row.slot}
+                                seek={{ best: row.seek.best, count: row.seek.count }}
+                                take={{ best: row.take.best, count: row.take.count }}
+                                selected={selectedSlot?.id === row.slot.id}
+                                selectedFilterSide={filterSide}
+                              />
+                            ))}
+                          </Fragment>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              </section>
 
-        <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start">
-          <SubstituteOrderPanel
-            user={user}
-            date={date}
-            initialSide={side}
-            initialSlotId={selectedSlot?.id}
-            myQuotes={myQuotes}
-            bookDepth={bookDepth}
-          />
-        </aside>
+              {/* 当日挂单明细 */}
+              <section aria-label="当日挂单明细">
+                <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b border-border pb-3">
+                  <div>
+                    <h2 className="text-base sm:text-lg font-semibold text-foreground-strong">
+                      {selectedSlot
+                        ? `${selectedSlot.sessionLabel}第 ${selectedSlot.start}-${selectedSlot.end} 节${filterSide ? ` · ${SUB_SIDE_META[filterSide].label}` : ""}挂单`
+                        : "当日挂单"}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-foreground-subtle">
+                      {selectedSlot ? "点击其他时段或另一侧报价即可切换筛选。" : `${activeDayLabel} 的全部报价，按发布时间倒序。`}
+                    </p>
+                  </div>
+                  <span className="text-xs tabular text-foreground-subtle">共 {visibleQuotes.length} 笔</span>
+                </div>
+
+                {visibleQuotes.length === 0 ? (
+                  <p className="rounded-xl border border-border bg-background-subtle px-4 py-8 text-center text-sm text-foreground-subtle">
+                    暂无{filterSide ? SUB_SIDE_META[filterSide].label : ""}挂单。
+                  </p>
+                ) : (
+                  <div className="divide-y divide-border rounded-xl border border-border bg-background-subtle overflow-hidden">
+                    {visibleQuotes.map((quote) => (
+                      <article key={quote.id} className="flex min-h-16 flex-col justify-between gap-2.5 p-3.5 hover:bg-background-muted/60 sm:flex-row sm:items-center">
+                        <div className="min-w-0">
+                          <Link href={`/post/${quote.slug}`} className="font-semibold text-sm text-foreground-strong hover:text-primary hover:underline">
+                            {quote.slot.sessionLabel}第 {quote.slot.start}-{quote.slot.end} 节
+                          </Link>
+                          <p className="mt-1 text-xs text-foreground-subtle">
+                            {SUB_SIDE_META[quote.side].label} · 共 {quote.periods} 节 · {formatRelativeTime(quote.createdAt)}
+                            <span className="ms-2">发布人 {quote.author.displayName}</span>
+                          </p>
+                        </div>
+                        <div className="shrink-0 flex items-center justify-between sm:justify-end gap-3">
+                          <p className={cn("text-lg font-bold tabular", toneOf(quote.side))}>
+                            {formatSubstitutePrice(quote.priceCents)}
+                            <span className="ms-1 text-xs font-normal text-foreground-subtle">/ 节</span>
+                          </p>
+                          <Link
+                            href={`/post/${quote.slug}`}
+                            className="text-xs font-medium text-primary hover:underline sm:hidden"
+                          >
+                            查看详情 →
+                          </Link>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          }
+          orderPanel={
+            <SubstituteOrderPanel
+              user={user}
+              date={date}
+              initialSide={side}
+              initialSlotId={selectedSlot?.id}
+              myQuotes={myQuotes}
+              bookDepth={bookDepth}
+            />
+          }
+        />
       </div>
-
-      <section className="mt-8" aria-label="当日挂单明细">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b border-border pb-3">
-          <div>
-            <h2 className="text-lg font-semibold text-foreground-strong">
-              {selectedSlot
-                ? `${selectedSlot.sessionLabel}第 ${selectedSlot.start}-${selectedSlot.end} 节${filterSide ? ` · ${SUB_SIDE_META[filterSide].label}` : ""}挂单`
-                : "当日挂单"}
-            </h2>
-            <p className="mt-1 text-xs text-foreground-subtle">
-              {selectedSlot ? "点击其他时段或另一侧报价即可切换筛选。" : `${activeDayLabel} 的全部报价，按发布时间倒序。`}
-            </p>
-          </div>
-          <span className="text-xs tabular text-foreground-subtle">共 {visibleQuotes.length} 笔</span>
-        </div>
-
-        {visibleQuotes.length === 0 ? (
-          <p className="border-y border-border bg-background-subtle px-3 py-6 text-sm text-foreground-subtle">
-            暂无{filterSide ? SUB_SIDE_META[filterSide].label : ""}挂单。
-          </p>
-        ) : (
-          <div className="divide-y divide-border border-y border-border bg-background-subtle">
-            {visibleQuotes.map((quote) => (
-              <article key={quote.id} className="flex min-h-20 flex-col justify-between gap-3 px-3 py-3 hover:bg-background-muted sm:flex-row sm:items-center">
-                <div className="min-w-0">
-                  <Link href={`/post/${quote.slug}`} className="font-medium text-foreground-strong hover:text-primary hover:underline">
-                    {quote.slot.sessionLabel}第 {quote.slot.start}-{quote.slot.end} 节
-                  </Link>
-                  <p className="mt-1 text-xs text-foreground-subtle">
-                    {SUB_SIDE_META[quote.side].label} · 共 {quote.periods} 节 · {formatRelativeTime(quote.createdAt)}
-                    <span className="ms-2">发布人 {quote.author.displayName}</span>
-                  </p>
-                </div>
-                <div className="shrink-0">
-                  <p className={cn("text-xl font-semibold tabular", toneOf(quote.side))}>
-                    {formatSubstitutePrice(quote.priceCents)}
-                    <span className="ms-1 text-xs font-normal text-foreground-subtle">/ 节</span>
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
     </main>
   );
 }

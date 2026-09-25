@@ -10,16 +10,37 @@ export type AvatarUser = {
   role?: string;
 };
 
-function initials(name: string) {
+const AVATAR_PALETTES = [
+  { bg: "bg-slate-100 dark:bg-slate-800", text: "text-slate-700 dark:text-slate-300" },
+  { bg: "bg-zinc-100 dark:bg-zinc-800", text: "text-zinc-700 dark:text-zinc-300" },
+  { bg: "bg-stone-100 dark:bg-stone-800", text: "text-stone-700 dark:text-stone-300" },
+  { bg: "bg-neutral-100 dark:bg-neutral-800", text: "text-neutral-700 dark:text-neutral-300" },
+  { bg: "bg-sky-50 dark:bg-sky-950/40", text: "text-sky-800 dark:text-sky-200" },
+  { bg: "bg-amber-50 dark:bg-amber-950/40", text: "text-amber-800 dark:text-amber-200" },
+  { bg: "bg-teal-50 dark:bg-teal-950/40", text: "text-teal-800 dark:text-teal-200" },
+];
+
+function getPalette(seed: string) {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash << 5) - hash + seed.charCodeAt(i);
+    hash |= 0;
+  }
+  return AVATAR_PALETTES[Math.abs(hash) % AVATAR_PALETTES.length];
+}
+
+function singleChar(name: string): string {
   const clean = name.trim();
-  if (!clean) return "同学";
-  return clean.slice(0, 2);
+  if (!clean) return "同";
+  if (/[\u4e00-\u9fa5]/.test(clean)) {
+    return clean.slice(-1);
+  }
+  return clean[0].toUpperCase();
 }
 
 export function UserAvatar({
   user,
-  size = "md",
-  showBadge = true,
+  size = "sm",
   className = "",
 }: {
   user: AvatarUser;
@@ -27,27 +48,18 @@ export function UserAvatar({
   showBadge?: boolean;
   className?: string;
 }) {
-  const isVerified = showBadge !== false;
+  const palette = getPalette(user.username || user.displayName);
 
   return (
-    <div
-      className={`relative inline-flex shrink-0 items-center justify-center rounded-full ${
-        isVerified
-          ? "p-[1.5px] bg-gradient-to-tr from-[#12b5a6] via-[#39c5bb] to-[#38bdf8] shadow-[0_0_8px_rgba(57,197,187,0.25)]"
-          : ""
-      } ${className}`}
-      title={isVerified ? "西财在校学生认证 · 履约信用环" : undefined}
-    >
-      <div className={isVerified ? "rounded-full bg-background p-[1px]" : ""}>
-        <Avatar size={size}>
-          {user.avatarUrl ? (
-            <AvatarImage src={user.avatarUrl} alt={user.displayName} />
-          ) : null}
-          <AvatarFallback className="bg-primary-soft/90 font-medium text-primary-strong">
-            {initials(user.displayName)}
-          </AvatarFallback>
-        </Avatar>
-      </div>
+    <div className={`relative inline-flex shrink-0 items-center justify-center rounded-full ${className}`}>
+      <Avatar size={size}>
+        {user.avatarUrl ? (
+          <AvatarImage src={user.avatarUrl} alt={user.displayName} />
+        ) : null}
+        <AvatarFallback className={`${palette.bg} ${palette.text} font-medium select-none text-[13px]`}>
+          {singleChar(user.displayName)}
+        </AvatarFallback>
+      </Avatar>
     </div>
   );
 }

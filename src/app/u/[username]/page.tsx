@@ -6,6 +6,7 @@ import { formatDate, formatCount } from "@/lib/format";
 import { MARKET_PATH } from "@/lib/post-links";
 import { PostCard } from "@/components/post-card";
 import { UserAvatar } from "@/components/user-avatar";
+import { PostOwnerControls } from "@/components/post-owner-controls";
 import { UserFinancialReportDialog } from "@/components/user-financial-report-dialog";
 import { cn } from "@/lib/cn";
 import {
@@ -52,14 +53,14 @@ export default async function UserPage({
   const allowedTab = isOwner && ["favorites", "downloads", "likes"].includes(tab) ? tab : "posts";
   const [stats, posts, favorites, downloads, likes] = await Promise.all([
     getUserProfileStats(user.id),
-    getUserPosts(user.id, 30),
+    getUserPosts(user.id, 30, isOwner),
     isOwner ? getUserFavorites(user.id, 30) : Promise.resolve([]),
     isOwner ? getUserDownloads(user.id, 30) : Promise.resolve([]),
     isOwner ? getLikedPosts(user.id, 30) : Promise.resolve([]),
   ]);
   const listed = allowedTab === "favorites" ? favorites : allowedTab === "downloads" ? downloads : allowedTab === "likes" ? likes : posts;
   const tabs = [
-    { key: "posts", label: "我的发布", count: stats.postCount },
+    { key: "posts", label: isOwner ? "我的发布" : "TA 的发布", count: stats.postCount },
     ...(isOwner
       ? [
           { key: "favorites", label: "收藏", count: favorites.length },
@@ -71,51 +72,54 @@ export default async function UserPage({
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6">
-      {/* 个人档案头卡：真实学生身份 + 活跃统计 */}
-      <section className="rounded-xl border border-border bg-background-subtle p-6">
-        <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
+      {/* 个人档案头卡：自然排版，去大外框 */}
+      <header className="border-b border-border pb-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           {/* 左侧身份 */}
-          <div className="flex items-start gap-4">
-            <UserAvatar user={user} size={56} />
+          <div className="flex items-start gap-3.5">
+            <UserAvatar user={user} size={48} showBadge={false} />
             <div>
-              <h1 className="text-xl font-bold text-foreground-intense">{user.displayName}</h1>
-              <p className="mt-0.5 font-mono text-xs text-foreground-subtle">
-                @{user.username} · {user.school ?? "西南财经大学"} · 加入于 {formatDate(user.createdAt)}
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-xl font-bold text-foreground-intense">{user.displayName}</h1>
+                <span className="font-mono text-xs text-foreground-subtle">@{user.username}</span>
+              </div>
+              <p className="mt-1 text-xs text-foreground-subtle">
+                {user.school ?? "西南财经大学"}
+                {user.college ? ` · ${user.college}` : ""}
+                {user.major ? ` · ${user.major}` : ""}
+                {user.grade ? ` · ${user.grade}` : ""}
+                {" · "}加入于 {formatDate(user.createdAt)}
               </p>
               {user.bio ? (
-                <p className="mt-2 text-xs text-foreground-muted max-w-lg leading-relaxed">
+                <p className="mt-2 text-xs text-foreground-muted max-w-xl leading-relaxed">
                   {user.bio}
                 </p>
               ) : null}
             </div>
           </div>
 
-          {/* 右侧互动统计与交易凭证 */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex shrink-0 items-center divide-x divide-border rounded-lg border border-border bg-background-muted/40 px-3 py-2 text-center">
-              <div className="px-3">
-                <div className="text-[10px] text-foreground-subtle">发布挂牌</div>
-                <div className="font-mono text-sm font-bold text-foreground-intense">
-                  {formatCount(stats.postCount)}
-                </div>
-              </div>
-              <div className="px-3">
-                <div className="text-[10px] text-foreground-subtle">资料交付</div>
-                <div className="font-mono text-sm font-bold text-foreground-intense">
-                  {formatCount(stats.downloads)}
-                </div>
-              </div>
-              <div className="px-3">
-                <div className="text-[10px] text-foreground-subtle">获得点赞</div>
-                <div className="font-mono text-sm font-bold text-foreground-intense">
-                  {formatCount(stats.likes)}
-                </div>
-              </div>
+          {/* 右侧统计：普通文字与等宽数字 + 做市财报导出 */}
+          <div className="flex flex-wrap items-center gap-3 text-xs text-foreground-subtle pt-1 sm:pt-0">
+            <div>
+              <span className="text-foreground-subtle">挂牌 </span>
+              <strong className="font-mono text-sm font-semibold text-foreground-intense">{formatCount(stats.postCount)}</strong>
             </div>
-            <UserFinancialReportDialog user={user} stats={stats} />
+            <span>·</span>
+            <div>
+              <span className="text-foreground-subtle">交割 </span>
+              <strong className="font-mono text-sm font-semibold text-foreground-intense">{formatCount(stats.downloads)}</strong>
+            </div>
+            <span>·</span>
+            <div>
+              <span className="text-foreground-subtle">获赞 </span>
+              <strong className="font-mono text-sm font-semibold text-foreground-intense">{formatCount(stats.likes)}</strong>
+            </div>
+            <div className="ms-1">
+              <UserFinancialReportDialog user={user} stats={stats} />
+            </div>
           </div>
         </div>
-      </section>
+      </header>
 
       {/* 下半部分：紧凑 Tab 切换 */}
       <section className="mt-6">
@@ -170,9 +174,13 @@ export default async function UserPage({
               ) : null}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               {listed.map((post) => (
-                <PostCard key={post.id} post={post} personal={allowedTab === "posts"} />
+                <PostCard key={post.id} post={post} personal={isOwner && allowedTab === "posts"}>
+                  {isOwner && allowedTab === "posts" ? (
+                    <PostOwnerControls postId={post.id} postSlug={post.slug} status={post.status} />
+                  ) : null}
+                </PostCard>
               ))}
             </div>
           )}

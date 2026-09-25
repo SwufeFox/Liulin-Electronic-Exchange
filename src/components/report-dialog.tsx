@@ -62,7 +62,7 @@ export function ReportDialog({
           <DialogBody>
             <Alert variant="success" layout="inline" className="p-3">
               <AlertDescription className="text-xs leading-5">
-                举报已提交。管理员会尽快核查，感谢你帮助维护 LEE 的内容安全。
+                举报已提交。管理员会尽快核查，感谢你帮助维护 LLeeX 的内容安全。
               </AlertDescription>
             </Alert>
           </DialogBody>

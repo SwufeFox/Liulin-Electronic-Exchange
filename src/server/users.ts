@@ -31,15 +31,17 @@ export async function getUserProfileStats(userId: string) {
   };
 }
 
-export async function getUserPosts(userId: string, limit = 30) {
+export async function getUserPosts(userId: string, limit = 30, includeHidden = false) {
   return prisma.post.findMany({
-    where: { authorId: userId, status: "PUBLISHED" },
+    where: {
+      authorId: userId,
+      status: includeHidden ? { in: ["PUBLISHED", "HIDDEN"] } : "PUBLISHED",
+    },
     orderBy: { createdAt: "desc" },
     take: limit,
     select: postCardSelect,
   });
 }
-
 export async function getUserFavorites(userId: string, limit = 30) {
   const favorites = await prisma.favorite.findMany({
     where: { userId },

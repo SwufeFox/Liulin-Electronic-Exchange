@@ -5,9 +5,10 @@ import { Badge } from "@appica/ui-react/badge";
 import { buttonVariants } from "@appica/ui-react/button";
 import { Card, CardTitle } from "@appica/ui-react/card";
 import { getCurrentUser } from "@/lib/auth";
-import { getOrderStats, listOrdersForUser } from "@/server/orders";
+import { listOrdersForUser } from "@/server/orders";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import { ORDER_STATUS_META, type OrderStatus } from "@/lib/domain";
+import { orderAttentionFor } from "@/lib/order-attention";
 import { MARKET_PATH, postHref } from "@/lib/post-links";
 import { toQuery, type RawSearchParams } from "@/lib/search-params";
 import { EmptyState } from "@/components/empty-state";
@@ -40,39 +41,33 @@ export default async function OrdersPage({
 
   const query = toQuery(await searchParams);
   const role = query.role === "seller" ? "seller" : "buyer";
-  const [orders, stats] = await Promise.all([
-    listOrdersForUser(user.id, role),
-    getOrderStats(user.id),
-  ]);
+  const statusFilter = query.status || "";
+
+  const allOrders = await listOrdersForUser(user.id, role);
+
+  const orders = allOrders.filter((order) => {
+    if (statusFilter === "pending") {
+      return ["PENDING", "ACCEPTED"].includes(order.status);
+    }
+    if (statusFilter === "completed") {
+      return order.status === "COMPLETED";
+    }
+    if (statusFilter === "cancelled") {
+      return order.status === "CANCELLED";
+    }
+    return true;
+  });
 
   return (
     <PageShell width="medium">
       <PageHeader
-        eyebrow="交易工作台"
         title="我的订单"
-        description="站内只登记订单意向与进度，不提供支付通道：卖家确认后进入交易中，双方线下或面交结算。"
+        description="站内登记订单意向与进度：卖家确认后线下或面交结算，轻量高效。"
       />
 
-      {/* 订单统计指标 */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { label: "买入订单", value: stats.bought, color: "text-primary" },
-          { label: "卖出订单", value: stats.sold, color: "text-primary" },
-          { label: "进行中", value: stats.pending, color: "text-warning" },
-          { label: "已完成", value: stats.completed, color: "text-success" },
-        ].map((item) => (
-          <Card key={item.label} className="p-4 bg-background-subtle border-border/80">
-            <p className="text-xs font-medium text-foreground-subtle">{item.label}</p>
-            <p className={cn("mt-1 text-2xl font-black tabular", item.color)}>
-              {item.value}
-            </p>
-          </Card>
-        ))}
-      </div>
-
-      {/* 订单方向分段切换器 */}
-      <div className="mt-8 flex items-center justify-between border-b border-border/80 pb-4">
-        <div className="inline-flex rounded-xl bg-background-muted p-1 border border-border/60">
+      {/* 订单方向分段切换器与状态筛选（摒弃沉重仪表盘，直接聚焦订单流） */}
+      <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/80 pb-4">
+        <div className="grid grid-cols-2 w-full sm:w-auto rounded-xl bg-background-muted p-1 border border-border/60">
           {[
             { key: "buyer", label: "我买到的" },
             { key: "seller", label: "我卖出的" },
@@ -81,12 +76,37 @@ export default async function OrdersPage({
             return (
               <Link
                 key={tab.key}
-                href={`/orders?role=${tab.key}`}
+                href={`/orders?role=${tab.key}${statusFilter ? `&status=${statusFilter}` : ""}`}
                 className={cn(
-                  "rounded-lg px-4 py-1.5 text-xs font-semibold transition-all",
+                  "flex h-9 items-center justify-center rounded-lg px-4 text-xs font-semibold transition-all",
                   active
                     ? "bg-background-subtle text-primary shadow-xs"
                     : "text-foreground-muted hover:text-foreground-strong hover:bg-background-subtle/50",
+                )}
+              >
+                {tab.label}
+              </Link>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1 -my-1 -mx-4 px-4 sm:mx-0 sm:px-0 w-full sm:w-auto text-xs">
+          {[
+            { key: "", label: "全部" },
+            { key: "pending", label: "进行中" },
+            { key: "completed", label: "已完成" },
+            { key: "cancelled", label: "已取消" },
+          ].map((tab) => {
+            const active = statusFilter === tab.key;
+            return (
+              <Link
+                key={tab.key}
+                href={`/orders?role=${role}${tab.key ? `&status=${tab.key}` : ""}`}
+                className={cn(
+                  "shrink-0 flex h-8 items-center rounded-full px-3 text-xs transition-colors",
+                  active
+                    ? "bg-foreground-intense text-background-subtle font-medium shadow-2xs"
+                    : "text-foreground-muted hover:bg-background-muted hover:text-foreground-intense",
                 )}
               >
                 {tab.label}
@@ -99,7 +119,7 @@ export default async function OrdersPage({
       {orders.length === 0 ? (
         <div className="mt-8">
           <EmptyState
-            title={role === "buyer" ? "还没有买入订单" : "还没有卖出订单"}
+            title={role === "buyer" ? "还没有相关的买入订单" : "还没有相关的卖出订单"}
             description={
               role === "buyer"
                 ? "去市集大厅逛逛，找到心仪的资料或闲置后即可下单申请。"
@@ -109,9 +129,9 @@ export default async function OrdersPage({
               role === "buyer"
                 ? [
                     { href: MARKET_PATH, label: "逛市集", variant: "primary" },
-                    { href: "/publish", label: "发布" },
+                    { href: "/publish", label: "发布挂牌" },
                   ]
-                : [{ href: "/publish", label: "发布", variant: "primary" }]
+                : [{ href: "/publish", label: "发布挂牌", variant: "primary" }]
             }
           />
         </div>
@@ -121,6 +141,16 @@ export default async function OrdersPage({
             const status =
               ORDER_STATUS_META[order.status as OrderStatus] ?? ORDER_STATUS_META.PENDING;
             const counterparty = role === "buyer" ? order.seller : order.buyer;
+            const { needsAction, awaitingReply } = orderAttentionFor(
+              {
+                buyerId: order.buyerId,
+                sellerId: order.sellerId,
+                status: order.status,
+                hasReview: Boolean(order.review),
+                lastMessageSenderId: order.messages[order.messages.length - 1]?.senderId ?? null,
+              },
+              user.id,
+            );
             return (
               <Card
                 key={order.id}
@@ -135,6 +165,12 @@ export default async function OrdersPage({
                       <Badge variant={TONE[status.tone] ?? "soft"} size="xs" className="font-medium">
                         {status.label}
                       </Badge>
+                      {needsAction || awaitingReply ? (
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-error-emphasis">
+                          <span className="size-2 rounded-full bg-error" aria-label="有待处理操作" />
+                          {needsAction ? "需要你处理" : "等你回复"}
+                        </span>
+                      ) : null}
                     </div>
 
                     <CardTitle className="text-base font-bold">

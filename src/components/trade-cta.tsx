@@ -6,6 +6,9 @@ import { postHref } from "@/lib/post-links";
 import { formatPrice } from "@/lib/format";
 import { DownloadIcon, ExternalLinkIcon, TagIcon } from "@appica/icons-react";
 
+const CTA_PRIMARY_CLASS =
+  "w-full font-semibold shadow-xs transition-all hover:brightness-105 active:scale-[0.99] dark:shadow-[0_0_24px_-4px_rgba(59,130,246,0.45)] dark:border dark:border-blue-400/35";
+
 export function TradeCta({
   postId,
   slug,
@@ -47,7 +50,7 @@ export function TradeCta({
     return (
       <a
         href="#comments"
-        className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full")}
+        className={cn(buttonVariants({ variant: "primary", size: "lg" }), CTA_PRIMARY_CLASS)}
       >
         在评论区回应
       </a>
@@ -78,7 +81,7 @@ export function TradeCta({
       <div className="space-y-3 rounded-xl border border-primary/15 bg-primary-subtle/30 p-3">
         <Link
           href={`/orders/new?postId=${postId}`}
-          className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full")}
+          className={cn(buttonVariants({ variant: "primary", size: "lg" }), CTA_PRIMARY_CLASS)}
         >
           <TagIcon className="size-4" />
           {priceCents > 0 ? `登记代课意向 · ${formatPrice(priceCents)}/节` : "登记代课意向"}
@@ -110,7 +113,7 @@ export function TradeCta({
       <div className="space-y-3 rounded-xl border border-primary/15 bg-primary-subtle/30 p-3">
         <Link
           href={`/orders/new?postId=${postId}`}
-          className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full")}
+          className={cn(buttonVariants({ variant: "primary", size: "lg" }), CTA_PRIMARY_CLASS)}
         >
           <TagIcon className="size-4" />
           {priceCents > 0 ? `我要买 ${formatPrice(priceCents)}` : "免费领取"}
@@ -128,7 +131,7 @@ export function TradeCta({
       <div className="space-y-3 rounded-xl border border-primary/15 bg-primary-subtle/30 p-3">
         <Link
           href={`/orders/new?postId=${postId}`}
-          className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full")}
+          className={cn(buttonVariants({ variant: "primary", size: "lg" }), CTA_PRIMARY_CLASS)}
         >
           <DownloadIcon className="size-4" />
           向作者申请获取
@@ -144,7 +147,7 @@ export function TradeCta({
     return (
       <Link
         href={`/go/${postId}`}
-        className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full")}
+        className={cn(buttonVariants({ variant: "primary", size: "lg" }), CTA_PRIMARY_CLASS)}
       >
         {hasExternal && !hasAsset ? (
           <>

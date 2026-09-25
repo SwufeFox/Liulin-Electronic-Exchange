@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   UserIcon,
   ReceiptIcon,
+  CalendarEventIcon,
   ShieldCheckIcon,
   LogoutIcon,
 } from "@appica/icons-react";
@@ -12,6 +13,8 @@ import { UserAvatar } from "./user-avatar";
 
 export function UserNavMenu({
   user,
+  hasAccountAttention,
+  attention,
   logoutAction,
 }: {
   user: {
@@ -19,6 +22,11 @@ export function UserNavMenu({
     displayName: string;
     avatarUrl?: string | null;
   };
+  hasAccountAttention: boolean;
+  attention?: {
+    orders?: number;
+    substitutes?: number;
+  } | null;
   logoutAction: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
@@ -57,9 +65,14 @@ export function UserNavMenu({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-background-muted focus-visible:outline-2 focus-visible:outline-primary select-none"
-        aria-label="账户菜单"
+        aria-label={hasAccountAttention ? "账户菜单，有待处理事项" : "账户菜单"}
       >
-        <UserAvatar user={user} size="xs" />
+        <span className="relative">
+          <UserAvatar user={user} size="xs" />
+          {hasAccountAttention ? (
+            <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-error ring-2 ring-background-subtle" />
+          ) : null}
+        </span>
         <span className="hidden max-w-28 truncate text-sm font-medium text-foreground-strong sm:inline">
           {user.displayName}
         </span>
@@ -70,14 +83,6 @@ export function UserNavMenu({
           role="menu"
           className="absolute right-0 top-[calc(100%+8px)] z-50 w-48 rounded-[6px] border border-border/80 bg-background-subtle p-1.5 shadow-xl animate-in fade-in zoom-in-95 duration-100"
         >
-          <div className="px-3 py-1.5 border-b border-border/60 mb-1">
-            <div className="text-xs font-semibold text-foreground-intense">{user.displayName}</div>
-            <div className="mt-0.5 flex items-center gap-1 text-[11px] text-primary font-medium">
-              <span className="size-1.5 rounded-full bg-primary" />
-              <span>西财在校认证 · 信用 V</span>
-            </div>
-          </div>
-
           <Link
             href={`/u/${user.username}`}
             onClick={() => setOpen(false)}
@@ -94,15 +99,36 @@ export function UserNavMenu({
           >
             <ReceiptIcon className="size-4 shrink-0 text-foreground-subtle" />
             <span>我的订单</span>
+            {attention?.orders ? (
+              <span
+                className="ms-auto size-1.5 rounded-full bg-error"
+                aria-label={`${attention.orders} 项待处理`}
+              />
+            ) : null}
           </Link>
 
           <Link
-            href="/about#credit"
+            href="/substitute?mine=1"
             onClick={() => setOpen(false)}
-            className="flex items-center gap-2.5 rounded-[4px] px-3 py-2 text-xs font-medium text-primary hover:bg-primary-subtle transition-colors"
+            className="flex items-center gap-2.5 rounded-[4px] px-3 py-2 text-xs font-medium text-foreground-muted hover:bg-background-muted hover:text-foreground-intense transition-colors"
           >
-            <ShieldCheckIcon className="size-4 shrink-0 text-primary" />
-            <span>信用体系与声誉规则</span>
+            <CalendarEventIcon className="size-4 shrink-0 text-foreground-subtle" />
+            <span>代课安排</span>
+            {attention?.substitutes ? (
+              <span
+                className="ms-auto size-1.5 rounded-full bg-error"
+                aria-label={`${attention.substitutes} 项待处理`}
+              />
+            ) : null}
+          </Link>
+
+          <Link
+            href="/settings/security"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2.5 rounded-[4px] px-3 py-2 text-xs font-medium text-foreground-muted hover:bg-background-muted hover:text-foreground-intense transition-colors"
+          >
+            <ShieldCheckIcon className="size-4 shrink-0 text-foreground-subtle" />
+            <span>账户安全</span>
           </Link>
 
           <form action={logoutAction} className="mt-1 border-t border-border/70 pt-1">

@@ -1,5 +1,5 @@
 /**
- * LEE 领域词表 —— 「交易所」品牌语言的唯一来源。
+ * LLeeX 领域词表 —— 「柳林电子交易所」品牌语言的唯一来源。
  *
  * 设计原则：
  * 1. 每个枚举值都在这里定义中文标签，UI 绝不硬编码中文字符串。
@@ -342,3 +342,30 @@ export const SORT_LABEL: Record<SortOption, string> = {
   favorites: "收藏",
   views: "浏览",
 };
+
+// ---------------------------------------------------------------------------
+// 课程三字母金融代码（LLeeX Course Tickers）
+// ---------------------------------------------------------------------------
+
+export const COURSE_TICKER_MAP: Record<string, string> = {
+  "计量经济学": "JLJ",
+  "金融学": "FIN",
+  "统计学": "STA",
+  "高等数学（上）": "MATH",
+  "高等数学": "MATH",
+  "微积分": "CALC",
+  "Python 金融数据分析": "PYF",
+  "会计学原理": "ACC",
+  "公司金融": "CORP",
+  "证券投资学": "SEC",
+  "微观经济学": "ECON",
+  "宏观经济学": "MACRO",
+  "数据结构与算法": "DSA",
+  "考研396": "M396",
+  "四六级": "CET",
+};
+
+export function getCourseTicker(courseName?: string | null): string | null {
+  if (!courseName) return null;
+  return COURSE_TICKER_MAP[courseName] ?? null;
+}

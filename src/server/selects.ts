@@ -6,6 +6,7 @@ export const postCardSelect = {
   slug: true,
   seq: true,
   kind: true,
+  direction: true,
   title: true,
   summary: true,
   resourceType: true,

@@ -84,10 +84,6 @@ export function RegisterForm({ next }: { next: string }) {
           去登录
         </Link>
       </p>
-
-      <p className="text-center text-xs leading-4 text-foreground-subtle">
-        注册即表示你同意仅发布原创、已授权、开源或公共领域的内容，并遵守社区规范。
-      </p>
     </Form>
   );
 }

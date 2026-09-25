@@ -63,6 +63,9 @@ model User {
   reviewsWritten Review[] @relation("ReviewAuthor")
   reviewsReceived Review[] @relation("ReviewTarget")
 
+  substituteOrdersPublished SubstituteOrder[] @relation("SubstituteOrderPublisher")
+  substituteOrdersTaken     SubstituteOrder[] @relation("SubstituteOrderTaker")
+
   @@index([contribution])
   @@index([status])
 }
@@ -97,6 +100,7 @@ model Course {
   updatedAt DateTime @updatedAt
 
   posts Post[]
+  substituteOrders SubstituteOrder[]
 
   @@index([name])
 }
@@ -198,6 +202,9 @@ model Post {
   subDate    String? // 上课日期 YYYY-MM-DD
   subPeriods Int? // 连续节数 2 | 3
 
+  // 挂牌方向：SELL 出让 | BUY / WANT 求购 | OFFER 提供服务
+  direction String @default("SELL")
+
   // 冗余计数（排序信号）
   viewCount     Int @default(0)
   downloadCount Int @default(0)
@@ -216,6 +223,7 @@ model Post {
   reports   Report[]
   orders    Order[]
   reviews   Review[]
+  substituteOrders SubstituteOrder[]
   // 列表页默认排序
   @@index([status, kind, createdAt])
   @@index([status, kind, downloadCount])
@@ -460,4 +468,43 @@ model Review {
 
   @@index([targetUserId, createdAt])
   @@index([postId])
+}
+
+/// 代课挂单。现货盘口由 Post 的 sub* 字段派生（见 src/lib/substitute.ts），
+/// 此表保留撮合后的委派记录，用于顶栏「待处理事项」计数。
+model SubstituteOrder {
+  id String @id @default(cuid())
+
+  sourcePostId String?
+  sourcePost   Post?   @relation(fields: [sourcePostId], references: [id], onDelete: SetNull)
+  courseId     String?
+  course       Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  courseName   String
+  campus       String
+  location     String
+
+  startsAt DateTime
+  endsAt   DateTime
+  rewardCents Int
+  note        String?
+  side        String // SEEK 求代课 | TAKE 接代课
+  status      String @default("OPEN") // OPEN | MATCHED | COMPLETED | CANCELLED
+
+  publisherId String
+  publisher   User   @relation("SubstituteOrderPublisher", fields: [publisherId], references: [id], onDelete: Cascade)
+  takerId     String?
+  taker       User?  @relation("SubstituteOrderTaker", fields: [takerId], references: [id], onDelete: SetNull)
+
+  deadlineAt  DateTime
+  matchedAt   DateTime?
+  completedAt DateTime?
+  cancelledAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([publisherId, status])
+  @@index([takerId, status])
+  @@index([courseId])
 }

@@ -12,10 +12,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: env.siteUrl, lastModified: now, changeFrequency: "daily", priority: 1 },
-    { url: `${env.siteUrl}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${env.siteUrl}/guidelines`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${env.siteUrl}/eura`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${env.siteUrl}/help/email`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
   ];
-
   return [
     ...staticRoutes,
     ...posts.map((post) => ({

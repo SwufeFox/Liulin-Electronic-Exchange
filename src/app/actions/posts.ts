@@ -415,3 +415,31 @@ export async function createPostAction(
     };
   }
 }
+export async function ownerTogglePostTakedownAction(postId: string) {
+  const user = await getCurrentUser();
+  if (!user) return { error: "请先登录" };
+
+  const post = await prisma.post.findUnique({
+    where: { id: postId },
+    select: { id: true, authorId: true, slug: true, status: true, author: { select: { username: true } } },
+  });
+
+  if (!post) return { error: "挂牌不存在" };
+  if (post.authorId !== user.id && user.role !== "ADMIN") {
+    return { error: "无权操作此挂牌" };
+  }
+
+  const nextStatus = post.status === "PUBLISHED" ? "HIDDEN" : "PUBLISHED";
+  await prisma.post.update({
+    where: { id: postId },
+    data: {
+      status: nextStatus,
+      hiddenAt: nextStatus === "HIDDEN" ? new Date() : null,
+    },
+  });
+
+  revalidatePath(MARKET_PATH);
+  revalidatePath(`/u/${user.username}`);
+  revalidatePath(`/post/${post.slug}`);
+  return { ok: true, status: nextStatus };
+}

@@ -8,6 +8,7 @@ import { Card } from "@appica/ui-react/card";
 import { LoginForm } from "@/components/login-form";
 import { Brand } from "@/components/brand";
 import { demoLoginAction } from "@/app/actions/auth";
+import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -47,16 +48,22 @@ export default async function LoginPage({
           </div>
         </Card>
 
-        <form action={demoLoginAction} className="mt-4 text-center">
-          <Button type="submit" variant="ghost" size="sm">
-            使用 demo 账号快速体验
-          </Button>
-        </form>
+        {env.demoLoginEnabled ? (
+          <form action={demoLoginAction} className="mt-4 text-center">
+            <Button type="submit" variant="ghost" size="sm">
+              使用 demo 账号快速体验
+            </Button>
+          </form>
+        ) : null}
 
         <p className="mt-5 text-center text-xs leading-5 text-foreground-subtle">
-          继续即表示你已阅读并同意{" "}
-          <Link href="/guidelines" className="font-medium text-primary hover:text-primary-strong">
-            LLeeX 用户协议与免责声明
+          登录即表示你已阅读并同意{" "}
+          <Link href="/eura" className="font-medium text-primary hover:underline">
+            LLeeX EURA 终端用户协议
+          </Link>
+          {" "}与{" "}
+          <Link href="/help/email" className="font-medium text-primary hover:underline">
+            西财邮箱使用说明
           </Link>
           。
         </p>

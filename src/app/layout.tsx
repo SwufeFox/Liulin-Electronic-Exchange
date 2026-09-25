@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { ThemeProvider } from "@appica/ui-react/providers/theme-provider";
 import { env } from "@/lib/env";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { GlobalMarketTicker } from "@/components/global-market-ticker";
 import { CommandPalette } from "@/components/command-palette";
 import "./globals.css";
 
@@ -48,8 +50,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3f6f2" },
-    { media: "(prefers-color-scheme: dark)", color: "#091310" },
+    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
+    { media: "(prefers-color-scheme: dark)", color: "#070d14" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -63,8 +65,18 @@ export default function RootLayout({
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <body className="min-h-dvh bg-background text-foreground antialiased selection:bg-primary-subtle selection:text-primary-strong">
+        {env.adsenseClient ? (
+          <Script
+            id="google-adsense"
+            async
+            strategy="afterInteractive"
+            crossOrigin="anonymous"
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(env.adsenseClient)}`}
+          />
+        ) : null}
         <ThemeProvider enableSystem defaultTheme="system">
           <div className="flex min-h-dvh flex-col">
+            <GlobalMarketTicker />
             <SiteHeader />
             <main className="flex-1">{children}</main>
             <SiteFooter />

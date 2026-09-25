@@ -22,13 +22,23 @@ function pageHref(basePath: string, params: SearchParams, page: number) {
   return search ? `${basePath}?${search}` : basePath;
 }
 
+const KIND_DISPLAY_NAMES: Record<string, string> = {
+  RESOURCE: "资料",
+  GOODS: "闲置",
+  WANTED: "需求",
+  EXPERIENCE: "经验",
+  SUBSTITUTE: "代课",
+};
+
 /** 当前生效的筛选条件，用一个可否决的 Badge 展示。 */
 export function ActiveFilters({
   query,
   basePath = MARKET_PATH,
+  ignoreKind = true,
 }: {
   query: { q?: string; kind?: string; category?: string; course?: string; tag?: string };
   basePath?: string;
+  ignoreKind?: boolean;
 }) {
   const items: Array<{ label: string; href: string }> = [];
   const without = (key: string) => {
@@ -41,12 +51,14 @@ export function ActiveFilters({
   };
 
   if (query.q) items.push({ label: `搜索：${query.q}`, href: without("q") });
-  if (query.kind) items.push({ label: `类型：${query.kind}`, href: without("kind") });
+  if (!ignoreKind && query.kind) items.push({ label: `类型：${KIND_DISPLAY_NAMES[query.kind] ?? query.kind}`, href: without("kind") });
   if (query.category) items.push({ label: `分类：${query.category}`, href: without("category") });
   if (query.course) items.push({ label: `课程：${query.course}`, href: without("course") });
   if (query.tag) items.push({ label: `标签：${query.tag}`, href: without("tag") });
 
   if (items.length === 0) return null;
+
+  const resetHref = ignoreKind && query.kind ? `${basePath}?kind=${query.kind}` : basePath;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -62,7 +74,7 @@ export function ActiveFilters({
           {item.label}
         </Chip>
       ))}
-      <Link href={basePath} className="ms-1 text-xs text-foreground-subtle hover:text-primary">
+      <Link href={resetHref} className="ms-1 text-xs text-foreground-subtle hover:text-primary">
         清除全部
       </Link>
     </div>

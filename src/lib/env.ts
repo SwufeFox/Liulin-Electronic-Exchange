@@ -67,6 +67,19 @@ export const env = {
 
   /** 是否开放注册 */
   registrationOpen: readRuntimeEnv("NEXT_PUBLIC_REGISTRATION_OPEN") !== "false",
+
+  /** 是否允许公共 demo 账号登录；生产环境默认关闭 */
+  demoLoginEnabled:
+    readRuntimeEnv("ENABLE_DEMO_LOGIN") === "true" ||
+    (!IS_PRODUCTION && readRuntimeEnv("ENABLE_DEMO_LOGIN") !== "false"),
+
+  /** Google AdSense 配置；未设置时仅渲染稳定尺寸的广告占位。 */
+  adsenseClient: readRuntimeEnv("NEXT_PUBLIC_ADSENSE_CLIENT"),
+  adsenseSlots: {
+    home: readRuntimeEnv("NEXT_PUBLIC_ADSENSE_SLOT_HOME"),
+    market: readRuntimeEnv("NEXT_PUBLIC_ADSENSE_SLOT_MARKET"),
+    post: readRuntimeEnv("NEXT_PUBLIC_ADSENSE_SLOT_POST"),
+  },
 } as const;
 
 export { IS_PRODUCTION };

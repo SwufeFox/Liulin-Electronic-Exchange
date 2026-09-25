@@ -34,8 +34,8 @@ export function sortByHeat<T extends Parameters<typeof heatScore>[0]>(
 }
 
 /**
- * 贡献度在首页会展示为一枚「做市商」等级。
- * 只有 4 级，避免把社区做成大型游戏。
+ * 贡献度在个人主页展示为一枚信誉与贡献等级。
+ * 只有 4 级，保持纯粹简洁。
  */
 export type MakerTier = {
   key: "observer" | "quotemaker" | "marketmaker" | "chief";
@@ -53,20 +53,20 @@ export const MAKER_TIERS: MakerTier[] = [
   },
   {
     key: "quotemaker",
-    label: "报价员",
-    hint: "已有多份资料被同学们下载",
+    label: "活跃发布者",
+    hint: "已有多份资料被同学们下载与使用",
     min: 30,
   },
   {
     key: "marketmaker",
-    label: "做市商",
+    label: "资深贡献者",
     hint: "持续为市场提供高质量内容",
     min: 150,
   },
   {
     key: "chief",
-    label: "首席做市商",
-    hint: "市场里最值得信任的贡献者之一",
+    label: "首席贡献者",
+    hint: "市场里最值得信任的核心贡献者之一",
     min: 600,
   },
 ];

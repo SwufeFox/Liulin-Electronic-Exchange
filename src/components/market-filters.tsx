@@ -14,10 +14,10 @@ import { toSearchString, type MarketQuery } from "@/lib/market-query";
 import { cn } from "@/lib/cn";
 
 const KIND_TABS: Array<{ value: string; label: string }> = [
-  { value: "ALL", label: "全部挂牌" },
+  { value: "ALL", label: "全部" },
   { value: "RESOURCE", label: "学习资料" },
   { value: "GOODS", label: "校园闲置" },
-  { value: "WANTED", label: "求购大厅" },
+  { value: "WANTED", label: "求购需求" },
   { value: "EXPERIENCE", label: "经验分享" },
 ];
 
@@ -27,9 +27,11 @@ const SORT_ITEMS: Record<string, string> = Object.fromEntries(
 
 export function MarketFilters({
   query,
+  total,
   basePath = "/market",
 }: {
   query: MarketQuery;
+  total?: number;
   basePath?: string;
 }) {
   const router = useRouter();
@@ -42,9 +44,9 @@ export function MarketFilters({
   };
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
       {/* 极简分类标签 */}
-      <div className="flex w-full items-center gap-1.5 overflow-x-auto scrollbar-none sm:w-auto">
+      <div className="flex w-full items-center gap-1 overflow-x-auto scrollbar-none sm:w-auto">
         {KIND_TABS.map((tab) => {
           const active = (query.kind ?? "ALL") === tab.value;
           return (
@@ -56,10 +58,10 @@ export function MarketFilters({
                 go({ kind: tab.value === "ALL" ? undefined : (tab.value as never) })
               }
               className={cn(
-                "relative shrink-0 rounded-full px-3.5 py-1.5 text-xs transition-colors",
+                "relative shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                 active
-                  ? "bg-foreground-intense text-background-subtle font-medium"
-                  : "text-foreground-muted hover:bg-background-muted hover:text-foreground-intense"
+                  ? "bg-foreground-intense text-background-subtle"
+                  : "text-foreground-muted hover:bg-background-muted hover:text-foreground-intense",
               )}
             >
               {tab.label}
@@ -68,8 +70,13 @@ export function MarketFilters({
         })}
       </div>
 
-      {/* 排序方式下拉 */}
-      <div className="flex items-center">
+      {/* 结果数与排序方式组合 */}
+      <div className="flex shrink-0 items-center justify-between sm:justify-end gap-3 text-xs">
+        {total !== undefined ? (
+          <span className="font-mono text-xs text-foreground-subtle whitespace-nowrap shrink-0">
+            {total} 条
+          </span>
+        ) : null}
         <Select
           items={SORT_ITEMS}
           value={query.sort}
@@ -78,7 +85,7 @@ export function MarketFilters({
         >
           <SelectTrigger
             aria-label="排序方式"
-            className="h-9"
+            className="h-8 border-0 bg-transparent px-2 text-xs text-foreground-muted shadow-none hover:bg-slate-100 hover:text-foreground-intense dark:hover:bg-slate-800"
           >
             <SelectValue />
           </SelectTrigger>
