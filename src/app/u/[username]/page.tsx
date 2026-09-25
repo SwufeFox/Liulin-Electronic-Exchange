@@ -6,6 +6,7 @@ import { formatDate, formatCount } from "@/lib/format";
 import { MARKET_PATH } from "@/lib/post-links";
 import { PostCard } from "@/components/post-card";
 import { UserAvatar } from "@/components/user-avatar";
+import { UserFinancialReportDialog } from "@/components/user-financial-report-dialog";
 import { cn } from "@/lib/cn";
 import {
   getUserByUsername,
@@ -89,26 +90,29 @@ export default async function UserPage({
             </div>
           </div>
 
-          {/* 右侧互动统计 */}
-          <div className="flex shrink-0 items-center divide-x divide-border rounded-lg border border-border bg-background-muted/40 px-3 py-2 text-center">
-            <div className="px-3">
-              <div className="text-[10px] text-foreground-subtle">发布挂牌</div>
-              <div className="font-mono text-sm font-bold text-foreground-intense">
-                {formatCount(stats.postCount)}
+          {/* 右侧互动统计与交易凭证 */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex shrink-0 items-center divide-x divide-border rounded-lg border border-border bg-background-muted/40 px-3 py-2 text-center">
+              <div className="px-3">
+                <div className="text-[10px] text-foreground-subtle">发布挂牌</div>
+                <div className="font-mono text-sm font-bold text-foreground-intense">
+                  {formatCount(stats.postCount)}
+                </div>
+              </div>
+              <div className="px-3">
+                <div className="text-[10px] text-foreground-subtle">资料交付</div>
+                <div className="font-mono text-sm font-bold text-foreground-intense">
+                  {formatCount(stats.downloads)}
+                </div>
+              </div>
+              <div className="px-3">
+                <div className="text-[10px] text-foreground-subtle">获得点赞</div>
+                <div className="font-mono text-sm font-bold text-foreground-intense">
+                  {formatCount(stats.likes)}
+                </div>
               </div>
             </div>
-            <div className="px-3">
-              <div className="text-[10px] text-foreground-subtle">资料交付</div>
-              <div className="font-mono text-sm font-bold text-foreground-intense">
-                {formatCount(stats.downloads)}
-              </div>
-            </div>
-            <div className="px-3">
-              <div className="text-[10px] text-foreground-subtle">获得点赞</div>
-              <div className="font-mono text-sm font-bold text-foreground-intense">
-                {formatCount(stats.likes)}
-              </div>
-            </div>
+            <UserFinancialReportDialog user={user} stats={stats} />
           </div>
         </div>
       </section>

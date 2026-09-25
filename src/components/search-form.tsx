@@ -1,12 +1,16 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import { SearchIcon } from "@appica/icons-react";
-import { MARKET_PATH } from "@/lib/post-links";
 
 export function SearchForm({
   defaultValue = "",
-  placeholder = "搜索课程资料、代课、闲置或同学……",
+  placeholder = "搜索资料、闲置、需求",
   scope,
-  action = MARKET_PATH,
-  size: _size = "md",
+  action = "/search",
+  size = "md",
+  minimal = false,
+  inverted = false,
   className = "",
 }: {
   defaultValue?: string;
@@ -14,36 +18,115 @@ export function SearchForm({
   scope?: string;
   action?: string;
   size?: "sm" | "md" | "lg";
+  minimal?: boolean;
+  inverted?: boolean;
   className?: string;
 }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        inputRef.current?.focus();
+        inputRef.current?.select();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  if (minimal) {
+    return (
+      <form
+        action={action}
+        method="get"
+        role="search"
+        className={`relative flex w-full items-center rounded-[4px] border border-border bg-background-subtle transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary ${className}`}
+      >
+        {scope ? <input type="hidden" name="scope" value={scope} /> : null}
+        <input
+          ref={inputRef}
+          name="q"
+          defaultValue={defaultValue}
+          autoComplete="off"
+          placeholder={placeholder}
+          aria-label="搜索"
+          className="h-8.5 w-full bg-transparent px-3 text-sm text-foreground-intense placeholder:text-foreground-subtle/70 focus:outline-none"
+        />
+        <div className="flex shrink-0 items-center pe-2">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
+            className="hidden sm:inline-flex items-center rounded-[3px] border border-border/80 bg-background-muted px-1.5 py-0.5 text-[10px] font-mono text-foreground-subtle hover:border-primary/50 hover:text-primary transition-colors cursor-pointer select-none"
+            title="打开指令终端 (⌘K / Ctrl+K)"
+          >
+            ⌘K
+          </button>
+        </div>
+      </form>
+    );
+  }
+
+  const heightClass =
+    size === "sm" ? "h-9 px-3" : size === "lg" ? "h-11 px-4" : "h-10 px-3.5";
+
   return (
     <form
       action={action}
       method="get"
       role="search"
-      className={`group relative flex w-full items-center rounded-full border border-border/80 bg-background-subtle shadow-xs transition-all duration-200 hover:border-border-emphasis hover:shadow-sm focus-within:border-transparent focus-within:ring-2 focus-within:ring-primary/25 focus-within:shadow-md ${className}`}
+      className={`group relative flex w-full items-center rounded-[6px] border transition-all duration-150 ${
+        inverted
+          ? "border-white/20 bg-white/[0.08] backdrop-blur-md focus-within:border-blue-400 focus-within:bg-white/[0.12] focus-within:ring-1 focus-within:ring-blue-400"
+          : "border-slate-200/90 bg-white focus-within:border-primary focus-within:ring-1 focus-within:ring-primary dark:border-white/[0.1] dark:bg-background-subtle"
+      } ${className}`}
     >
       {scope ? <input type="hidden" name="scope" value={scope} /> : null}
-      <div className="flex h-12 w-full items-center gap-3 px-4 sm:h-13 sm:px-5">
-        <SearchIcon className="size-4 shrink-0 text-foreground-subtle/50 transition-colors group-focus-within:text-foreground-muted" />
+      <div className={`flex w-full items-center gap-2.5 ${heightClass}`}>
+        <SearchIcon
+          className={`size-4 shrink-0 transition-colors ${
+            inverted
+              ? "text-blue-300 group-focus-within:text-white"
+              : "text-foreground-subtle/60 group-focus-within:text-primary"
+          }`}
+        />
         <input
+          ref={inputRef}
           name="q"
           defaultValue={defaultValue}
           autoComplete="off"
           placeholder={placeholder}
-          aria-label="搜索市场"
-          className="w-full bg-transparent text-sm text-foreground-intense placeholder:text-foreground-subtle/60 focus:outline-none"
+          aria-label="统一搜索"
+          className={`w-full bg-transparent text-sm focus:outline-none ${
+            inverted
+              ? "text-white placeholder:text-blue-100/50"
+              : "text-foreground-intense placeholder:text-foreground-subtle/60"
+          }`}
         />
         <div className="flex shrink-0 items-center gap-2">
-          <kbd className="hidden h-5 items-center rounded border border-border/60 bg-background-muted/60 px-1.5 font-mono text-[10px] text-foreground-subtle/70 sm:inline-flex">
-            /
-          </kbd>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
+            className={`hidden sm:inline-flex items-center rounded-[3px] border px-1.5 py-0.5 text-[10px] font-mono transition-colors cursor-pointer select-none ${
+              inverted
+                ? "border-white/15 bg-white/10 text-blue-200 hover:border-white/30 hover:text-white"
+                : "border-border/80 bg-background-muted text-foreground-subtle hover:border-primary/50 hover:text-primary"
+            }`}
+            title="打开指令终端 (⌘K / Ctrl+K)"
+          >
+            ⌘K
+          </button>
           <button
             type="submit"
-            aria-label="确认搜索"
-            className="flex size-7 items-center justify-center rounded-full text-xs font-medium text-foreground-muted transition-colors hover:bg-background-muted hover:text-foreground-intense"
+            aria-label="搜索"
+            className={`flex h-7 items-center justify-center rounded-[4px] px-3 font-mono text-xs font-semibold transition-colors cursor-pointer ${
+              inverted
+                ? "bg-blue-500 text-white hover:bg-blue-400"
+                : "bg-primary text-primary-foreground hover:bg-primary-strong"
+            }`}
           >
-            <span className="font-mono text-xs text-foreground-subtle">↵</span>
+            搜索
           </button>
         </div>
       </div>

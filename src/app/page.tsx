@@ -1,280 +1,292 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SearchForm } from "@/components/search-form";
 import { PostCard } from "@/components/post-card";
-import { WillowLine } from "@/components/willow-line";
+import { UserAvatar } from "@/components/user-avatar";
+import { SearchForm } from "@/components/search-form";
+import { EmptyState } from "@/components/empty-state";
+import { SUB_SIDE_META, todaySubstituteDate } from "@/lib/substitute";
+import { PriceFigure } from "@/components/price-figure";
+import { LiulinIndexTicker } from "@/components/ll-index-ticker";
 import { listPosts } from "@/server/posts";
-import { getMarketSnapshot, getHotCourses, getRecentMarketEvents } from "@/server/market";
-import { formatCount } from "@/lib/format";
+import { getSubstituteBook, type SubstituteQuote } from "@/server/substitute";
+import { cn } from "@/lib/cn";
+import { ArrowRightIcon } from "@appica/icons-react";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "柳林市场 LLeeX · LIULIN CAMPUS EXCHANGE",
-  description: "西南财经大学校园知识资料、闲置与代课流动网络。",
+  title: "LLeeX 柳林电子交易所 — 西财校园二手与代课互助社区",
+  description: "探索西南财经大学柳林校区闲置物品、学习教材、考研笔记与代课互助。",
 };
 
-export default async function HomePage() {
-  const [latest, snapshot, hotCourses, events] = await Promise.all([
-    listPosts({ sort: "latest", pageSize: 8 }),
-    getMarketSnapshot(),
-    getHotCourses(5),
-    getRecentMarketEvents(4),
+const HOT_TAGS = [
+  { label: "计量经济学", href: "/market?q=计量经济学" },
+  { label: "高等数学", href: "/market?q=高等数学" },
+  { label: "四六级", href: "/market?q=四六级" },
+  { label: "期末复习", href: "/market?q=期末" },
+  { label: "考研396", href: "/market?q=考研" },
+  { label: "校园闲置", href: "/market?kind=GOODS" },
+  { label: "代课互助", href: "/substitute" },
+];
+
+const FEED_TABS = [
+  { key: "all", label: "全部动态", href: "/" },
+  { key: "goods", label: "闲置出清", href: "/?tab=goods" },
+  { key: "resource", label: "学习资料", href: "/?tab=resource" },
+  { key: "substitute", label: "代课互助", href: "/?tab=substitute" },
+];
+
+function SubstituteQuoteCard({ quote }: { quote: SubstituteQuote }) {
+  return (
+    <article className="group relative flex flex-col justify-between rounded-[6px] border border-slate-200/75 bg-white p-5 transition-colors hover:border-slate-300 dark:border-white/[0.08] dark:bg-[#0f1117] dark:hover:border-white/[0.18] shadow-none">
+      <div>
+        <div className="flex items-start justify-between gap-4">
+          <h3 className="min-w-0 flex-1 text-[16px] sm:text-[17px] font-bold leading-[1.35] tracking-tight text-foreground-intense transition-colors group-hover:text-primary">
+            <Link
+              href={`/post/${quote.slug}`}
+              className="focus-visible:outline-none after:absolute after:inset-0 after:rounded-[6px]"
+            >
+              {quote.title}
+            </Link>
+          </h3>
+          <div className="shrink-0 pt-0.5 text-right">
+            <PriceFigure
+              cents={quote.priceCents}
+              freeLabel="人情"
+              suffix={quote.priceCents > 0 ? "/节" : undefined}
+            />
+          </div>
+        </div>
+
+        {quote.summary ? (
+          <p className="mt-1.5 line-clamp-2 text-[13px] leading-[1.7] text-neutral-500 dark:text-neutral-400 font-normal">
+            {quote.summary}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="mt-5 flex items-center justify-between text-[12px] text-foreground-subtle pt-3 border-t border-slate-100/90 dark:border-white/[0.06]">
+        <div className="flex min-w-0 items-center gap-2">
+          <UserAvatar user={quote.author} size="sm" />
+          <span className="truncate font-medium text-foreground-muted">{quote.author.displayName}</span>
+          <span className="text-slate-300 dark:text-border">·</span>
+          <span className="truncate font-mono text-[11px] text-neutral-400 dark:text-neutral-500">
+            {SUB_SIDE_META[quote.side].label} · {quote.date} · {quote.slot.sessionLabel}第{quote.slot.ticker}节
+          </span>
+        </div>
+        <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-foreground-muted group-hover:text-primary transition-colors">
+          时段挂单 <ArrowRightIcon className="size-3" />
+        </span>
+      </div>
+    </article>
+  );
+}
+
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const rawTab = params.tab;
+  const activeTab = Array.isArray(rawTab) ? rawTab[0] : rawTab ?? "all";
+
+  const [postsResult, substituteBook] = await Promise.all([
+    activeTab === "substitute"
+      ? Promise.resolve({ posts: [], total: 0 })
+      : listPosts({
+          kind: activeTab === "goods" ? "GOODS" : activeTab === "resource" ? "RESOURCE" : undefined,
+          pageSize: activeTab === "all" ? 10 : 16,
+          sort: "latest",
+        }),
+    activeTab === "goods" || activeTab === "resource"
+      ? Promise.resolve(null)
+      : getSubstituteBook(todaySubstituteDate()),
   ]);
 
+  const substituteQuotes = substituteBook
+    ? substituteBook.rows
+        .flatMap((r) => [...r.seek.quotes, ...r.take.quotes])
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .slice(0, activeTab === "substitute" ? 16 : 4)
+  : [];
+
+  const posts = postsResult.posts;
+  const hasContent = posts.length > 0 || substituteQuotes.length > 0;
+
   return (
-    <main className="mx-auto max-w-5xl px-4 pb-20 pt-5 sm:px-6">
-      {/* 市场实时流动事件流（Event Stream 跑马灯） */}
-      {events.length > 0 ? (
-        <div className="mb-5 flex items-center gap-2.5 overflow-x-auto scrollbar-none rounded-lg border border-border/80 bg-background-subtle px-3 py-1.5 text-xs text-foreground-muted">
-          <span className="inline-flex items-center gap-1 rounded bg-primary-subtle px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-primary shrink-0">
-            <span className="size-1.5 rounded-full bg-primary animate-pulse" />
-            <span>市场脉搏</span>
-          </span>
-          <div className="flex items-center gap-4 text-[11px] font-mono shrink-0">
-            {events.map((e) => (
-              <span key={e.id} className="inline-flex items-center gap-1.5">
-                <span className="text-foreground-subtle/80">{e.time}</span>
-                <span
-                  className={
-                    e.type === "demand"
-                      ? "font-semibold text-amber-600 dark:text-amber-400"
-                      : e.type === "trade"
-                        ? "font-semibold text-primary"
-                        : "font-medium text-foreground-strong"
-                  }
+    <main className="mx-auto max-w-5xl px-4 pb-20 pt-6 sm:px-6">
+      {/* 视觉主锚点：深邃学府群青基底 + 激光经纬金融坐标纹理 + 戏剧性尺度排版 */}
+      <section className="relative overflow-hidden rounded-[8px] border border-[#162744] bg-[#071326] px-6 py-9 sm:py-12 sm:px-8 text-center shadow-xl dark:border-white/[0.08] dark:bg-[#080d19]">
+        {/* 背景 1：微妙的径向中心漫射光源 */}
+        <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 size-96 rounded-full bg-blue-600/15 blur-3xl select-none" />
+
+        {/* 背景 2：金融交易所矢量经纬线与斐波那契网格刻度 */}
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 size-full stroke-blue-400/[0.07] select-none [mask-image:radial-gradient(ellipse_60%_60%_at_50%_50%,#000_70%,transparent_100%)]"
+        >
+          <defs>
+            <pattern id="exchange-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+              <path d="M0 32V0h32" fill="none" strokeWidth="1" strokeDasharray="1 3" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#exchange-grid)" />
+          {/* 四角经纬度与几何刻度十字星 */}
+          <path d="M16 16h8M20 12v8M780 16h8M784 12v8" stroke="currentColor" strokeWidth="1" />
+        </svg>
+
+        {/* 经纬度地理坐标与终端版本（右上角微印章） */}
+        <div className="absolute right-4 top-3 hidden font-mono text-[9px] tracking-widest text-blue-300/40 uppercase sm:block select-none">
+          LAT 30.68° N · LON 103.82° E
+        </div>
+
+        <div className="relative z-10 mx-auto max-w-xl">
+          {/* 状态徽标 Pill：999px 全圆角，与硬朗 6px 卡片形成有意识的层级对抗 */}
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/25 bg-blue-500/10 px-3 py-1 font-mono text-[11px] font-medium tracking-[0.12em] text-blue-300 select-none">
+            <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span>LLeeX · 柳林电子交易所</span>
+          </div>
+
+          {/* 主标题：戏剧性超大字号 (34-44px) + 紧凑字间距 (-0.03em)，打破原先平淡的 24px */}
+          <h1 className="mt-3.5 text-2xl sm:text-[40px] font-extrabold tracking-[-0.03em] text-white leading-[1.15]">
+            流通学业智慧与校园资产
+          </h1>
+
+          {/* 副标题：收细缩紧 (13px)，强化排版比例反差 */}
+          <p className="mt-2 text-xs sm:text-[13px] font-normal leading-relaxed text-blue-200/70 tracking-wide">
+            西财学子自营的课程真题、自制笔记、实物闲置与全日双向代课行情。
+          </p>
+
+          <div className="mt-6">
+            <SearchForm
+              action="/market"
+              size="md"
+              inverted
+              placeholder="按课程代码 (JLJ/FIN)、资料或闲置搜索…"
+            />
+
+            <div className="mt-3.5 flex items-center justify-center gap-1.5 overflow-x-auto py-0.5 text-xs no-scrollbar">
+              <span className="shrink-0 font-mono text-[11px] text-blue-300/60 me-1">热门标的:</span>
+              {HOT_TAGS.map((tag) => (
+                <Link
+                  key={tag.label}
+                  href={tag.href}
+                  className="shrink-0 rounded-[4px] border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-mono text-[11px] text-blue-100/75 transition-colors hover:border-white/30 hover:bg-white/[0.12] hover:text-white"
                 >
-                  {e.action}
-                </span>
-                <span className="max-w-[180px] truncate text-foreground-subtle">
-                  {e.title}
-                </span>
-                <span className="text-border-strong">·</span>
-              </span>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {/* 市场运行盘（Trading Network / Order Book Hub） */}
-      <section className="flex flex-col justify-between gap-4 border-b border-border/70 pb-6 sm:flex-row sm:items-end">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-              <span className="relative inline-flex size-2 rounded-full bg-primary" />
-            </span>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground-intense sm:text-3xl">
-              柳林市场
-            </h1>
-            <span className="font-mono text-xs font-semibold tracking-wider text-primary">
-              LIULIN CAMPUS EXCHANGE
-            </span>
-          </div>
-          <p className="mt-1.5 text-xs text-foreground-muted">
-            今天校园里：<strong className="font-medium text-foreground-strong">{formatCount(snapshot.totalPosts)}</strong> 个标的正在流动 · <strong className="font-medium text-foreground-strong">{formatCount(snapshot.downloads24h)}</strong> 次交换完成 · <strong className="font-medium text-amber-600 dark:text-amber-400">{formatCount(snapshot.totalWanted)}</strong> 个需求等待响应
-          </p>
-        </div>
-
-        {/* 核心市场状态三联数字（视觉焦点，带状态色） */}
-        <div className="flex items-center gap-6 text-right sm:border-l sm:border-border/70 sm:pl-6">
-          <div>
-            <div className="font-mono text-2xl font-bold text-primary tabular">
-              {formatCount(snapshot.totalPosts)}
+                  {tag.label}
+                </Link>
+              ))}
             </div>
-            <div className="text-[11px] text-foreground-subtle">在售挂牌</div>
-          </div>
-          <div className="h-8 w-px bg-border/70" />
-          <div>
-            <div className="font-mono text-2xl font-bold text-foreground-intense tabular">
-              {formatCount(snapshot.downloads24h)}
-            </div>
-            <div className="text-[11px] text-foreground-subtle">今日交换</div>
-          </div>
-          <div className="h-8 w-px bg-border/70" />
-          <div>
-            <div className="font-mono text-2xl font-bold text-amber-600 dark:text-amber-400 tabular">
-              {formatCount(snapshot.totalWanted)}
-            </div>
-            <div className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">求购急需</div>
           </div>
         </div>
       </section>
 
-      {/* 核心搜索区 */}
-      <section className="mt-6">
-        <SearchForm
-          size="lg"
-          placeholder="在柳林市场快速检索课程资料、空堂代课、急需悬赏、二手好物..."
-        />
-
-        {/* 正在发生 / 热门流向 */}
-        {hotCourses.length > 0 ? (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-foreground-subtle shrink-0 flex items-center gap-1">
-              <span className="size-1.5 rounded-full bg-primary animate-pulse" />
-              <span>正在发生：</span>
-            </span>
-            {hotCourses.map((course) => (
-              <Link
-                key={course.id}
-                href={`/market?course=${course.slug}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background-subtle px-2.5 py-0.5 text-xs text-foreground-muted transition-colors hover:border-primary hover:text-foreground-intense"
-              >
-                <span>{course.name}</span>
-                {course.wantedCount > 0 ? (
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-                    <span className="size-1.5 rounded-full bg-amber-500 animate-pulse" />
-                    <span>↑ {course.wantedCount} 人正在寻找</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] text-primary">
-                    <span className="size-1.5 rounded-full bg-primary" />
-                    <span>{course.repositoryCount} 活跃挂牌</span>
-                  </span>
-                )}
-              </Link>
-            ))}
+      {/* 动态 Feed 流：轻量分类 Tab 与双列卡片流 */}
+      <section className="mt-8" aria-label="校园动态流">
+        <div className="flex flex-col gap-3 border-b border-slate-200/80 sm:flex-row sm:items-end sm:justify-between dark:border-white/[0.08]">
+          <div className="flex items-end gap-6 overflow-x-auto scrollbar-none">
+            {FEED_TABS.map((tab) => {
+              const isActive = activeTab === tab.key;
+              return (
+                <Link
+                  key={tab.key}
+                  href={tab.href}
+                  className={cn(
+                    "relative shrink-0 pb-2.5 text-[13px] transition-colors",
+                    isActive
+                      ? "font-semibold text-primary after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:bg-primary dark:text-primary dark:after:bg-primary"
+                      : "font-medium text-neutral-400 hover:text-neutral-900 dark:text-neutral-500 dark:hover:text-neutral-100",
+                  )}
+                >
+                  {tab.label}
+                </Link>
+              );
+            })}
           </div>
-        ) : null}
-      </section>
 
-      {/* 柳叶流动线（校园供给与需求的流动指示） */}
-      <WillowLine count={snapshot.totalPosts} className="my-6" />
-
-      {/* 核心第一屏：正在流动的挂牌（前置展现，进入即见交易） */}
-      <section className="mt-2">
-        <div className="flex items-baseline justify-between border-b border-border pb-3">
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-bold text-foreground-intense">
-              正在流动的挂牌
-            </h2>
-            <span className="font-mono text-xs text-foreground-subtle">
-              ORDER BOOK
-            </span>
+          <div className="flex items-center justify-end gap-3 pb-2.5">
+            <LiulinIndexTicker />
+            <Link
+              href="/market"
+              className="group text-xs font-medium text-foreground-muted hover:text-primary transition-colors inline-flex items-center gap-1"
+            >
+              <span>进入集市大厅</span>
+              <ArrowRightIcon className="size-3 transition-transform duration-150 group-hover:translate-x-0.5" />
+            </Link>
           </div>
-          <Link
-            href="/market"
-            className="text-xs font-medium text-foreground-muted hover:text-primary transition-colors"
-          >
-            查看全部挂牌 →
-          </Link>
         </div>
 
-        {latest.posts.length === 0 ? (
-          <p className="py-12 text-center text-sm text-foreground-subtle">
-            市场暂无挂牌。
-          </p>
+        {!hasContent ? (
+          <div className="py-14">
+            <EmptyState
+              title="今日大盘平静，尚无活跃挂单"
+              description="同学们可能正在腾飞楼自习或西门散步，你可以成为今天的首位挂单者。"
+              actions={[
+                { href: "/publish", label: "发起首次挂牌", variant: "primary" },
+                { href: "/substitute", label: "查阅代课大厅", variant: "outline" },
+              ]}
+            />
+          </div>
         ) : (
-          <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            {latest.posts.map((post) => (
-              <PostCard key={post.id} post={post} />
-            ))}
+          <div className="mt-5 space-y-6">
+            {/* 全部视图下的代课速览 */}
+            {activeTab === "all" && substituteQuotes.length > 0 ? (
+              <div>
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-xs font-bold tracking-wider uppercase text-foreground-subtle font-mono">
+                    代课互助 · 当日挂单
+                  </span>
+                  <Link
+                    href="/substitute"
+                    className="text-xs text-primary hover:underline font-mono"
+                  >
+                    打开完整时段行情盘 →
+                  </Link>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {substituteQuotes.map((quote) => (
+                    <SubstituteQuoteCard key={quote.id} quote={quote} />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {/* 帖子与商品流 */}
+            {posts.length > 0 ? (
+              <div>
+                {activeTab === "all" && substituteQuotes.length > 0 ? (
+                  <div className="mb-3 flex items-center justify-between">
+                    <span className="text-xs font-bold tracking-wider uppercase text-foreground-subtle font-mono">
+                      最新资料与闲置
+                    </span>
+                    <Link
+                      href="/market"
+                      className="text-xs text-primary hover:underline font-mono"
+                    >
+                      浏览集市
+                    </Link>
+                  </div>
+                ) : null}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {posts.map((post) => (
+                    <PostCard key={post.id} post={post} />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="pt-6 text-center">
+              <Link
+                href={activeTab === "substitute" ? "/substitute" : "/market"}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background-subtle px-5 py-2 text-xs font-medium text-foreground-muted hover:border-primary hover:text-primary transition-all shadow-2xs"
+              >
+                <span>查看更多精彩内容</span>
+                <ArrowRightIcon className="size-3.5" />
+              </Link>
+            </div>
           </div>
         )}
-      </section>
-
-      {/* 市场板块总览（动态流动状态） */}
-      <section className="mt-12 border-t border-border pt-8">
-        <div className="flex items-baseline justify-between mb-4">
-          <h2 className="text-xs font-semibold tracking-wider text-foreground-subtle uppercase font-mono">
-            LIVE SECTORS · 正在流动的领域
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Link
-            href="/market?kind=RESOURCE"
-            className="group rounded-xl border border-border/70 bg-background-subtle p-4 transition-all hover:border-primary/50 hover:shadow-xs"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-cyan-800 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-200 dark:border-cyan-800/50">
-                知识资料
-              </span>
-              <span className="font-mono text-xs font-semibold text-primary">
-                今日新增 {snapshot.newPosts24h}
-              </span>
-            </div>
-            <h3 className="mt-3 text-base font-bold text-foreground-intense group-hover:text-primary transition-colors">
-              学习资料
-            </h3>
-            <p className="mt-1 text-xs text-foreground-subtle leading-relaxed">
-              期末真题 · 课程笔记 · 上机代码
-            </p>
-            <div className="mt-3 text-[11px] font-medium text-primary group-hover:underline">
-              进入流转盘 ({formatCount(snapshot.totalResources)} 份在线) →
-            </div>
-          </Link>
-
-          <Link
-            href="/market?kind=WANTED"
-            className="group rounded-xl border border-amber-400/40 bg-[#fffdf7] dark:bg-amber-950/20 p-4 transition-all hover:border-amber-500/70 hover:shadow-xs"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-amber-800 dark:text-amber-400 bg-amber-100/70 dark:bg-amber-950/60 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-800/50">
-                急求悬赏
-              </span>
-              <span className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-400">
-                {formatCount(snapshot.totalWanted)} 需求响应中
-              </span>
-            </div>
-            <h3 className="mt-3 text-base font-bold text-foreground-intense group-hover:text-amber-600 transition-colors">
-              需求大厅
-            </h3>
-            <p className="mt-1 text-xs text-foreground-subtle leading-relaxed">
-              急求真题 · 悬赏答疑 · 需求征集
-            </p>
-            <div className="mt-3 text-[11px] font-medium text-amber-700 dark:text-amber-400 group-hover:underline">
-              立即接单响应 →
-            </div>
-          </Link>
-
-          <Link
-            href="/substitute"
-            className="group rounded-xl border border-border/70 bg-background-subtle p-4 transition-all hover:border-primary/50 hover:shadow-xs"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-teal-800 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 px-2 py-0.5 rounded border border-teal-200 dark:border-teal-800/50">
-                空堂匹配
-              </span>
-              <span className="font-mono text-xs font-semibold text-primary">
-                多时段在线
-              </span>
-            </div>
-            <h3 className="mt-3 text-base font-bold text-foreground-intense group-hover:text-primary transition-colors">
-              代课互助
-            </h3>
-            <p className="mt-1 text-xs text-foreground-subtle leading-relaxed">
-              空堂课表匹配 · 互助行情盘
-            </p>
-            <div className="mt-3 text-[11px] font-medium text-primary group-hover:underline">
-              查看撮合盘 →
-            </div>
-          </Link>
-
-          <Link
-            href="/market?kind=GOODS"
-            className="group rounded-xl border border-border/70 bg-background-subtle p-4 transition-all hover:border-primary/50 hover:shadow-xs"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-emerald-800 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800/50">
-                实物交换
-              </span>
-              <span className="font-mono text-xs font-semibold text-foreground-subtle">
-                {formatCount(snapshot.totalGoods)} 件在线
-              </span>
-            </div>
-            <h3 className="mt-3 text-base font-bold text-foreground-intense group-hover:text-primary transition-colors">
-              校园闲置
-            </h3>
-            <p className="mt-1 text-xs text-foreground-subtle leading-relaxed">
-              二手教材 · 数码配件 · 生活好物
-            </p>
-            <div className="mt-3 text-[11px] font-medium text-primary group-hover:underline">
-              挑选交换好物 →
-            </div>
-          </Link>
-        </div>
       </section>
     </main>
   );

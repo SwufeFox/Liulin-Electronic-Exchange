@@ -3,6 +3,7 @@ import { ThemeProvider } from "@appica/ui-react/providers/theme-provider";
 import { env } from "@/lib/env";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { CommandPalette } from "@/components/command-palette";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -68,6 +69,7 @@ export default function RootLayout({
             <main className="flex-1">{children}</main>
             <SiteFooter />
           </div>
+          <CommandPalette />
         </ThemeProvider>
       </body>
     </html>
