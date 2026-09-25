@@ -33,6 +33,8 @@ Route handler (route.ts) ──► access check ──► stream / redirect
 - **Route handlers** exist only for non-form endpoints: `/files/[assetId]` (authorises then streams a download), `/go/[postId]` + `/api/posts/[id]/view` (outbound link + view counting), `robots.ts`, `sitemap.ts`.
 - **Two markets, one table.** `Post.kind` (`RESOURCE | WANTED | EXPERIENCE | GOODS`) is the marketplace; `kind = "SUBSTITUTE"` plus `subSide / subSlotId / subDate / subPeriods` is the substitute market. Marketplace queries must exclude it — see the `{ kind: { not: SUBSTITUTE_KIND } }` filter in `src/server/posts.ts`. Substitute listings never appear in `/market`, market counts, or the sitemap.
 - **Denormalised counters** live on `Post` and are incremented atomically inside transactions. Post serial numbers come from `allocatePostSeq` (`src/server/posts.ts`), which must stay inside a transaction.
+- **Orders are a ledger, not payments.** Status is `PENDING` → `ACCEPTED` → `COMPLETED`; `CANCELLED` exits from the first two. Chinese labels live in `ORDER_STATUS_META` (`src/lib/domain.ts`). Stocked listings (`GOODS` and `SUBSTITUTE`) decrement `Post.stock` inside the create transaction and increment it back on cancel. A paid download unlocks only after the seller accepts. One review per completed order increments the seller's `reputation`.
+- **Substitute quotes** are a second board on the same `Post` table: `subSide` is `SEEK` (求代课) or `TAKE` (接代课), quote status is `OPEN | MATCHED | COMPLETED | CANCELLED`. Slot math — 12 periods/day, 15 valid 2–3 period windows, no half-day crossing — lives in `src/lib/substitute.ts`. Do not re-derive it.
 
 ## Key Directories
 
@@ -44,29 +46,40 @@ Route handler (route.ts) ──► access check ──► stream / redirect
 | `src/server/` | Data access and business logic: `posts`, `orders`, `substitute`, `market`, `users`, `reports`, `selects` (shared Prisma projections), `attention` (header badge counts). Only this layer is expected to query Prisma for pages. |
 | `prisma/` | `schema.prisma`, `init-db.ts`, `seed.ts`, `schema.sql`. |
 | `scripts/` | Build/debug helpers, E2E drivers, DB migrations, TypeScript loader hooks. |
-| `artifacts/` | Committed UI screenshots (reference only, not shipped). |
+| `artifacts/` | Committed screenshots of the current LLeeX UI (`llex-*.png`). Reference only, not shipped. |
 
 ## Development Commands
 
 ```bash
 npm install
 cp .env.example .env
-npm run db:init          # create the local SQLite file
-npm run db:seed          # 8 demo accounts, password lee123456 (linyuan is ADMIN)
+npm run db:reset         # db:init + db:seed — the fastest path to a working local DB
 npm run dev              # http://localhost:3000
 ```
 
 | Command | Notes |
 | --- | --- |
+| `npm run dev` | Turbopack dev server. `next dev` also rewrites the generated block at the top of this file. |
 | `npm run typecheck` | `next typegen && tsc --noEmit` — the project's real type gate. |
 | `npm test` | `bun test` (unit tests only). |
 | `npm run lint` | ESLint (`eslint-config-next` + `@typescript-eslint`). |
 | `npm run verify` | typecheck + lint + test. Run this before handing work back. |
 | `npm run build` / `start` | Production build via `scripts/build.mjs`, which forces worker threads in sandboxed environments. |
-| `npm run build:debug` / `start:debug` | Isolated preview: separate `prisma/debug.db`, `storage-debug/`, `.next-debug`. Never mix with the normal dev data. |
+| `npm run db:generate` | Prisma client only. |
+| `npm run db:init` | Create the local SQLite file from `prisma/schema.sql` + run the open-report-key migration. |
+| `npm run db:push` | `prisma db push` + generate + the same migration (the staging path). |
+| `npm run db:seed` | 8 demo accounts, password `lee123456`; `linyuan` is ADMIN. |
 | `npm run db:reset` | `db:init` + `db:seed` — use after any test that wrote to the dev database. |
-| `npm run e2e` / `e2e:orders` / `e2e:security` / `e2e:reports` | Node-only acceptance scripts, see Testing & QA. |
 | `npm run db:studio` | Prisma Studio. |
+| `npm run build:debug` / `start:debug` | Isolated preview, see below. |
+| `npm run e2e` / `e2e:orders` / `e2e:security` / `e2e:reports` | Node-only acceptance scripts, see Testing & QA. |
+| `npm run dev:vinext` / `build:vinext` / `start:vinext` / `deploy:vinext` | Cloudflare Workers path, see Deployment. |
+
+**Debug preview mode** produces a production-like build against separate data, so it never touches the working
+set: `build:debug` resets and fills `prisma/debug.db`, writes uploads to `storage-debug/`, and emits to
+`.next-debug` (chosen via `LEE_DEBUG_MODE=1` in `next.config.ts`). `start:debug` binds `127.0.0.1` only and
+uses throwaway credentials plus `https://preview.invalid` as the metadata origin; override with
+`DEBUG_SITE_URL`. Never expose it publicly and never deploy it.
 
 ## Code Conventions & Common Patterns
 
@@ -102,13 +115,40 @@ npm run dev              # http://localhost:3000
 - **Node ≥ 22.5.0 is mandatory at runtime** (`engines` in `package.json`). The data layer uses `node:sqlite`, which is why no native module is needed.
 - **Bun is only for unit tests.** `bun test` cannot load `node:sqlite`, so anything touching the database — E2E scripts, `db:*`, builds — must run under **Node**.
 - **npm** is the package manager (`package-lock.json` is authoritative). `.npmrc` pins the npmmirror registry and keeps `.npm-cache` inside the repo; `bunfig.toml` sets `ignoreScripts = true` and a local `.bun-cache`.
-- **The Cloudflare Workers path (`vite.config.ts`, `wrangler.jsonc`, `src/lib/runtime-env*.ts`) is not deployable.** `node:sqlite` and `node:fs` are non-functional stubs on Workers; builds and dry-runs are safe, deployment is not. Keep reading configuration through `readRuntimeEnv` so the abstraction survives.
+- **The Cloudflare Workers path is not deployable.** Commands, bindings, and why `node:sqlite` / `node:fs` block it are in Deployment. Keep reading configuration through `readRuntimeEnv` so the abstraction survives.
 - **Generated output is gitignored** — `.next/`, `.next-debug/`, `generated/`, `.vinext/`, `.wrangler/`, `/storage*`, `*.db`. Never commit them.
 - **Gotchas that will bite you**
   - A production build requires `SITE_URL`; `src/lib/env.ts` throws at import time when it is missing or not HTTPS.
   - `tsconfig.json` deliberately includes `.next-debug/types/**` in the typecheck. Deleting a route while a stale debug build exists makes `npm run typecheck` fail with errors inside `.next-debug` — delete the directory (`build:debug` regenerates it).
   - `npm run db:generate` writes the Prisma client into `node_modules/@prisma/client`, which is shared by git worktrees: generating from one worktree changes the client for all of them.
   - The stale `dev.db` in the repository root is **unused** — every script resolves `file:./dev.db` relative to `prisma/`. Do not add code that reads the root copy.
+
+## Deployment
+
+**The Node path is the only supported one.** One application instance owning a SQLite file plus a local upload directory; keep both on durable storage. Multi-instance and network-mounted SQLite are unverified — do not scale horizontally without replacing the database and storage adapters.
+
+A production process deliberately refuses to boot on bad configuration: `SITE_URL` must be an HTTPS non-localhost origin, `AUTH_SECRET` must be ≥32 characters and not the example value (regenerating it invalidates every session), and session cookies are `Secure`.
+
+```bash
+export DATABASE_URL="file:/srv/lee/data/lee.db"
+export STORAGE_DIR="/srv/lee/storage"
+export SITE_URL="https://<provisioned-host>"
+export AUTH_SECRET="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
+
+npm ci && npm run db:push && npm run build && npm run start
+```
+
+`db:push` also regenerates the client and runs the idempotent open-report-key migration (oldest open report per reporter/target wins; later duplicates become rejected). Never run `db:reset` or `db:seed` against staging — both write demo fixtures. Provision the host name and persistent volume outside this repository.
+
+**Cloudflare Workers (vinext) — buildable, not deployable.** `vite.config.ts`, `wrangler.jsonc` and `src/lib/runtime-env*.ts` wire the path up:
+
+```bash
+npx vinext check
+npm run build:vinext
+npx wrangler deploy --dry-run --config dist/server/wrangler.json
+```
+
+The dry run validates the bundle only; `npm run deploy:vinext` exists but must not be run. The Worker config binds static assets (`ASSETS`) alone — Prisma still goes through the `node:sqlite` adapter and uploads still use `node:fs`, both non-functional on Workers even with `nodejs_compat`, and `/tmp` is per-request. A real deployment needs a Workers-compatible database and object-storage adapter (e.g. D1 + R2) plus migration and end-to-end validation. A green bundle does not mean database-backed routes work.
 
 ## Testing & QA
 
