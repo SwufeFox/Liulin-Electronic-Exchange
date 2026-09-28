@@ -252,12 +252,47 @@ export async function allocatePostSeq(tx: Prisma.TransactionClient): Promise<num
   return (last._max.seq ?? 0) + 1;
 }
 
-/** 供详情页和下载路由复用的帖子计数增量。 */
-export async function incrementPostView(postId: string) {
-  await prisma.post.updateMany({
-    where: { id: postId, status: "PUBLISHED" },
-    data: { viewCount: { increment: 1 } },
+const VIEW_DEDUPLICATION_MS = 30 * 60 * 1000;
+const VIEW_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+const VIEW_CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
+let lastViewCleanupAt = 0;
+
+/** 同一访客 30 分钟内只计一次；匿名访客标识只保存加盐哈希。 */
+export async function incrementPostView(postId: string, visitorHash: string) {
+  const now = Date.now();
+  const cleanupDue = now - lastViewCleanupAt >= VIEW_CLEANUP_INTERVAL_MS;
+  const accepted = await prisma.$transaction(async (tx) => {
+    if (cleanupDue) {
+      await tx.postView.deleteMany({
+        where: { createdAt: { lt: new Date(now - VIEW_RETENTION_MS) } },
+      });
+    }
+
+    const published = await tx.post.findFirst({
+      where: { id: postId, status: "PUBLISHED" },
+      select: { id: true },
+    });
+    if (!published) return false;
+
+    const inserted = await tx.$queryRaw<Array<{ postId: string }>>`
+      INSERT INTO "PostView" ("postId", "visitorHash", "createdAt")
+      VALUES (${postId}, ${visitorHash}, ${new Date(now)})
+      ON CONFLICT ("postId", "visitorHash")
+      DO UPDATE SET "createdAt" = excluded."createdAt"
+      WHERE "PostView"."createdAt" <= ${new Date(now - VIEW_DEDUPLICATION_MS)}
+      RETURNING "postId"
+    `;
+    if (inserted.length === 0) return false;
+
+    await tx.post.updateMany({
+      where: { id: postId, status: "PUBLISHED" },
+      data: { viewCount: { increment: 1 } },
+    });
+    return true;
   });
+
+  if (cleanupDue) lastViewCleanupAt = now;
+  return accepted;
 }
 
 export async function getPublishedPostIds(limit = 1000) {

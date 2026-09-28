@@ -231,6 +231,7 @@ model Post {
   orders    Order[]
   reviews   Review[]
   substituteOrders SubstituteOrder[]
+  views PostView[]
   // 列表页默认排序
   @@index([status, kind, createdAt])
   @@index([status, kind, downloadCount])
@@ -332,6 +333,16 @@ model Download {
   @@index([postId, createdAt])
   @@index([userId, createdAt])
   @@index([visitorHash])
+}
+
+model PostView {
+  postId      String
+  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  visitorHash String
+  createdAt   DateTime @default(now())
+
+  @@id([postId, visitorHash])
+  @@index([createdAt])
 }
 
 // ---------------------------------------------------------------------------

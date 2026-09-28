@@ -213,6 +213,15 @@ CREATE TABLE IF NOT EXISTS "Download" (
 CREATE INDEX IF NOT EXISTS "Download_postId_createdAt_idx" ON "Download"("postId", "createdAt");
 CREATE INDEX IF NOT EXISTS "Download_userId_createdAt_idx" ON "Download"("userId", "createdAt");
 CREATE INDEX IF NOT EXISTS "Download_visitorHash_idx" ON "Download"("visitorHash");
+CREATE TABLE IF NOT EXISTS "PostView" (
+  "postId" TEXT NOT NULL,
+  "visitorHash" TEXT NOT NULL,
+  "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY ("postId", "visitorHash"),
+  CONSTRAINT "PostView_postId_fkey" FOREIGN KEY ("postId") REFERENCES "Post"("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+CREATE INDEX IF NOT EXISTS "PostView_createdAt_idx" ON "PostView"("createdAt");
+
 
 CREATE TABLE IF NOT EXISTS "Report" (
   "id" TEXT NOT NULL PRIMARY KEY,
