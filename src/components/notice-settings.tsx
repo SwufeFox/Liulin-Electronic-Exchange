@@ -103,17 +103,10 @@ export function NoticeSettings({ data }: { data: NoticeSettingsSuccess }) {
           <div>
             <h2 className="text-base font-semibold text-foreground-intense">邮件提示</h2>
             <p className="mt-1 text-xs leading-5 text-foreground-subtle">
-              填写接收地址后会先发一封确认信。确认过、并且服务器能发信，才能打开开关。
+              填写接收地址并完成邮箱确认后，即可开启邮件提示。
               {data.accountEmail ? ` 注册邮箱是 ${data.accountEmail}，可以填同一个，也可以换一个。` : " 可以和注册邮箱不同。"}
             </p>
           </div>
-          {!data.smtpReady ? (
-            <Alert variant="warning" layout="inline" className="p-3">
-              <AlertDescription className="text-xs">
-                这台服务器还没配置发信（SMTP）。地址可以先存着，确认信和提示邮件都发不出去。
-              </AlertDescription>
-            </Alert>
-          ) : null}
           <Form action={emailAction} errors={emailState.fieldErrors} className="space-y-4">
             <Field name="notifyEmail">
               <FieldLabel>接收提示的邮箱</FieldLabel>

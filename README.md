@@ -103,6 +103,7 @@ Next.js 16（App Router / Server Actions）· React 19 · TypeScript · Tailwind
 | --- | --- |
 | 改代码：目录分工、约定、命令、坑 | [`AGENTS.md`](AGENTS.md) |
 | Logo 与配色规范 | [`BRAND.md`](BRAND.md) |
+| 配置提示邮件 SMTP | [`docs/email-service.md`](docs/email-service.md) |
 
 项目处于 **in dev** 阶段，没有历史包袱：页面被替换时直接删掉，只对确有外部书签价值的旧规则页保留 301。
 

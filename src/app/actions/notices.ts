@@ -23,7 +23,6 @@ export type NoticeSettingsData =
       emailVerified: boolean;
       emailOn: boolean;
       browserOn: boolean;
-      smtpReady: boolean;
     }
   | { ok: false; error: string; unauthorized?: boolean };
 
@@ -63,7 +62,6 @@ export async function getNoticeSettingsAction(): Promise<NoticeSettingsData> {
     emailVerified: Boolean(user.notifyEmail && user.notifyEmailVerifiedAt),
     emailOn: user.notifyEmailOn,
     browserOn: user.notifyBrowser,
-    smtpReady: mailConfigured(),
   };
 }
 
@@ -102,10 +100,7 @@ export async function saveNotifyEmailAction(
       data: { notifyEmail: email, notifyEmailVerifiedAt: null, notifyEmailOn: false },
     });
     if (!mailConfigured()) {
-      return {
-        ok: true,
-        message: "地址已保存。服务器还没配置发信，确认信发不出去，邮件提示暂时开不了。",
-      };
+      return { ok: true, message: "邮箱地址已保存。" };
     }
     try {
       await sendNotifyEmailConfirmation(current.userId, email);
@@ -128,7 +123,7 @@ export async function saveNotifyEmailAction(
     return { error: "这个邮箱还没确认。先收确认信，点开里面的链接。" };
   }
   if (!mailConfigured()) {
-    return { error: "服务器还没配置发信，邮件提示暂时开不了。" };
+    return { error: "请先联系站点管理员完成邮件服务接入。" };
   }
 
   await prisma.user.update({
