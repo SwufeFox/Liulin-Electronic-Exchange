@@ -80,7 +80,7 @@ export function RegisterForm({ next }: { next: string }) {
 
       <p className="text-center text-xs text-foreground-subtle">
         已有账号？{" "}
-        <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-medium text-primary">
+        <Link href={`/login?next=${encodeURIComponent(next)}`} prefetch={false} className="font-medium text-primary">
           去登录
         </Link>
       </p>

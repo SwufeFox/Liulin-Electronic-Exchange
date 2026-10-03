@@ -82,6 +82,7 @@ export default async function OrderDetailPage({
                 {order.post ? (
                   <Link
                     href={postHref(order.post)}
+                    prefetch={false}
                     className="text-base font-semibold text-foreground-intense hover:text-primary"
                   >
                     {order.title}
@@ -103,7 +104,7 @@ export default async function OrderDetailPage({
                 <div key={fact.label}>
                   <p className="text-xs text-foreground-subtle">{fact.label}</p>
                   {fact.href ? (
-                    <Link href={fact.href} className="mt-1 block text-foreground-strong hover:text-primary">
+                    <Link href={fact.href} prefetch={false} className="mt-1 block text-foreground-strong hover:text-primary">
                       {fact.value}
                     </Link>
                   ) : (

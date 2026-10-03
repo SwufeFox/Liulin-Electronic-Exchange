@@ -158,6 +158,7 @@ export default async function SubstitutePage({
               <Link
                 key={day.key}
                 href={dayUrl}
+                prefetch={false}
                 className={cn(
                   "flex h-7.5 shrink-0 items-center rounded-md px-3 text-xs font-medium tabular transition-colors",
                   active
@@ -191,6 +192,7 @@ export default async function SubstitutePage({
                         ...(selectedSlot ? { slot: selectedSlot.id } : {}),
                         ...(onlyQuoted ? {} : { onlyQuoted: "1" }),
                       }).toString()}`}
+                      prefetch={false}
                       className={cn(
                         "rounded px-2 py-0.5 text-xs transition-colors",
                         onlyQuoted
@@ -299,7 +301,7 @@ export default async function SubstitutePage({
                     {visibleQuotes.map((quote) => (
                       <article key={quote.id} className="flex min-h-16 flex-col justify-between gap-2.5 p-3.5 hover:bg-background-muted/60 sm:flex-row sm:items-center">
                         <div className="min-w-0">
-                          <Link href={`/post/${quote.slug}`} className="font-semibold text-sm text-foreground-strong hover:text-primary hover:underline">
+                          <Link href={`/post/${quote.slug}`} prefetch={false} className="font-semibold text-sm text-foreground-strong hover:text-primary hover:underline">
                             {quote.slot.sessionLabel}第 {quote.slot.start}-{quote.slot.end} 节
                           </Link>
                           <p className="mt-1 text-xs text-foreground-subtle">
@@ -314,6 +316,7 @@ export default async function SubstitutePage({
                           </p>
                           <Link
                             href={`/post/${quote.slug}`}
+                            prefetch={false}
                             className="text-xs font-medium text-primary hover:underline sm:hidden"
                           >
                             查看详情 →

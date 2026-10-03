@@ -40,6 +40,7 @@ export function PostOwnerControls({
       <div className="flex items-center gap-2">
         <Link
           href={`/post/${postSlug}`}
+          prefetch={false}
           className="text-[11px] text-foreground-muted hover:text-foreground-intense transition-colors"
         >
           查看详情

@@ -1,0 +1,2 @@
+export const MAX_POST_VIEWS_PER_REQUEST = 25;
+export const MAX_VIEW_BATCH_BODY_LENGTH = 8_192;

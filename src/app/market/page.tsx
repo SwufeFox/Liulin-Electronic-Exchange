@@ -56,14 +56,6 @@ export async function generateMetadata({
   };
 }
 const PAGE_SIZE = 20;
-const HOT_NEEDS = [
-  { label: "高数二刷资料", query: "高等数学" },
-  { label: "计量经济学期末", query: "计量经济学" },
-  { label: "Python兼职/代码", query: "Python" },
-  { label: "四六级真题", query: "四六级" },
-  { label: "396经济类联考", query: "396" },
-  { label: "考研专业课笔记", query: "考研" },
-];
 
 function filterHref(query: ReturnType<typeof parseMarketQuery>, overrides: Record<string, string | undefined>) {
   return `${MARKET_PATH}${toSearchString(marketSearchParams(query, { ...overrides, page: 1 }))}`;
@@ -128,6 +120,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
                 <Link
                   key={item.slug}
                   href={filterHref(query, { category: item.slug || undefined })}
+                  prefetch={false}
                   className={`rounded-md px-2.5 py-0.5 text-xs transition-colors ${
                     active
                       ? "bg-foreground-intense text-background-subtle font-medium"
@@ -160,6 +153,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
               <Link
                 href={postHref(pinnedPost)}
                 className="truncate font-medium text-foreground-intense hover:text-primary transition-colors"
+                prefetch={false}
               >
                 {pinnedPost.title}
               </Link>
@@ -172,6 +166,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
             <Link
               href={postHref(pinnedPost)}
               className="shrink-0 font-medium text-primary hover:underline ms-2 text-[11px]"
+              prefetch={false}
             >
               查看 →
             </Link>

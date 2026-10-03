@@ -50,6 +50,7 @@ export function LoginForm({ next }: { next: string }) {
         还没有账号？{" "}
         <Link
           href={`/register?next=${encodeURIComponent(next)}`}
+          prefetch={false}
           className="font-medium text-primary"
         >
           注册一个

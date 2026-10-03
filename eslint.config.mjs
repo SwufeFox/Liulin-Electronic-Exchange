@@ -8,6 +8,7 @@ const config = [
     ignores: [
       ".next/**",
       "node_modules/**",
+      "dist/**",
       "generated/**",
       "storage/**",
       ".npm-cache/**",

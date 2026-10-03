@@ -76,10 +76,10 @@ export function SearchForm({
       action={action}
       method="get"
       role="search"
-      className={`group relative flex w-full items-center rounded-[6px] border transition-all duration-150 ${
+      className={`group relative flex w-full items-center rounded-xl border transition-all duration-200 ${
         inverted
-          ? "border-blue-600/25 bg-white/75 backdrop-blur-md focus-within:border-blue-500 focus-within:bg-white focus-within:ring-1 focus-within:ring-blue-500 dark:border-white/20 dark:bg-white/[0.08] dark:focus-within:border-blue-400 dark:focus-within:bg-white/[0.12] dark:focus-within:ring-blue-400"
-          : "border-slate-200/90 bg-white focus-within:border-primary focus-within:ring-1 focus-within:ring-primary dark:border-white/[0.1] dark:bg-background-subtle"
+          ? "border-blue-600/25 bg-white/85 shadow-sm hover:shadow-md backdrop-blur-md focus-within:border-primary focus-within:bg-white focus-within:ring-2 focus-within:ring-primary/30 focus-within:shadow-lg focus-within:shadow-primary/10 dark:border-white/15 dark:bg-white/[0.08] dark:hover:border-white/25 dark:focus-within:border-primary dark:focus-within:bg-white/[0.12] dark:focus-within:ring-2 dark:focus-within:ring-primary/40 dark:focus-within:shadow-lg dark:focus-within:shadow-primary/20"
+          : "border-slate-200/90 bg-white shadow-2xs hover:shadow-xs focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25 focus-within:shadow-sm dark:border-white/[0.1] dark:bg-background-subtle dark:focus-within:border-primary dark:focus-within:ring-primary/30"
       } ${className}`}
     >
       {scope ? <input type="hidden" name="scope" value={scope} /> : null}
@@ -87,7 +87,7 @@ export function SearchForm({
         <SearchIcon
           className={`size-4 shrink-0 transition-colors ${
             inverted
-              ? "text-blue-500 group-focus-within:text-blue-700 dark:text-blue-300 dark:group-focus-within:text-white"
+              ? "text-blue-500 group-focus-within:text-primary dark:text-blue-300 dark:group-focus-within:text-primary"
               : "text-foreground-subtle/60 group-focus-within:text-primary"
           }`}
         />
@@ -108,7 +108,7 @@ export function SearchForm({
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
-            className={`hidden sm:inline-flex items-center rounded-[3px] border px-1.5 py-0.5 text-[10px] font-mono transition-colors cursor-pointer select-none ${
+            className={`hidden sm:inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-mono transition-colors cursor-pointer select-none ${
               inverted
                 ? "border-blue-600/20 bg-blue-600/[0.06] text-blue-700 hover:border-blue-500 hover:text-blue-800 dark:border-white/15 dark:bg-white/10 dark:text-blue-200 dark:hover:border-white/30 dark:hover:text-white"
                 : "border-border/80 bg-background-muted text-foreground-subtle hover:border-primary/50 hover:text-primary"
@@ -120,10 +120,10 @@ export function SearchForm({
           <button
             type="submit"
             aria-label="搜索"
-            className={`flex h-7 items-center justify-center rounded-[4px] px-3 font-mono text-xs font-semibold transition-colors cursor-pointer ${
+            className={`flex h-7 items-center justify-center rounded-lg px-3.5 font-mono text-xs font-semibold shadow-2xs transition-all duration-150 active:scale-[0.98] cursor-pointer ${
               inverted
-                ? "bg-blue-500 text-white hover:bg-blue-400"
-                : "bg-primary text-primary-foreground hover:bg-primary-strong"
+                ? "bg-primary text-primary-foreground hover:bg-primary-strong hover:shadow-xs"
+                : "bg-primary text-primary-foreground hover:bg-primary-strong hover:shadow-xs"
             }`}
           >
             搜索

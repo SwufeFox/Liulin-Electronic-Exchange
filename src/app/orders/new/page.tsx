@@ -70,6 +70,7 @@ export default async function NewOrderPage({
             <p className="text-xs text-foreground-subtle">挂牌方</p>
             <Link
               href={`/u/${post.author.username}`}
+              prefetch={false}
               className="mt-2 block text-sm font-medium text-foreground-strong hover:text-primary"
             >
               {post.author.displayName}

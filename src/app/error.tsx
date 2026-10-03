@@ -23,7 +23,7 @@ export default function ErrorPage({
         <Button type="button" onClick={reset}>
           重试
         </Button>
-        <Link href="/" className={buttonVariants({ variant: "outline" })}>
+        <Link href="/" prefetch={false} className={buttonVariants({ variant: "outline" })}>
           返回首页
         </Link>
       </div>

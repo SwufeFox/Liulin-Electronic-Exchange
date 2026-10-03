@@ -37,7 +37,7 @@ import { CommentSection } from "./comment-section";
 import { ReportDialog } from "./report-dialog";
 import { FavoriteButton, LikeButton } from "./action-buttons";
 import { TradeCta } from "./trade-cta";
-import { ArrowRightIcon, ExternalLinkIcon, FileIcon, MessageCircleIcon } from "@appica/icons-react";
+import { ArrowRightIcon, ExternalLinkIcon, MessageCircleIcon } from "@appica/icons-react";
 
 /** 所有类型的挂牌共用同一个详情视图，canonical 由 /post/[slug] 的路由决定。 */
 export async function loadPostForDetail(rawSlug: string) {
@@ -194,11 +194,11 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
       ) : null}
 
       <nav className="mb-7 flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
-        <Link href={MARKET_PATH} className="hover:text-primary transition-colors">
+        <Link href={MARKET_PATH} prefetch={false} className="hover:text-primary transition-colors">
           市集
         </Link>
         <span className="text-neutral-300 dark:text-neutral-700">/</span>
-        <Link href={marketKindHref} className="hover:text-primary transition-colors">
+        <Link href={marketKindHref} prefetch={false} className="hover:text-primary transition-colors">
           {kindMeta.label}
         </Link>
         {post.course ? (
@@ -238,6 +238,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
                 render={
                   <Link
                     href={`${MARKET_PATH}${toSearchString({ category: post.category.slug })}`}
+                    prefetch={false}
                   />
                 }
               >
@@ -272,7 +273,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
           <p className="mt-4 text-sm leading-7 text-foreground-muted">{post.summary}</p>
 
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-y border-border/80 py-4">
-            <Link href={`/u/${post.author.username}`} className="group flex items-center gap-2.5">
+            <Link href={`/u/${post.author.username}`} prefetch={false} className="group flex items-center gap-2.5">
               <UserAvatar user={post.author} size="md" />
               <span>
                 <span className="block text-xs font-medium text-foreground-strong group-hover:text-primary">
@@ -339,7 +340,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
                   variant="outline"
                   size="sm"
                   className="border-slate-300 bg-slate-50/70 text-foreground-muted hover:border-primary/50 hover:text-primary dark:border-slate-700 dark:bg-slate-800/80 dark:text-neutral-200 dark:hover:border-primary transition-colors"
-                  render={<Link href={`${MARKET_PATH}${toSearchString({ tag: tag.slug })}`} />}
+                  render={<Link href={`${MARKET_PATH}${toSearchString({ tag: tag.slug })}`} prefetch={false} />}
                 >
                   #{tag.name}
                 </Badge>
@@ -380,6 +381,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
                 <h2 className="text-base font-semibold text-foreground-intense">相关挂牌</h2>
                 <Link
                   href={marketKindHref}
+                  prefetch={false}
                   className="inline-flex items-center gap-1 text-xs text-foreground-subtle hover:text-primary"
                 >
                   查看更多
@@ -496,7 +498,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-foreground-strong">发布者</p>
             </div>
-            <Link href={`/u/${post.author.username}`} className="group mt-3 flex items-center gap-3">
+            <Link href={`/u/${post.author.username}`} prefetch={false} className="group mt-3 flex items-center gap-3">
               <UserAvatar user={post.author} size="lg" />
               <span className="min-w-0">
                 <span className="truncate text-sm font-bold text-foreground-strong transition-colors group-hover:text-primary">
@@ -532,6 +534,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
             </div>
             <Link
               href={`/u/${post.author.username}`}
+              prefetch={false}
               className="mt-4 inline-flex text-xs font-medium text-primary hover:text-primary-strong transition-colors"
             >
               查看主页 →
@@ -547,7 +550,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
             </p>
             <p className="mt-2 text-xs leading-4 text-foreground-subtle">
               同类型挂牌：
-              <Link href={marketKindHref} className="ms-1 text-primary hover:text-primary-strong">
+              <Link href={marketKindHref} prefetch={false} className="ms-1 text-primary hover:text-primary-strong">
                 {kindMeta.label}
               </Link>
             </p>

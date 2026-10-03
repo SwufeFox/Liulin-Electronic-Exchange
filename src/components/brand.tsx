@@ -32,6 +32,7 @@ export function Brand({ className = "" }: { className?: string }) {
   return (
     <Link
       href="/"
+      prefetch={false}
       className={`group inline-flex min-w-0 items-center gap-2.5 ${className}`}
       aria-label="LLeeX 柳林电子交易所首页"
     >

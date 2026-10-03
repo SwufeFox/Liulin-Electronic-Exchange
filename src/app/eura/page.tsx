@@ -435,10 +435,10 @@ export default function EuraPage() {
 
       {/* 底部导航 */}
       <nav aria-label="相关协议与指引入口" className="mt-10 flex flex-wrap gap-3 border-t border-border/70 pt-6">
-        <Link href="/help/email" className={buttonVariants({ variant: "outline", size: "sm" })}>
+        <Link href="/help/email" prefetch={false} className={buttonVariants({ variant: "outline", size: "sm" })}>
           西财邮箱认证指南
         </Link>
-        <Link href={MARKET_PATH} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+        <Link href={MARKET_PATH} prefetch={false} className={buttonVariants({ variant: "ghost", size: "sm" })}>
           进入市集大厅
         </Link>
       </nav>

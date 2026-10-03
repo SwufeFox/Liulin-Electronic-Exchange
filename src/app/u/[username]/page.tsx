@@ -132,6 +132,7 @@ export default async function UserPage({
               <Link
                 key={item.key}
                 href={item.key === "posts" ? `/u/${user.username}` : `/u/${user.username}?tab=${item.key}`}
+                prefetch={false}
                 className={cn(
                   "relative flex items-center gap-1.5 px-3 py-2 text-xs font-semibold transition-colors",
                   active
@@ -162,12 +163,14 @@ export default async function UserPage({
                 <div className="mt-4 flex justify-center gap-3">
                   <Link
                     href="/publish"
+                    prefetch={false}
                     className="rounded-md bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
                   >
                     发布挂牌
                   </Link>
                   <Link
                     href={MARKET_PATH}
+                    prefetch={false}
                     className="rounded-md border border-border bg-background-subtle px-4 py-1.5 text-xs font-medium text-foreground-muted transition-colors hover:text-foreground-intense"
                   >
                     逛逛市集

@@ -18,13 +18,6 @@ import {
 } from "@/lib/substitute";
 import { UserAvatar } from "./user-avatar";
 
-const KIND_META: Record<PostKind, { label: string; textClass: string }> = {
-  RESOURCE: { label: "资料", textClass: "text-foreground-strong font-medium" },
-  GOODS: { label: "闲置", textClass: "text-emerald-700 dark:text-emerald-400 font-medium" },
-  WANTED: { label: "需求", textClass: "text-amber-700 dark:text-amber-400 font-medium" },
-  EXPERIENCE: { label: "经验", textClass: "text-foreground-strong font-medium" },
-};
-
 function chineseDate(value: string | null) {
   if (!value) return "";
   const [, month, day] = value.split("-");
@@ -100,7 +93,7 @@ export function PostCard({
   if (isGoods && post.coverImageUrl) {
     return (
       <article
-        className={`group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 transition-colors hover:border-slate-300 hover:bg-slate-50/40 dark:border-border/70 dark:bg-background-subtle dark:hover:border-border-emphasis dark:hover:bg-background-muted/30 ${
+        className={`group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:shadow-sm hover:-translate-y-[1px] transition-all duration-200 hover:border-slate-300 hover:bg-slate-50/40 dark:border-border/70 dark:bg-background-subtle dark:hover:border-border-emphasis dark:hover:bg-background-muted/30 animate-fade-in ${
           soldOut ? "opacity-60 bg-slate-50/50" : ""
         } ${className}`}
       >
@@ -137,6 +130,7 @@ export function PostCard({
               <h3 className="line-clamp-2 text-[17px] sm:text-[18px] font-semibold leading-snug tracking-tight text-foreground-intense group-hover:text-primary transition-colors">
                 <Link
                   href={postHref(post)}
+                  prefetch={false}
                   className="focus-visible:outline-none after:absolute after:inset-0 after:rounded-xl"
                 >
                   {title}
@@ -172,7 +166,7 @@ export function PostCard({
   // 2. 标准卡片（资料、需求、经验、普通闲置等）
   return (
     <article
-      className={`group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 transition-colors hover:border-slate-300 hover:bg-slate-50/40 dark:border-border/70 dark:bg-background-subtle dark:hover:border-border-emphasis dark:hover:bg-background-muted/30 ${
+      className={`group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:shadow-sm hover:-translate-y-[1px] transition-all duration-200 hover:border-slate-300 hover:bg-slate-50/40 dark:border-border/70 dark:bg-background-subtle dark:hover:border-border-emphasis dark:hover:bg-background-muted/30 animate-fade-in ${
         soldOut ? "opacity-60 bg-slate-50/50" : ""
       } ${className}`}
     >
@@ -232,6 +226,7 @@ export function PostCard({
         <h3 className="text-[17px] sm:text-[18px] font-semibold leading-snug tracking-tight text-foreground-intense group-hover:text-primary transition-colors">
           <Link
             href={postHref(post)}
+            prefetch={false}
             className="focus-visible:outline-none after:absolute after:inset-0 after:rounded-lg"
           >
             {title}
@@ -254,6 +249,7 @@ export function PostCard({
               <UserAvatar user={post.author} size="sm" />
               <Link
                 href={`/u/${post.author.username}`}
+                prefetch={false}
                 className="truncate font-medium text-foreground-muted transition-colors hover:text-foreground-intense"
               >
                 {post.author.displayName}

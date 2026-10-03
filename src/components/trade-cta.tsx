@@ -81,6 +81,7 @@ export function TradeCta({
       <div className="space-y-3 rounded-xl border border-primary/15 bg-primary-subtle/30 p-3">
         <Link
           href={`/orders/new?postId=${postId}`}
+          prefetch={false}
           className={cn(buttonVariants({ variant: "primary", size: "lg" }), CTA_PRIMARY_CLASS)}
         >
           <TagIcon className="size-4" />
@@ -91,6 +92,7 @@ export function TradeCta({
         </p>
         <Link
           href="/substitute"
+          prefetch={false}
           className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-full")}
         >
           回到代课行情盘
@@ -113,6 +115,7 @@ export function TradeCta({
       <div className="space-y-3 rounded-xl border border-primary/15 bg-primary-subtle/30 p-3">
         <Link
           href={`/orders/new?postId=${postId}`}
+          prefetch={false}
           className={cn(buttonVariants({ variant: "primary", size: "lg" }), CTA_PRIMARY_CLASS)}
         >
           <TagIcon className="size-4" />
@@ -131,6 +134,7 @@ export function TradeCta({
       <div className="space-y-3 rounded-xl border border-primary/15 bg-primary-subtle/30 p-3">
         <Link
           href={`/orders/new?postId=${postId}`}
+          prefetch={false}
           className={cn(buttonVariants({ variant: "primary", size: "lg" }), CTA_PRIMARY_CLASS)}
         >
           <DownloadIcon className="size-4" />
@@ -147,6 +151,7 @@ export function TradeCta({
     return (
       <Link
         href={`/go/${postId}`}
+        prefetch={false}
         className={cn(buttonVariants({ variant: "primary", size: "lg" }), CTA_PRIMARY_CLASS)}
       >
         {hasExternal && !hasAsset ? (
@@ -168,6 +173,7 @@ export function TradeCta({
     return (
       <Link
         href={`/login?next=${encodeURIComponent(detailHref)}`}
+        prefetch={false}
         className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}
       >
         登录后查看

@@ -127,6 +127,7 @@ export function DownloadCta({
           ) : (
             <Link
               href={`/login?next=${encodeURIComponent(returnTo)}`}
+              prefetch={false}
               className={buttonVariants({ variant: "outline", size: "md" })}
             >
               登录后查看联系方式
@@ -143,6 +144,7 @@ export function DownloadCta({
     return (
       <Link
         href={`/go/${postId}`}
+        prefetch={false}
         className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full")}
       >
         {hasExternal && !hasAsset ? (

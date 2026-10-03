@@ -11,13 +11,13 @@ export type AvatarUser = {
 };
 
 const AVATAR_PALETTES = [
-  { bg: "bg-slate-100 dark:bg-slate-800", text: "text-slate-700 dark:text-slate-300" },
-  { bg: "bg-zinc-100 dark:bg-zinc-800", text: "text-zinc-700 dark:text-zinc-300" },
-  { bg: "bg-stone-100 dark:bg-stone-800", text: "text-stone-700 dark:text-stone-300" },
-  { bg: "bg-neutral-100 dark:bg-neutral-800", text: "text-neutral-700 dark:text-neutral-300" },
-  { bg: "bg-sky-50 dark:bg-sky-950/40", text: "text-sky-800 dark:text-sky-200" },
-  { bg: "bg-amber-50 dark:bg-amber-950/40", text: "text-amber-800 dark:text-amber-200" },
-  { bg: "bg-teal-50 dark:bg-teal-950/40", text: "text-teal-800 dark:text-teal-200" },
+  { bg: "bg-slate-100/90 dark:bg-slate-800", text: "text-slate-700 dark:text-slate-200" },
+  { bg: "bg-zinc-100/90 dark:bg-zinc-800", text: "text-zinc-700 dark:text-zinc-200" },
+  { bg: "bg-stone-100/90 dark:bg-stone-800", text: "text-stone-700 dark:text-stone-200" },
+  { bg: "bg-neutral-100/90 dark:bg-neutral-800", text: "text-neutral-700 dark:text-neutral-200" },
+  { bg: "bg-sky-100/70 dark:bg-sky-950/60", text: "text-sky-800 dark:text-sky-200" },
+  { bg: "bg-amber-100/70 dark:bg-amber-950/60", text: "text-amber-800 dark:text-amber-200" },
+  { bg: "bg-teal-100/70 dark:bg-teal-950/60", text: "text-teal-800 dark:text-teal-200" },
 ];
 
 function getPalette(seed: string) {
@@ -51,12 +51,12 @@ export function UserAvatar({
   const palette = getPalette(user.username || user.displayName);
 
   return (
-    <div className={`relative inline-flex shrink-0 items-center justify-center rounded-full ${className}`}>
+    <div className={`relative inline-flex shrink-0 items-center justify-center rounded-full ring-1 ring-border/80 shadow-2xs ${className}`}>
       <Avatar size={size}>
         {user.avatarUrl ? (
           <AvatarImage src={user.avatarUrl} alt={user.displayName} />
         ) : null}
-        <AvatarFallback className={`${palette.bg} ${palette.text} font-medium select-none text-[13px]`}>
+        <AvatarFallback className={`${palette.bg} ${palette.text} font-semibold select-none text-[13px]`}>
           {singleChar(user.displayName)}
         </AvatarFallback>
       </Avatar>
@@ -80,6 +80,7 @@ export function UserChip({
   return (
     <Link
       href={`/u/${user.username}`}
+      prefetch={false}
       className={`group inline-flex min-w-0 items-center gap-2 ${className}`}
     >
       <UserAvatar user={user} size={size === "md" ? "md" : "xs"} showBadge={showBadge} />

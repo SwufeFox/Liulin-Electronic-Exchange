@@ -141,7 +141,7 @@ export function NoticeSettings({ data }: { data: NoticeSettingsSuccess }) {
 
         <p className="text-xs text-foreground-subtle">
           登录设备和密码在{" "}
-          <Link href="/settings/security" className="text-primary hover:underline">
+          <Link href="/settings/security" prefetch={false} className="text-primary hover:underline">
             账户安全
           </Link>
           。

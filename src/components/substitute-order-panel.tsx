@@ -169,6 +169,7 @@ export function SubstituteOrderPanel({
         </div>
         <Link
           href="/login?next=/substitute"
+          prefetch={false}
           className={cn(buttonVariants({ variant: "primary", size: "sm" }), "mt-4 w-full")}
         >
           登录后挂单
@@ -305,7 +306,7 @@ export function SubstituteOrderPanel({
             <Alert variant="success" className="p-3">
               <AlertTitle className="text-xs">报价已登记</AlertTitle>
               <AlertDescription className="text-xs">
-                <Link href={`/post/${state.slug}`} className="font-medium text-primary underline">查看挂牌</Link>
+                <Link href={`/post/${state.slug}`} prefetch={false} className="font-medium text-primary underline">查看挂牌</Link>
               </AlertDescription>
             </Alert>
           ) : null}

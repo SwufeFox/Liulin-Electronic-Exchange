@@ -34,7 +34,7 @@ export function ConfirmNotifyEmail({ token }: { token: string }) {
           <p className="text-sm text-foreground-muted">正在确认……</p>
         )}
       </div>
-      <Link href="/settings/notices" className="mt-6 inline-block text-sm text-primary hover:underline">
+      <Link href="/settings/notices" prefetch={false} className="mt-6 inline-block text-sm text-primary hover:underline">
         回到提示设置
       </Link>
     </main>

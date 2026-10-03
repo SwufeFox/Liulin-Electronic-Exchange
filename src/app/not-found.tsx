@@ -14,10 +14,10 @@ export default function NotFound() {
         它可能已被作者删除、被平台下架，或者链接输错了。
       </p>
       <div className="mt-6 flex gap-3">
-        <Link href={MARKET_PATH} className={buttonVariants({ variant: "primary" })}>
+        <Link href={MARKET_PATH} prefetch={false} className={buttonVariants({ variant: "primary" })}>
           回到市集
         </Link>
-        <Link href="/publish" className={buttonVariants({ variant: "outline" })}>
+        <Link href="/publish" prefetch={false} className={buttonVariants({ variant: "outline" })}>
           发布
         </Link>
       </div>

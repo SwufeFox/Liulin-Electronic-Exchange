@@ -470,10 +470,10 @@ export default function EmailHelpPage() {
 
       {/* 底部导航 */}
       <nav aria-label="相关导航" className="mt-10 flex flex-wrap gap-3 border-t border-border/70 pt-6">
-        <Link href="/eura" className={buttonVariants({ variant: "outline", size: "sm" })}>
+        <Link href="/eura" prefetch={false} className={buttonVariants({ variant: "outline", size: "sm" })}>
           查看 LLeeX EURA 协议
         </Link>
-        <Link href="/market" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+        <Link href="/market" prefetch={false} className={buttonVariants({ variant: "ghost", size: "sm" })}>
           进入市集大厅
         </Link>
       </nav>

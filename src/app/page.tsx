@@ -38,13 +38,14 @@ const FEED_TABS = [
 
 function SubstituteQuoteCard({ quote }: { quote: SubstituteQuote }) {
   return (
-    <article className="group relative flex flex-col justify-between rounded-[6px] border border-slate-200/75 bg-white p-5 transition-colors hover:border-slate-300 dark:border-white/[0.08] dark:bg-[#0f1117] dark:hover:border-white/[0.18] shadow-none">
+    <article className="group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:shadow-sm hover:border-slate-300 hover:-translate-y-[1px] dark:border-border/70 dark:bg-background-subtle dark:hover:border-border-emphasis dark:hover:bg-background-muted/30 transition-all duration-200 animate-fade-in">
       <div>
         <div className="flex items-start justify-between gap-4">
           <h3 className="min-w-0 flex-1 text-[16px] sm:text-[17px] font-bold leading-[1.35] tracking-tight text-foreground-intense transition-colors group-hover:text-primary">
             <Link
               href={`/post/${quote.slug}`}
-              className="focus-visible:outline-none after:absolute after:inset-0 after:rounded-[6px]"
+              prefetch={false}
+              className="focus-visible:outline-none after:absolute after:inset-0 after:rounded-xl"
             >
               {quote.title}
             </Link>
@@ -117,7 +118,7 @@ export default async function HomePage({
   return (
     <main className="mx-auto max-w-5xl px-4 pb-20 pt-6 sm:px-6">
       {/* 视觉主锚点：浅色为「图纸蓝」纸面，深色为群青底，共用经纬金融坐标纹理与戏剧性尺度排版 */}
-      <section className="relative overflow-hidden rounded-[8px] border border-[#dae6f5] bg-[#f4f8fd] px-6 py-9 text-center shadow-sm sm:py-12 sm:px-8 dark:border-white/[0.08] dark:bg-[#080d19] dark:shadow-xl">
+      <section className="relative overflow-hidden rounded-2xl border border-[#d6e3f3] bg-gradient-to-b from-[#f7fafe] via-[#f1f6fd] to-[#ebf3fc] px-6 py-12 text-center shadow-sm sm:py-16 sm:px-10 dark:border-white/[0.08] dark:from-[#090f1e] dark:via-[#070c18] dark:to-[#050812] dark:shadow-2xl">
         {/* 背景 1：微妙的径向中心漫射光源 */}
         <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 size-96 rounded-full bg-blue-500/10 blur-3xl select-none dark:bg-blue-600/15" />
 
@@ -143,22 +144,22 @@ export default async function HomePage({
 
         <div className="relative z-10 mx-auto max-w-xl">
           {/* 状态徽标 Pill：999px 全圆角，与硬朗 6px 卡片形成有意识的层级对抗 */}
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-600/25 bg-blue-600/[0.07] px-3 py-1 font-mono text-[11px] font-medium tracking-[0.12em] text-blue-700 select-none dark:border-blue-400/25 dark:bg-blue-500/10 dark:text-blue-300">
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-600/25 bg-blue-600/[0.07] px-3.5 py-1 font-mono text-[11px] font-medium tracking-[0.12em] text-blue-700 select-none shadow-2xs backdrop-blur-xs dark:border-blue-400/25 dark:bg-blue-500/10 dark:text-blue-300">
             <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <span>LLeeX · 柳林电子交易所</span>
           </div>
 
-          {/* 主标题：戏剧性超大字号 (34-44px) + 紧凑字间距 (-0.03em)，打破原先平淡的 24px */}
-          <h1 className="mt-3.5 text-2xl sm:text-[40px] font-extrabold tracking-[-0.03em] text-[#0b1b33] leading-[1.15] dark:text-white">
+          {/* 主标题：戏剧性超大字号 (34-44px) + 紧凑字间距 (-0.035em) */}
+          <h1 className="mt-4 text-2xl sm:text-[42px] font-extrabold tracking-[-0.035em] text-[#0b1b33] leading-[1.18] dark:text-white">
             流通学业智慧与校园资产
           </h1>
 
-          {/* 副标题：收细缩紧 (13px)，强化排版比例反差 */}
-          <p className="mt-2 text-xs sm:text-[13px] font-normal leading-relaxed text-slate-500 tracking-wide dark:text-blue-200/70">
+          {/* 副标题：收细缩紧 (13-14px)，强化排版比例反差与呼吸感 */}
+          <p className="mt-3 max-w-lg mx-auto text-xs sm:text-[14px] font-normal leading-relaxed text-slate-500 tracking-wide dark:text-blue-200/70">
             西财学子自营的课程真题、自制笔记、实物闲置与全日双向代课行情。
           </p>
 
-          <div className="mt-6">
+          <div className="mt-7.5 sm:mt-8">
             <SearchForm
               action="/market"
               size="md"
@@ -166,13 +167,14 @@ export default async function HomePage({
               placeholder="按课程代码 (JLJ/FIN)、资料或闲置搜索…"
             />
 
-            <div className="mt-3.5 flex items-center justify-center gap-1.5 overflow-x-auto py-0.5 text-xs no-scrollbar">
+            <div className="mt-4.5 flex flex-wrap items-center justify-center gap-1.5 overflow-x-auto py-0.5 text-xs no-scrollbar">
               <span className="shrink-0 font-mono text-[11px] text-slate-400 me-1 dark:text-blue-300/60">热门标的:</span>
               {HOT_TAGS.map((tag) => (
                 <Link
                   key={tag.label}
                   href={tag.href}
-                  className="shrink-0 rounded-[4px] border border-slate-200 bg-white px-2.5 py-0.5 font-mono text-[11px] text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-blue-100/75 dark:hover:border-white/30 dark:hover:bg-white/[0.12] dark:hover:text-white"
+                  prefetch={false}
+                  className="shrink-0 rounded-lg border border-slate-200/90 bg-white/90 px-2.5 py-1 font-mono text-[11px] text-slate-600 shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-white hover:text-primary hover:shadow-xs dark:border-white/10 dark:bg-white/[0.04] dark:text-blue-100/75 dark:hover:border-primary/40 dark:hover:bg-white/[0.08] dark:hover:text-white"
                 >
                   {tag.label}
                 </Link>
@@ -192,6 +194,7 @@ export default async function HomePage({
                 <Link
                   key={tab.key}
                   href={tab.href}
+                  prefetch={false}
                   className={cn(
                     "relative shrink-0 pb-2.5 text-[13px] transition-colors",
                     isActive
@@ -209,6 +212,7 @@ export default async function HomePage({
             <LiulinIndexTicker />
             <Link
               href="/market"
+              prefetch={false}
               className="group text-xs font-medium text-foreground-muted hover:text-primary transition-colors inline-flex items-center gap-1"
             >
               <span>进入集市大厅</span>
@@ -239,12 +243,13 @@ export default async function HomePage({
                   </span>
                   <Link
                     href="/substitute"
+                    prefetch={false}
                     className="text-xs text-primary hover:underline font-mono"
                   >
                     打开完整时段行情盘 →
                   </Link>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2 sm:gap-4.5">
                   {substituteQuotes.map((quote) => (
                     <SubstituteQuoteCard key={quote.id} quote={quote} />
                   ))}
@@ -262,13 +267,14 @@ export default async function HomePage({
                     </span>
                     <Link
                       href="/market"
+                      prefetch={false}
                       className="text-xs text-primary hover:underline font-mono"
                     >
                       浏览集市
                     </Link>
                   </div>
                 ) : null}
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2 sm:gap-4.5">
                   {posts.map((post) => (
                     <PostCard key={post.id} post={post} />
                   ))}
@@ -279,6 +285,7 @@ export default async function HomePage({
             <div className="pt-6 text-center">
               <Link
                 href={activeTab === "substitute" ? "/substitute" : "/market"}
+                prefetch={false}
                 className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background-subtle px-5 py-2 text-xs font-medium text-foreground-muted hover:border-primary hover:text-primary transition-all shadow-2xs"
               >
                 <span>查看更多精彩内容</span>

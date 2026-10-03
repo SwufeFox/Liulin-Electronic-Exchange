@@ -69,12 +69,12 @@ export function ActiveFilters({
           variant="soft"
           dismissible
           closeLabel={`移除筛选 ${item.label}`}
-          render={<Link href={item.href} />}
+          render={<Link href={item.href} prefetch={false} />}
         >
           {item.label}
         </Chip>
       ))}
-      <Link href={resetHref} className="ms-1 text-xs text-foreground-subtle hover:text-primary">
+      <Link href={resetHref} prefetch={false} className="ms-1 text-xs text-foreground-subtle hover:text-primary">
         清除全部
       </Link>
     </div>
@@ -108,7 +108,7 @@ export function MarketPagination({
             aria-label="上一页"
             className="px-0"
             disabled={page <= 1}
-            render={<Link href={pageHref(basePath, params, Math.max(1, page - 1))} />}
+            render={<Link href={pageHref(basePath, params, Math.max(1, page - 1))} prefetch={false} />}
           >
             <ChevronLeftIcon className="size-4" />
           </PaginationLink>
@@ -124,7 +124,7 @@ export function MarketPagination({
             ) : (
               <PaginationLink
                 aria-label={`第 ${item} 页`}
-                render={<Link href={pageHref(basePath, params, item)} />}
+                render={<Link href={pageHref(basePath, params, item)} prefetch={false} />}
               >
                 {item}
               </PaginationLink>
@@ -137,7 +137,7 @@ export function MarketPagination({
             aria-label="下一页"
             className="px-0"
             disabled={page >= pageCount}
-            render={<Link href={pageHref(basePath, params, Math.min(pageCount, page + 1))} />}
+            render={<Link href={pageHref(basePath, params, Math.min(pageCount, page + 1))} prefetch={false} />}
           >
             <ChevronRightIcon className="size-4" />
           </PaginationLink>

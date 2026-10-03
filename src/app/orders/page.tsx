@@ -77,6 +77,7 @@ export default async function OrdersPage({
               <Link
                 key={tab.key}
                 href={`/orders?role=${tab.key}${statusFilter ? `&status=${statusFilter}` : ""}`}
+                prefetch={false}
                 className={cn(
                   "flex h-9 items-center justify-center rounded-lg px-4 text-xs font-semibold transition-all",
                   active
@@ -102,6 +103,7 @@ export default async function OrdersPage({
               <Link
                 key={tab.key}
                 href={`/orders?role=${role}${tab.key ? `&status=${tab.key}` : ""}`}
+                prefetch={false}
                 className={cn(
                   "shrink-0 flex h-8 items-center rounded-full px-3 text-xs transition-colors",
                   active
@@ -176,6 +178,7 @@ export default async function OrdersPage({
                     <CardTitle className="text-base font-bold">
                       <Link
                         href={`/orders/${order.id}`}
+                        prefetch={false}
                         className="hover:text-primary transition-colors"
                       >
                         {order.title}
@@ -207,6 +210,7 @@ export default async function OrdersPage({
                       {order.post ? (
                         <Link
                           href={postHref(order.post)}
+                          prefetch={false}
                           className={buttonVariants({ variant: "ghost", size: "sm" })}
                         >
                           看挂牌
@@ -214,6 +218,7 @@ export default async function OrdersPage({
                       ) : null}
                       <Link
                         href={`/orders/${order.id}`}
+                        prefetch={false}
                         className={buttonVariants({ variant: "outline", size: "sm" })}
                       >
                         订单详情

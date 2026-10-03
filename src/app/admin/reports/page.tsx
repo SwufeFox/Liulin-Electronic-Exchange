@@ -71,6 +71,7 @@ export default async function AdminReportsPage() {
                     {report.post ? (
                       <Link
                         href={postHref(report.post)}
+                        prefetch={false}
                         className="mt-2 block text-sm font-medium text-foreground-strong hover:text-primary"
                       >
                         {report.post.title}

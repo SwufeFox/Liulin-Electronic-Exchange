@@ -36,6 +36,7 @@ function NavLinks({
           <Link
             key={item.href}
             href={item.href}
+            prefetch={false}
             aria-current={item.active ? "page" : undefined}
             className={cn(
               "relative flex h-full w-full items-center justify-center text-sm transition-colors focus-visible:outline-none",
@@ -63,6 +64,7 @@ function NavLinks({
         <Link
           key={item.href}
           href={item.href}
+          prefetch={false}
           aria-current={item.active ? "page" : undefined}
           className={cn(
             "relative flex h-full shrink-0 items-center px-1 text-sm transition-colors focus-visible:outline-none",

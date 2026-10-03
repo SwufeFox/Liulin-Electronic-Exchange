@@ -58,11 +58,11 @@ export default async function LoginPage({
 
         <p className="mt-5 text-center text-xs leading-5 text-foreground-subtle">
           登录即表示你已阅读并同意{" "}
-          <Link href="/eura" className="font-medium text-primary hover:underline">
+          <Link href="/eura" prefetch={false} className="font-medium text-primary hover:underline">
             LLeeX EURA 终端用户协议
           </Link>
           {" "}与{" "}
-          <Link href="/help/email" className="font-medium text-primary hover:underline">
+          <Link href="/help/email" prefetch={false} className="font-medium text-primary hover:underline">
             西财邮箱使用说明
           </Link>
           。

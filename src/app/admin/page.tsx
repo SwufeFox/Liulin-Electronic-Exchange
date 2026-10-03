@@ -50,14 +50,14 @@ export default async function AdminPage() {
         <section>
           <div className="flex items-baseline justify-between border-b border-border pb-3">
             <h2 className="text-lg font-semibold text-foreground-intense">待审举报</h2>
-            <Link href="/admin/reports" className="text-sm font-medium text-primary hover:underline">查看全部 →</Link>
+            <Link href="/admin/reports" prefetch={false} className="text-sm font-medium text-primary hover:underline">查看全部 →</Link>
           </div>
           {recentReports.length === 0 ? (
             <p className="border-b border-border py-6 text-sm text-foreground-subtle">当前没有待处理举报。</p>
           ) : (
             <div className="divide-y divide-border border-b border-border bg-background-subtle">
               {recentReports.map((report) => (
-                <Link key={report.id} href="/admin/reports" className="flex items-center justify-between gap-4 px-3 py-3 hover:bg-background-muted">
+                <Link key={report.id} href="/admin/reports" prefetch={false} className="flex items-center justify-between gap-4 px-3 py-3 hover:bg-background-muted">
                   <span className="min-w-0 truncate text-sm font-medium text-foreground-strong">{report.targetLabel ?? report.reason}</span>
                   <span className="shrink-0 text-xs tabular text-foreground-subtle">{formatDateTime(report.createdAt)}</span>
                 </Link>
@@ -70,7 +70,7 @@ export default async function AdminPage() {
           <div className="border-b border-border pb-3"><h2 className="text-lg font-semibold text-foreground-intense">最近挂牌</h2></div>
           <div className="divide-y divide-border border-b border-border bg-background-subtle">
             {recentPosts.map((post) => (
-              <Link key={post.id} href={postHref(post)} className="grid grid-cols-[minmax(0,1fr)_80px_120px] items-center gap-3 px-3 py-3 hover:bg-background-muted">
+              <Link key={post.id} href={postHref(post)} prefetch={false} className="grid grid-cols-[minmax(0,1fr)_80px_120px] items-center gap-3 px-3 py-3 hover:bg-background-muted">
                 <span className="truncate text-sm font-medium text-foreground-strong">{post.title}</span>
                 <span className="text-xs text-foreground-subtle">{post.status}</span>
                 <span className="text-right text-xs tabular text-foreground-subtle">{formatDateTime(post.createdAt)}</span>

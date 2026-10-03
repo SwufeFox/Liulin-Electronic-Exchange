@@ -86,6 +86,7 @@ export function UserNavMenu({
         >
           <Link
             href={`/u/${user.username}`}
+            prefetch={false}
             onClick={() => setOpen(false)}
             className="flex items-center gap-2.5 rounded-[4px] px-3 py-2 text-xs font-medium text-foreground-muted hover:bg-background-muted hover:text-foreground-intense transition-colors"
           >
@@ -95,6 +96,7 @@ export function UserNavMenu({
 
           <Link
             href="/orders"
+            prefetch={false}
             onClick={() => setOpen(false)}
             className="flex items-center gap-2.5 rounded-[4px] px-3 py-2 text-xs font-medium text-foreground-muted hover:bg-background-muted hover:text-foreground-intense transition-colors"
           >
@@ -110,6 +112,7 @@ export function UserNavMenu({
 
           <Link
             href="/substitute?mine=1"
+            prefetch={false}
             onClick={() => setOpen(false)}
             className="flex items-center gap-2.5 rounded-[4px] px-3 py-2 text-xs font-medium text-foreground-muted hover:bg-background-muted hover:text-foreground-intense transition-colors"
           >
@@ -125,6 +128,7 @@ export function UserNavMenu({
 
           <Link
             href="/settings/notices"
+            prefetch={false}
             onClick={() => setOpen(false)}
             className="flex items-center gap-2.5 rounded-[4px] px-3 py-2 text-xs font-medium text-foreground-muted hover:bg-background-muted hover:text-foreground-intense transition-colors"
           >
@@ -134,6 +138,7 @@ export function UserNavMenu({
 
           <Link
             href="/settings/security"
+            prefetch={false}
             onClick={() => setOpen(false)}
             className="flex items-center gap-2.5 rounded-[4px] px-3 py-2 text-xs font-medium text-foreground-muted hover:bg-background-muted hover:text-foreground-intense transition-colors"
           >

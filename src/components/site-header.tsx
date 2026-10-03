@@ -32,6 +32,7 @@ export async function SiteHeader() {
           {staff ? (
             <Link
               href="/admin"
+              prefetch={false}
               className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "relative")}
               aria-label={attention?.moderation ? `管理台，有 ${attention.moderation} 项待审核` : "管理台"}
             >
@@ -39,7 +40,7 @@ export async function SiteHeader() {
               {attention?.moderation ? <span className="absolute right-1 top-1 size-1.5 rounded-full bg-error ring-2 ring-background-subtle" /> : null}
             </Link>
           ) : null}
-          <Link href="/publish" className={buttonVariants({ variant: "primary", size: "sm" })}>
+          <Link href="/publish" prefetch={false} className={buttonVariants({ variant: "primary", size: "sm" })}>
             <PlusIcon className="size-[18px]" />
             <span>发布</span>
           </Link>
@@ -51,7 +52,7 @@ export async function SiteHeader() {
               logoutAction={logoutAction}
             />
           ) : (
-            <Link href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>登录</Link>
+            <Link href="/login" prefetch={false} className={buttonVariants({ variant: "ghost", size: "sm" })}>登录</Link>
           )}
           <ThemeToggle />
         </div>
@@ -59,7 +60,7 @@ export async function SiteHeader() {
       <div className="border-t border-border-muted md:hidden">
         <SiteNav mobile substituteAttention={Boolean(attention?.substitutes)} />
       </div>
-      {user ? <NoticeWatcher /> : null}
+      {user?.notifyBrowser ? <NoticeWatcher /> : null}
     </header>
   );
 }
