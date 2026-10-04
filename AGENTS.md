@@ -35,7 +35,7 @@ Route handler (route.ts) ──► access check ──► stream / redirect
 - **Denormalised counters** live on `Post` and are incremented atomically inside transactions. Post serial numbers come from `allocatePostSeq` (`src/server/posts.ts`), which must stay inside a transaction.
 - **Orders are a ledger, not payments.** Status is `PENDING` → `ACCEPTED` → `COMPLETED`; `CANCELLED` exits from the first two. Chinese labels live in `ORDER_STATUS_META` (`src/lib/domain.ts`). Stocked listings (`GOODS` and `SUBSTITUTE`) decrement `Post.stock` inside the create transaction and increment it back on cancel. A paid download unlocks only after the seller accepts. One review per completed order increments the seller's `reputation`.
 - **Substitute quotes** are a second board on the same `Post` table: `subSide` is `SEEK` (求代课) or `TAKE` (接代课), quote status is `OPEN | MATCHED | COMPLETED | CANCELLED`. Slot math — 12 periods/day, 15 valid 2–3 period windows, no half-day crossing — lives in `src/lib/substitute.ts`. Do not re-derive it.
-- **Notices are events, not the red dot.** The header dot is still derived on each render. Discrete events (order placed — including a substitute take — accepted, completed, cancelled, message, review) are written to `Notice` by `notifyCounterparty` after the trade commit. Browser push only happens while a tab is open and `notifyBrowser` is on; email requires a verified `notifyEmail`, `notifyEmailOn`, and a complete SMTP config. A missing SMTP config must not throw at boot.
+- **Notices are events, not the red dot.** The header dot is still derived on each render. Discrete events (order placed — including a substitute take — accepted, completed, cancelled, message, review) are written to `Notice` by `notifyCounterparty` after the trade commit. Browser push only happens while a tab is open and `notifyBrowser` is on; notice email requires a verified `notifyEmail`, `notifyEmailOn`, and a complete SMTP config. Registration also requires a verified login email and SMTP. A missing SMTP config must not throw at boot.
 
 ## Key Directories
 
@@ -116,7 +116,7 @@ uses throwaway credentials plus `https://preview.invalid` as the metadata origin
 - **Node ≥ 22.5.0 is mandatory at runtime** (`engines` in `package.json`). The data layer uses `node:sqlite`, which is why no native module is needed.
 - **Bun is only for unit tests.** `bun test` cannot load `node:sqlite`, so anything touching the database — E2E scripts, `db:*`, builds — must run under **Node**.
 - **npm** is the package manager (`package-lock.json` is authoritative). `.npmrc` pins the npmmirror registry and keeps `.npm-cache` inside the repo; `bunfig.toml` sets `ignoreScripts = true` and a local `.bun-cache`.
-- **The Cloudflare Workers path is not deployable.** Commands, bindings, and why `node:sqlite` / `node:fs` block it are in Deployment. Keep reading configuration through `readRuntimeEnv` so the abstraction survives.
+- The Cloudflare Workers path is **not deployable as the full application**. Build commands only verify a bundle; see `docs/cloudflare-workers.md` for the concrete Node-only blockers and required adapter work.
 - **Generated output is gitignored** — `.next/`, `.next-debug/`, `generated/`, `.vinext/`, `.wrangler/`, `/storage*`, `*.db`. Never commit them.
 - **Gotchas that will bite you**
   - A production build requires `SITE_URL`; `src/lib/env.ts` throws at import time when it is missing or not HTTPS.

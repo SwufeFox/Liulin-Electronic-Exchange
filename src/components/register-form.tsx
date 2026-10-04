@@ -51,9 +51,9 @@ export function RegisterForm({ next }: { next: string }) {
       </Field>
 
       <Field name="email">
-        <FieldLabel>校园邮箱</FieldLabel>
-        <Input name="email" type="email" autoComplete="email" placeholder="name@example.edu.cn" />
-        <FieldDescription>可选，用于后续校园身份验证。</FieldDescription>
+        <FieldLabel>注册邮箱</FieldLabel>
+        <Input name="email" type="email" autoComplete="email" required placeholder="name@example.edu.cn" />
+        <FieldDescription>必须验证邮箱后才能完成注册和登录。</FieldDescription>
         <FieldError />
       </Field>
 
@@ -68,6 +68,12 @@ export function RegisterForm({ next }: { next: string }) {
         <FieldError />
       </Field>
 
+      {state.ok && state.message ? (
+        <Alert variant="success" layout="inline" className="p-3">
+          <AlertDescription className="text-xs leading-5">{state.message}</AlertDescription>
+        </Alert>
+      ) : null}
+
       {state.error ? (
         <Alert variant="error" layout="inline" className="p-3">
           <AlertDescription className="text-xs leading-5">{state.error}</AlertDescription>
@@ -75,7 +81,7 @@ export function RegisterForm({ next }: { next: string }) {
       ) : null}
 
       <Button type="submit" size="lg" disabled={pending} className="w-full">
-        {pending ? "创建中……" : "创建账号"}
+        {pending ? "发送确认邮件中……" : "注册并验证邮箱"}
       </Button>
 
       <p className="text-center text-xs text-foreground-subtle">

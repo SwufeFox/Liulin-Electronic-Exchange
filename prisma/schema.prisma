@@ -24,7 +24,8 @@ model User {
   id           String  @id @default(cuid())
   username     String  @unique // 登录名 / @handle，用于 /u/[username]
   displayName  String // 展示昵称
-  email        String? @unique // 预留校园邮箱；MVP 不强制验证
+  email        String? @unique // 登录邮箱，注册时验证
+  emailVerifiedAt DateTime?
   passwordHash String
   avatarUrl    String? // 外链头像或 /api/avatar/[id] 生成的字母头像
   bio          String?

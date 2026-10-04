@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS "User" (
   "username" TEXT NOT NULL,
   "displayName" TEXT NOT NULL,
   "email" TEXT,
+  "emailVerifiedAt" DATETIME,
   "passwordHash" TEXT NOT NULL,
   "avatarUrl" TEXT,
   "bio" TEXT,

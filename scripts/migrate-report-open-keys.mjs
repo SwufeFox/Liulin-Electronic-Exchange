@@ -11,6 +11,11 @@ const dbFile = path.isAbsolute(raw)
 const db = new DatabaseSync(dbFile);
 db.exec("PRAGMA busy_timeout = 5000");
 
+const userColumns = db.prepare('PRAGMA table_info("User")').all();
+if (!userColumns.some((column) => column.name === "emailVerifiedAt")) {
+  db.exec('ALTER TABLE "User" ADD COLUMN "emailVerifiedAt" DATETIME');
+}
+
 const columns = db.prepare('PRAGMA table_info("Report")').all();
 if (!columns.some((column) => column.name === "openKey")) {
   db.exec('ALTER TABLE "Report" ADD COLUMN "openKey" TEXT');
