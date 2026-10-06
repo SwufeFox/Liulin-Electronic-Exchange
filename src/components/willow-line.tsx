@@ -19,9 +19,9 @@ export function WillowLine({
         <span className="text-primary font-semibold text-[10px] tracking-wide uppercase">
           {count ? `${count} 标的在线交割` : "实时流动中"}
         </span>
-        <span className="flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-400">
+        <span className="flex items-center gap-1.5 font-medium text-warning-strong dark:text-warning">
           <span>互助需求</span>
-          <span className="size-1.5 rounded-full bg-amber-500" />
+          <span className="size-1.5 rounded-full bg-warning" />
         </span>
       </div>
 

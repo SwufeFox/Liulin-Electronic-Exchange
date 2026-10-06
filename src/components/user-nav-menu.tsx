@@ -149,7 +149,7 @@ export function UserNavMenu({
           <form action={logoutAction} className="mt-1 border-t border-border/70 pt-1">
             <button
               type="submit"
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-[4px] px-3 py-2 text-left text-xs font-medium text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 transition-colors dark:text-rose-400 dark:hover:text-rose-300"
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-[4px] px-3 py-2 text-left text-xs font-medium text-error hover:bg-error-subtle hover:text-error-strong transition-colors"
             >
               <LogoutIcon className="size-4 shrink-0" />
               <span>退出登录</span>

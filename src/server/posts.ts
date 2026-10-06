@@ -186,13 +186,19 @@ export async function getRelatedPosts(
   post: Pick<PostDetailData, "id" | "courseId" | "categoryId" | "kind">,
   limit = 4,
 ): Promise<PostCardData[]> {
+  if (post.kind === SUBSTITUTE_KIND) return [];
+
   const OR: Prisma.PostWhereInput[] = [];
   if (post.courseId) OR.push({ courseId: post.courseId });
   if (post.categoryId) OR.push({ categoryId: post.categoryId });
 
   if (OR.length === 0) {
     return prisma.post.findMany({
-      where: { status: "PUBLISHED", id: { not: post.id } },
+      where: {
+        status: "PUBLISHED",
+        kind: { not: SUBSTITUTE_KIND },
+        id: { not: post.id },
+      },
       orderBy: { createdAt: "desc" },
       take: limit,
       select: postCardSelect,
@@ -202,7 +208,7 @@ export async function getRelatedPosts(
   return prisma.post.findMany({
     where: {
       status: "PUBLISHED",
-      kind: post.kind,
+      kind: { not: SUBSTITUTE_KIND },
       id: { not: post.id },
       OR,
     },

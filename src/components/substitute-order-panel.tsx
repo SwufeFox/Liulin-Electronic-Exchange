@@ -264,12 +264,12 @@ export function SubstituteOrderPanel({
             </div>
 
             {canTakeOrder && opposingSummary ? (
-              <div className="flex items-center justify-between rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-200">
+              <div className="flex items-center justify-between rounded-lg border border-success/25 bg-success-subtle px-3 py-2 text-xs text-success-emphasis">
                 <div className="flex items-center gap-1.5 font-medium">
-                  <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                  <span className="size-1.5 rounded-full bg-success animate-pulse-subtle shrink-0" />
                   <span>当前报价可直接吃单</span>
                 </div>
-                <span className="font-mono text-[11px] tabular-nums text-emerald-800/90 dark:text-emerald-300/90">
+                <span className="font-mono text-[11px] tabular-nums text-success-strong dark:text-success">
                   {opposingSummary.label} {opposingSummary.price} · {opposingSummary.count} 笔在场
                 </span>
               </div>

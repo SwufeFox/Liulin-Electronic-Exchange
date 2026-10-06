@@ -149,21 +149,3 @@ export async function logoutAction() {
   await destroySession();
   redirect("/");
 }
-
-export async function demoLoginAction() {
-  if (!env.demoLoginEnabled) {
-    redirect("/login?error=demo-unavailable");
-  }
-
-  const demo = await prisma.user.findUnique({
-    where: { username: "demo" },
-    select: { id: true, status: true },
-  });
-
-  if (!demo || demo.status !== "ACTIVE") {
-    redirect("/login?error=demo-unavailable");
-  }
-
-  await createSession(demo.id, "demo-login");
-  redirect("/");
-}

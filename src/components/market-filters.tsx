@@ -85,7 +85,7 @@ export function MarketFilters({
         >
           <SelectTrigger
             aria-label="排序方式"
-            className="h-8 border-0 bg-transparent px-2 text-xs text-foreground-muted shadow-none hover:bg-slate-100 hover:text-foreground-intense dark:hover:bg-slate-800"
+            className="h-8 border-0 bg-transparent px-2 text-xs text-foreground-muted shadow-none hover:bg-background-muted hover:text-foreground-intense"
           >
             <SelectValue />
           </SelectTrigger>

@@ -17,6 +17,7 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["127.0.0.1"],
   distDir: process.env.LEE_DEBUG_MODE === "1" ? ".next-debug" : ".next",
   reactStrictMode: true,
   // Prisma 保持 external，SQLite 通过项目内的 node:sqlite driver adapter 访问。

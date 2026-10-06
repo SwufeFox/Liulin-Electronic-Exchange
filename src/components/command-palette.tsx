@@ -214,10 +214,10 @@ export function CommandPalette() {
       />
 
       {/* 命令面板主体 */}
-      <div className="relative w-full max-w-xl overflow-hidden rounded-[8px] border border-slate-200/90 bg-white/95 shadow-2xl backdrop-blur-md dark:border-white/[0.12] dark:bg-[#12141a]/95 animate-in fade-in zoom-in-95 duration-150">
+      <div className="relative w-full max-w-xl overflow-hidden rounded-[8px] border border-border bg-background-subtle/95 shadow-2xl backdrop-blur-md animate-in fade-in zoom-in-95 duration-150">
         {/* 输入框区域 */}
-        <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5 dark:border-white/[0.08]">
-          <SearchIcon className="size-4 shrink-0 text-neutral-400 dark:text-neutral-500" />
+        <div className="flex items-center gap-3 border-b border-border-muted px-4 py-3.5">
+          <SearchIcon className="size-4 shrink-0 text-foreground-subtle" />
           <input
             ref={inputRef}
             type="text"
@@ -228,9 +228,9 @@ export function CommandPalette() {
             }}
             onKeyDown={handleKeyDown}
             placeholder="输入指令、关键词或标的代码 (如 JLJ, 396)..."
-            className="w-full bg-transparent font-sans text-sm text-foreground-intense placeholder:text-neutral-400 focus:outline-none dark:placeholder:text-neutral-500"
+            className="w-full bg-transparent font-sans text-sm text-foreground-intense placeholder:text-foreground-subtle focus:outline-none"
           />
-          <kbd className="hidden shrink-0 rounded-[3px] border border-slate-200/90 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] text-neutral-500 dark:border-white/[0.1] dark:bg-white/[0.05] sm:inline-block">
+          <kbd className="hidden shrink-0 rounded-[3px] border border-border bg-background-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground-subtle sm:inline-block">
             ESC
           </kbd>
         </div>
@@ -238,14 +238,14 @@ export function CommandPalette() {
         {/* 快捷结果列表 */}
         <div
           ref={listRef}
-          className="max-h-[360px] overflow-y-auto p-2 scrollbar-none divide-y divide-slate-100/50 dark:divide-white/[0.04]"
+          className="max-h-[360px] overflow-y-auto p-2 scrollbar-none divide-y divide-border-muted/60"
         >
           {filteredItems.length === 0 ? (
             <div className="py-10 text-center">
-              <p className="font-mono text-xs text-neutral-400 dark:text-neutral-500">
+              <p className="font-mono text-xs text-foreground-subtle">
                 未检索到与 &quot;{query}&quot; 匹配的指令或挂牌标的
               </p>
-              <p className="mt-1 text-[11px] text-neutral-400">
+              <p className="mt-1 text-[11px] text-foreground-subtle/80">
                 按回车直接进入市集大厅查看全量检索结果
               </p>
             </div>
@@ -259,21 +259,21 @@ export function CommandPalette() {
                   onMouseEnter={() => setSelectedIndex(index)}
                   className={`group flex cursor-pointer items-center justify-between rounded-[4px] px-3 py-2 transition-colors ${
                     active
-                      ? "bg-primary/10 text-primary dark:bg-blue-500/15 dark:text-blue-400"
-                      : "text-neutral-700 hover:bg-slate-50 dark:text-neutral-200 dark:hover:bg-white/[0.04]"
+                      ? "bg-primary-subtle text-primary-strong dark:text-primary"
+                      : "text-foreground-strong hover:bg-background-muted"
                   }`}
                 >
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 text-xs font-semibold">
                       <span className="truncate">{item.title}</span>
                       {item.category === "SEARCH" ? (
-                        <span className="rounded-[2px] bg-primary/15 px-1 font-mono text-[9px] font-bold text-primary dark:text-blue-300">
+                        <span className="rounded-[2px] bg-primary/15 px-1 font-mono text-[9px] font-bold text-primary">
                           SEARCH
                         </span>
                       ) : null}
                     </p>
                     {item.subtitle ? (
-                      <p className="mt-0.5 truncate font-sans text-[11px] text-neutral-400 dark:text-neutral-500">
+                      <p className="mt-0.5 truncate font-sans text-[11px] text-foreground-subtle">
                         {item.subtitle}
                       </p>
                     ) : null}
@@ -281,11 +281,11 @@ export function CommandPalette() {
 
                   <div className="flex shrink-0 items-center gap-2 ms-3">
                     {item.shortcut ? (
-                      <kbd className="rounded-[3px] border border-slate-200/80 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] text-neutral-500 dark:border-white/[0.08] dark:bg-white/[0.05]">
+                      <kbd className="rounded-[3px] border border-border bg-background-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground-subtle">
                         {item.shortcut}
                       </kbd>
                     ) : null}
-                    <ArrowRightIcon className={`size-3 transition-transform ${active ? "translate-x-0.5 text-primary dark:text-blue-400" : "opacity-0"}`} />
+                    <ArrowRightIcon className={`size-3 transition-transform ${active ? "translate-x-0.5 text-primary" : "opacity-0"}`} />
                   </div>
                 </div>
               );
@@ -294,7 +294,7 @@ export function CommandPalette() {
         </div>
 
         {/* 底部键盘指引条 */}
-        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-4 py-2 font-mono text-[10px] text-neutral-400 dark:border-white/[0.06] dark:bg-[#0e0f14]/80">
+        <div className="flex items-center justify-between border-t border-border-muted bg-background-muted/70 px-4 py-2 font-mono text-[10px] text-foreground-subtle">
           <div className="flex items-center gap-3">
             <span>↑↓ 切换选择</span>
             <span>↵ 执行确认</span>

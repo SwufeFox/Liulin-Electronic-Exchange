@@ -174,7 +174,7 @@ export default function EmailHelpPage() {
             <span>→</span>
             <span className="rounded-[4px] border border-primary/30 bg-primary/10 px-2 py-1 text-primary">二次验证 (短信/微信/论客)</span>
             <span>→</span>
-            <span className="rounded-[4px] border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-emerald-700 dark:text-emerald-400">成功进入收件箱</span>
+            <span className="rounded-[4px] border border-success/30 bg-success-subtle px-2 py-1 text-success-strong dark:text-success">成功进入收件箱</span>
           </div>
           <p className="mt-3 text-xs leading-[1.72] text-foreground-muted">
             对于留学生或无法接收短信的同学，学校通知中明确支持微信、论客 App 或绑定第三方备用邮箱接收验证码。
@@ -241,7 +241,7 @@ export default function EmailHelpPage() {
             │<br />
             └───(将 6 位验证码填回 LLeeX)──▶ 校验通过 · 授予校园认证 ✓
           </div>
-          <div className="mt-3 rounded-[4px] border border-emerald-500/20 bg-emerald-500/[0.04] p-3 text-xs leading-[1.72] text-emerald-900 dark:text-emerald-300">
+          <div className="mt-3 rounded-[4px] border border-success/20 bg-success-subtle/40 p-3 text-xs leading-[1.72] text-success-emphasis dark:text-success">
             <strong>安全第一准则：</strong> LLeeX 绝不需要、也绝不要求你输入西财邮箱密码或网络账号密码。平台仅验证发送至该邮箱的一次性验证码是否正确。
           </div>
         </section>
@@ -273,8 +273,8 @@ export default function EmailHelpPage() {
           <p className="mt-3 text-sm leading-[1.72] text-foreground-muted">
             LLeeX 的校园认证证明的是：<strong>当前账号的所有者对一个合法的西财学生邮箱拥有实际控制权</strong>。
           </p>
-          <div className="mt-3 rounded-[4px] border border-amber-500/20 bg-amber-500/[0.04] p-3 text-xs leading-[1.72] text-foreground-muted">
-            <span className="font-semibold text-amber-800 dark:text-amber-300">重要边界提示：校园认证 ≠ 现实实名担保</span>
+          <div className="mt-3 rounded-[4px] border border-warning/20 bg-warning-subtle/40 p-3 text-xs leading-[1.72] text-foreground-muted">
+            <span className="font-semibold text-warning-strong dark:text-warning">重要边界提示：校园认证 ≠ 现实实名担保</span>
             <p className="mt-1">
               它不表示 LLeeX 采集或掌握了用户的身份证信息、真实姓名、实时学籍、年级专业，亦不代表平台为该用户的挂牌品质、人格信用或交易履约能力提供任何连带保证。
             </p>
@@ -306,7 +306,7 @@ export default function EmailHelpPage() {
             <h2 className="text-lg font-bold tracking-tight text-foreground-intense">
               9. 可以在 Outlook、Foxmail 等客户端使用吗？
             </h2>
-            <span className="rounded-[4px] bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+            <span className="rounded-[4px] bg-warning-subtle px-1.5 py-0.5 font-mono text-[10px] font-semibold text-warning-strong dark:text-warning">
               包含 993/995 端口说明
             </span>
           </div>
@@ -330,19 +330,19 @@ export default function EmailHelpPage() {
                   <td className="px-3 py-2 font-bold text-foreground-intense">SMTP (发信)</td>
                   <td className="px-3 py-2">smail.swufe.edu.cn</td>
                   <td className="px-3 py-2">25 / 465 (SSL)</td>
-                  <td className="px-3 py-2 text-emerald-600 dark:text-emerald-400">25 / 465 (SSL)</td>
+                  <td className="px-3 py-2 text-success-strong dark:text-success">25 / 465 (SSL)</td>
                 </tr>
                 <tr>
                   <td className="px-3 py-2 font-bold text-foreground-intense">POP3 (收信)</td>
                   <td className="px-3 py-2">smail.swufe.edu.cn</td>
-                  <td className="px-3 py-2 text-amber-700 dark:text-amber-400">110 / 993 (注：页面疑有笔误)</td>
-                  <td className="px-3 py-2 text-emerald-600 dark:text-emerald-400">110 / 995 (SSL 标准)</td>
+                  <td className="px-3 py-2 text-warning-strong dark:text-warning">110 / 993 (注：页面疑有笔误)</td>
+                  <td className="px-3 py-2 text-success-strong dark:text-success">110 / 995 (SSL 标准)</td>
                 </tr>
                 <tr>
                   <td className="px-3 py-2 font-bold text-foreground-intense">IMAP (推荐收信)</td>
                   <td className="px-3 py-2">smail.swufe.edu.cn</td>
-                  <td className="px-3 py-2 text-amber-700 dark:text-amber-400">143 / 995 (注：页面疑有笔误)</td>
-                  <td className="px-3 py-2 text-emerald-600 dark:text-emerald-400">143 / 993 (SSL 标准)</td>
+                  <td className="px-3 py-2 text-warning-strong dark:text-warning">143 / 995 (注：页面疑有笔误)</td>
+                  <td className="px-3 py-2 text-success-strong dark:text-success">143 / 993 (SSL 标准)</td>
                 </tr>
               </tbody>
             </table>

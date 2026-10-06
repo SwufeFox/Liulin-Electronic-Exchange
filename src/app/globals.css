@@ -273,36 +273,33 @@
   }
 }
 
-/* 品牌级视觉原语：所有页面共享同一套空间、表面和运动语言。 */
-.lee-surface {
-  border: 1px solid var(--border);
-  background: var(--background-subtle);
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
+/* 卡片基础原语：所有列表卡片共用同一套边框、表面与悬浮语言。 */
 .lee-card {
   position: relative;
   border: 1px solid var(--border);
   background: var(--background-subtle);
   border-radius: var(--radius);
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease,
+    transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .lee-card:hover {
   border-color: var(--border-emphasis);
-  background: var(--background-muted)/30;
+  background: color-mix(in oklab, var(--background-muted) 30%, var(--background-subtle));
+  box-shadow: var(--lee-shadow-sm);
 }
 
-.lee-card-interactive {
-  position: relative;
+/* 品牌级视觉原语：所有页面共享同一套空间、表面和运动语言。 */
+.lee-surface {
   border: 1px solid var(--border);
   background: var(--background-subtle);
-  border-radius: var(--radius);
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.lee-card-interactive:hover {
-  border-color: var(--border-strong);
-  background: var(--background-muted)/20;
 }
 
 .lee-hero-glow {

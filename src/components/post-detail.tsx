@@ -193,26 +193,26 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
         </Alert>
       ) : null}
 
-      <nav className="mb-7 flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+      <nav className="mb-7 flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-foreground-subtle">
         <Link href={MARKET_PATH} prefetch={false} className="hover:text-primary transition-colors">
           市集
         </Link>
-        <span className="text-neutral-300 dark:text-neutral-700">/</span>
+        <span className="text-border-emphasis">/</span>
         <Link href={marketKindHref} prefetch={false} className="hover:text-primary transition-colors">
           {kindMeta.label}
         </Link>
         {post.course ? (
           <>
-            <span className="text-neutral-300 dark:text-neutral-700">/</span>
-            <span className="text-neutral-500 dark:text-neutral-400">{post.course.name}</span>
+            <span className="text-border-emphasis">/</span>
+            <span className="text-foreground-muted">{post.course.name}</span>
           </>
         ) : null}
-        <span className="text-neutral-300 dark:text-neutral-700">/</span>
-        <span className="truncate font-sans font-medium text-neutral-800 dark:text-neutral-200">{post.title}</span>
+        <span className="text-border-emphasis">/</span>
+        <span className="truncate font-sans font-medium text-foreground-intense">{post.title}</span>
       </nav>
 
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <article className="min-w-0 rounded-xl border border-slate-200/80 bg-background-subtle p-5 dark:border-white/[0.08] sm:p-8">
+        <article className="lee-card min-w-0 p-5 sm:p-8">
           {post.coverImageUrl ? (
             <Card className="mb-5" inset={false}>
               <CardMedia>
@@ -226,7 +226,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge
               variant={KIND_BADGE[post.kind as PostKind] ?? "primary"}
-              className="border border-primary/30 dark:border-blue-400/40 font-medium"
+              className="font-medium"
             >
               {kindMeta.label}
             </Badge>
@@ -234,7 +234,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
               <Badge
                 variant="outline"
                 size="sm"
-                className="border-slate-300 bg-slate-50/80 text-foreground-strong dark:border-slate-700 dark:bg-slate-800/80 dark:text-neutral-100 font-medium"
+                className="border-border bg-background-muted/80 text-foreground-strong font-medium"
                 render={
                   <Link
                     href={`${MARKET_PATH}${toSearchString({ category: post.category.slug })}`}
@@ -250,18 +250,18 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
               <Badge
                 variant="soft"
                 size="sm"
-                className="border border-slate-200/90 text-foreground-strong dark:border-slate-700 dark:bg-slate-800/70 dark:text-neutral-200"
+                className="border-border-muted text-foreground-strong"
               >
                 {typeLabel}
               </Badge>
             ) : null}
             {isGoods && post.stock <= 0 ? (
-              <Badge variant="error" size="sm" className="border border-red-300 dark:border-red-800/60 font-medium">
+              <Badge variant="error" size="sm" className="font-medium">
                 已售罄
               </Badge>
             ) : null}
             {post.pinned ? (
-              <Badge variant="warning" size="sm" className="border border-amber-300 dark:border-amber-800/60 font-medium">
+              <Badge variant="warning" size="sm" className="font-medium">
                 置顶
               </Badge>
             ) : null}
@@ -339,7 +339,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
                   key={tag.id}
                   variant="outline"
                   size="sm"
-                  className="border-slate-300 bg-slate-50/70 text-foreground-muted hover:border-primary/50 hover:text-primary dark:border-slate-700 dark:bg-slate-800/80 dark:text-neutral-200 dark:hover:border-primary transition-colors"
+                  className="text-foreground-muted hover:border-primary/50 hover:text-primary transition-colors"
                   render={<Link href={`${MARKET_PATH}${toSearchString({ tag: tag.slug })}`} prefetch={false} />}
                 >
                   #{tag.name}
@@ -464,7 +464,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
             </div>
 
             {asset ? (
-              <div className="mt-4 flex items-center gap-3 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 dark:border-border/80 dark:bg-background-muted/60">
+              <div className="mt-4 flex items-center gap-3 rounded-lg border border-border bg-background-muted/60 p-3">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-subtle text-primary font-mono text-[11px] font-bold uppercase border border-primary/20">
                   {asset.fileName.split(".").pop() || "FILE"}
                 </span>
@@ -474,7 +474,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
                   </p>
                   <p className="mt-0.5 font-mono text-[11px] text-foreground-muted">
                     <span className="font-medium text-foreground-strong">{formatBytes(asset.sizeBytes)}</span>
-                    <span className="mx-1.5 text-slate-300 dark:text-border">·</span>
+                    <span className="mx-1.5 text-border-emphasis">·</span>
                     <span>已下载 <strong className="font-semibold text-foreground-strong">{formatCount(asset.downloadCount)}</strong> 次</span>
                   </p>
                 </div>
@@ -517,17 +517,17 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
             ) : null}
             <div className="mt-3 flex flex-wrap gap-1.5 text-xs text-foreground-subtle">
               {post.author.college ? (
-                <span className="rounded border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-[11px] text-foreground-muted dark:border-border dark:bg-background-muted">
+                <span className="rounded border border-border bg-background-muted px-2 py-0.5 text-[11px] text-foreground-muted">
                   {post.author.college}
                 </span>
               ) : null}
               {post.author.major ? (
-                <span className="rounded border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-[11px] text-foreground-muted dark:border-border dark:bg-background-muted">
+                <span className="rounded border border-border bg-background-muted px-2 py-0.5 text-[11px] text-foreground-muted">
                   {post.author.major}
                 </span>
               ) : null}
               {post.author.grade ? (
-                <span className="rounded border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-[11px] text-foreground-muted dark:border-border dark:bg-background-muted">
+                <span className="rounded border border-border bg-background-muted px-2 py-0.5 text-[11px] text-foreground-muted">
                   {post.author.grade}
                 </span>
               ) : null}

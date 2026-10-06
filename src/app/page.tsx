@@ -38,7 +38,7 @@ const FEED_TABS = [
 
 function SubstituteQuoteCard({ quote }: { quote: SubstituteQuote }) {
   return (
-    <article className="group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:shadow-sm hover:border-slate-300 hover:-translate-y-[1px] dark:border-border/70 dark:bg-background-subtle dark:hover:border-border-emphasis dark:hover:bg-background-muted/30 transition-all duration-200 animate-fade-in">
+    <article className="lee-card group relative flex flex-col justify-between p-5 hover:-translate-y-[1px] animate-fade-in">
       <div>
         <div className="flex items-start justify-between gap-4">
           <h3 className="min-w-0 flex-1 text-[16px] sm:text-[17px] font-bold leading-[1.35] tracking-tight text-foreground-intense transition-colors group-hover:text-primary">
@@ -60,18 +60,18 @@ function SubstituteQuoteCard({ quote }: { quote: SubstituteQuote }) {
         </div>
 
         {quote.summary ? (
-          <p className="mt-1.5 line-clamp-2 text-[13px] leading-[1.7] text-neutral-500 dark:text-neutral-400 font-normal">
+          <p className="mt-1.5 line-clamp-2 text-[13px] leading-[1.7] text-foreground-muted font-normal">
             {quote.summary}
           </p>
         ) : null}
       </div>
 
-      <div className="mt-5 flex items-center justify-between text-[12px] text-foreground-subtle pt-3 border-t border-slate-100/90 dark:border-white/[0.06]">
+      <div className="mt-5 flex items-center justify-between text-[12px] text-foreground-subtle pt-3 border-t border-border-muted">
         <div className="flex min-w-0 items-center gap-2">
           <UserAvatar user={quote.author} size="sm" />
           <span className="truncate font-medium text-foreground-muted">{quote.author.displayName}</span>
-          <span className="text-slate-300 dark:text-border">·</span>
-          <span className="truncate font-mono text-[11px] text-neutral-400 dark:text-neutral-500">
+          <span className="text-border-emphasis">·</span>
+          <span className="truncate font-mono text-[11px]">
             {SUB_SIDE_META[quote.side].label} · {quote.date} · {quote.slot.sessionLabel}第{quote.slot.ticker}节
           </span>
         </div>
@@ -117,15 +117,15 @@ export default async function HomePage({
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-20 pt-6 sm:px-6">
-      {/* 视觉主锚点：浅色为「图纸蓝」纸面，深色为群青底，共用经纬金融坐标纹理与戏剧性尺度排版 */}
-      <section className="relative overflow-hidden rounded-2xl border border-[#d6e3f3] bg-gradient-to-b from-[#f7fafe] via-[#f1f6fd] to-[#ebf3fc] px-6 py-12 text-center shadow-sm sm:py-16 sm:px-10 dark:border-white/[0.08] dark:from-[#090f1e] dark:via-[#070c18] dark:to-[#050812] dark:shadow-2xl">
+      {/* 视觉主锚点：浅色为纸面，深色为墨底，共用柳绿经纬金融坐标纹理与戏剧性尺度排版 */}
+      <section className="lee-hero-glow relative overflow-hidden rounded-2xl border border-border px-6 py-6 text-center shadow-sm sm:py-16 sm:px-10">
         {/* 背景 1：微妙的径向中心漫射光源 */}
-        <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 size-96 rounded-full bg-blue-500/10 blur-3xl select-none dark:bg-blue-600/15" />
+        <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 size-96 rounded-full bg-primary/10 blur-3xl select-none dark:bg-primary/15" />
 
         {/* 背景 2：金融交易所矢量经纬线与斐波那契网格刻度 */}
         <svg
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 size-full stroke-blue-600/[0.09] select-none dark:stroke-blue-400/[0.07] [mask-image:radial-gradient(ellipse_60%_60%_at_50%_50%,#000_70%,transparent_100%)]"
+          className="pointer-events-none absolute inset-0 size-full stroke-primary/[0.1] select-none dark:stroke-primary/[0.08] [mask-image:radial-gradient(ellipse_60%_60%_at_50%_50%,#000_70%,transparent_100%)]"
         >
           <defs>
             <pattern id="exchange-grid" width="32" height="32" patternUnits="userSpaceOnUse">
@@ -138,28 +138,28 @@ export default async function HomePage({
         </svg>
 
         {/* 经纬度地理坐标与终端版本（右上角微印章） */}
-        <div className="absolute right-4 top-3 hidden font-mono text-[9px] tracking-widest text-blue-700/45 uppercase sm:block select-none dark:text-blue-300/40">
+        <div className="absolute right-4 top-3 hidden font-mono text-[9px] tracking-widest text-foreground-subtle/60 uppercase sm:block select-none">
           LAT 30.68° N · LON 103.82° E
         </div>
 
         <div className="relative z-10 mx-auto max-w-xl">
           {/* 状态徽标 Pill：999px 全圆角，与硬朗 6px 卡片形成有意识的层级对抗 */}
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-600/25 bg-blue-600/[0.07] px-3.5 py-1 font-mono text-[11px] font-medium tracking-[0.12em] text-blue-700 select-none shadow-2xs backdrop-blur-xs dark:border-blue-400/25 dark:bg-blue-500/10 dark:text-blue-300">
-            <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary-subtle px-3.5 py-1 font-mono text-[11px] font-medium tracking-[0.12em] text-primary-strong select-none backdrop-blur-xs dark:text-primary">
+            <span className="size-1.5 rounded-full bg-success animate-pulse-subtle" />
             <span>LLeeX · 柳林电子交易所</span>
           </div>
 
           {/* 主标题：戏剧性超大字号 (34-44px) + 紧凑字间距 (-0.035em) */}
-          <h1 className="mt-4 text-2xl sm:text-[42px] font-extrabold tracking-[-0.035em] text-[#0b1b33] leading-[1.18] dark:text-white">
+          <h1 className="mt-3 sm:mt-4 text-2xl sm:text-[42px] font-extrabold tracking-[-0.035em] text-foreground-intense leading-[1.18] dark:text-white">
             流通学业智慧与校园资产
           </h1>
 
           {/* 副标题：收细缩紧 (13-14px)，强化排版比例反差与呼吸感 */}
-          <p className="mt-3 max-w-lg mx-auto text-xs sm:text-[14px] font-normal leading-relaxed text-slate-500 tracking-wide dark:text-blue-200/70">
+          <p className="mt-2 sm:mt-3 max-w-lg mx-auto text-xs sm:text-[14px] font-normal leading-relaxed text-foreground-muted tracking-wide">
             西财学子自营的课程真题、自制笔记、实物闲置与全日双向代课行情。
           </p>
 
-          <div className="mt-7.5 sm:mt-8">
+          <div className="mt-5 sm:mt-8">
             <SearchForm
               action="/market"
               size="md"
@@ -167,14 +167,14 @@ export default async function HomePage({
               placeholder="按课程代码 (JLJ/FIN)、资料或闲置搜索…"
             />
 
-            <div className="mt-4.5 flex flex-wrap items-center justify-center gap-1.5 overflow-x-auto py-0.5 text-xs no-scrollbar">
-              <span className="shrink-0 font-mono text-[11px] text-slate-400 me-1 dark:text-blue-300/60">热门标的:</span>
+            <div className="mt-3 sm:mt-4.5 flex flex-wrap items-center justify-center gap-1.5 overflow-x-auto py-0.5 text-xs no-scrollbar">
+              <span className="shrink-0 font-mono text-[11px] text-foreground-subtle/80 me-1">热门标的:</span>
               {HOT_TAGS.map((tag) => (
                 <Link
                   key={tag.label}
                   href={tag.href}
                   prefetch={false}
-                  className="shrink-0 rounded-lg border border-slate-200/90 bg-white/90 px-2.5 py-1 font-mono text-[11px] text-slate-600 shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-white hover:text-primary hover:shadow-xs dark:border-white/10 dark:bg-white/[0.04] dark:text-blue-100/75 dark:hover:border-primary/40 dark:hover:bg-white/[0.08] dark:hover:text-white"
+                  className="shrink-0 rounded-lg border border-border bg-background-subtle px-2.5 py-1 font-mono text-[11px] text-foreground-muted shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary hover:shadow-xs"
                 >
                   {tag.label}
                 </Link>
@@ -186,7 +186,7 @@ export default async function HomePage({
 
       {/* 动态 Feed 流：轻量分类 Tab 与双列卡片流 */}
       <section className="mt-8" aria-label="校园动态流">
-        <div className="flex flex-col gap-3 border-b border-slate-200/80 sm:flex-row sm:items-end sm:justify-between dark:border-white/[0.08]">
+        <div className="flex flex-col gap-3 border-b border-border sm:flex-row sm:items-end sm:justify-between">
           <div className="flex items-end gap-6 overflow-x-auto scrollbar-none">
             {FEED_TABS.map((tab) => {
               const isActive = activeTab === tab.key;
@@ -198,8 +198,8 @@ export default async function HomePage({
                   className={cn(
                     "relative shrink-0 pb-2.5 text-[13px] transition-colors",
                     isActive
-                      ? "font-semibold text-primary after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:bg-primary dark:text-primary dark:after:bg-primary"
-                      : "font-medium text-neutral-400 hover:text-neutral-900 dark:text-neutral-500 dark:hover:text-neutral-100",
+                      ? "font-semibold text-primary after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:bg-primary"
+                      : "font-medium text-foreground-subtle hover:text-foreground-intense",
                   )}
                 >
                   {tab.label}

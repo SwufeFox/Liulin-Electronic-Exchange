@@ -24,8 +24,8 @@ export function PriceFigure({
           size === "detail" ? "text-xs px-2.5 py-1" : "text-[11px]"
         } ${
           freeLabel === "人情"
-            ? "border-amber-200/80 bg-amber-50 text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-300"
-            : "border-emerald-200/80 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-300"
+            ? "border-warning/30 bg-warning-subtle text-warning-emphasis"
+            : "border-success/30 bg-success-subtle text-success-emphasis"
         } ${className}`}
       >
         {freeLabel}
@@ -39,26 +39,26 @@ export function PriceFigure({
   return (
     <span className={`inline-flex items-baseline justify-end leading-none ${className}`}>
       <span
-        className={`font-normal text-neutral-400 dark:text-neutral-500 ${
+        className={`font-normal text-foreground-subtle ${
           size === "detail" ? "me-0.5 text-sm" : "me-0.5 text-xs"
         }`}
       >
         ¥
       </span>
       <span
-        className={`font-mono font-bold tracking-tight text-neutral-900 dark:text-neutral-100 ${
+        className={`font-mono font-bold tracking-tight text-foreground-intense ${
           size === "detail" ? "text-3xl" : "text-[17px]"
         }`}
       >
         {amount}
       </span>
       {suffix ? (
-        <span className="ms-0.5 font-mono text-[11px] font-normal text-neutral-500 dark:text-neutral-400">
+        <span className="ms-0.5 font-mono text-[11px] font-normal text-foreground-subtle">
           {suffix}
         </span>
       ) : null}
       {note ? (
-        <span className="ms-1 rounded border border-sky-200/70 bg-sky-50 px-1 py-0.5 text-[10px] font-medium text-sky-700 dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-300">
+        <span className="ms-1 rounded border border-info/30 bg-info-subtle px-1 py-0.5 text-[10px] font-medium text-info-emphasis">
           {note}
         </span>
       ) : null}

@@ -93,12 +93,12 @@ export function PostCard({
   if (isGoods && post.coverImageUrl) {
     return (
       <article
-        className={`group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:shadow-sm hover:-translate-y-[1px] transition-all duration-200 hover:border-slate-300 hover:bg-slate-50/40 dark:border-border/70 dark:bg-background-subtle dark:hover:border-border-emphasis dark:hover:bg-background-muted/30 animate-fade-in ${
-          soldOut ? "opacity-60 bg-slate-50/50" : ""
+        className={`lee-card group relative flex flex-col justify-between p-5 hover:-translate-y-[1px] animate-fade-in ${
+          soldOut ? "opacity-60" : ""
         } ${className}`}
       >
         <div className="flex gap-4">
-          <div className="relative size-20 sm:size-24 shrink-0 overflow-hidden rounded-lg bg-slate-100 border border-slate-200/60 dark:bg-background-muted dark:border-border/60">
+          <div className="relative size-20 sm:size-24 shrink-0 overflow-hidden rounded-lg bg-background-muted border border-border/60">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={post.coverImageUrl}
@@ -119,7 +119,7 @@ export function PostCard({
                   <span className="font-semibold tracking-wider text-foreground-subtle/80">
                     № {formatPostNo(post.seq).replace("#", "")}
                   </span>
-                  <span className="text-slate-300 dark:text-border">·</span>
+                  <span className="text-border-emphasis">·</span>
                   <span className="font-sans text-[12px] truncate">{metaTag}</span>
                 </div>
                 <span className="shrink-0 font-mono text-[17px] font-bold text-foreground-intense">
@@ -143,7 +143,7 @@ export function PostCard({
               ) : null}
             </div>
 
-            <div className="mt-3 flex items-center justify-between text-[12px] sm:text-[13px] text-foreground-subtle pt-2 border-t border-slate-100 dark:border-border/40">
+            <div className="mt-3 flex items-center justify-between text-[12px] sm:text-[13px] text-foreground-subtle pt-2 border-t border-border-muted">
               {!personal ? (
                 <div className="flex min-w-0 items-center gap-2">
                   <UserAvatar user={post.author} size="sm" />
@@ -166,8 +166,8 @@ export function PostCard({
   // 2. 标准卡片（资料、需求、经验、普通闲置等）
   return (
     <article
-      className={`group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:shadow-sm hover:-translate-y-[1px] transition-all duration-200 hover:border-slate-300 hover:bg-slate-50/40 dark:border-border/70 dark:bg-background-subtle dark:hover:border-border-emphasis dark:hover:bg-background-muted/30 animate-fade-in ${
-        soldOut ? "opacity-60 bg-slate-50/50" : ""
+      className={`lee-card group relative flex flex-col justify-between p-5 hover:-translate-y-[1px] animate-fade-in ${
+        soldOut ? "opacity-60" : ""
       } ${className}`}
     >
       <div>
@@ -177,7 +177,7 @@ export function PostCard({
             <span className="font-semibold tracking-wider text-foreground-subtle/80">
               № {formatPostNo(post.seq).replace("#", "")}
             </span>
-            <span className="text-slate-300 dark:text-border">·</span>
+            <span className="text-border-emphasis">·</span>
             <span className="font-sans text-[12px] text-foreground-subtle truncate">
               {metaTag}
             </span>
@@ -242,7 +242,7 @@ export function PostCard({
       </div>
 
       {/* 第 4 层：单字印章头像 + 作者 + 时间，严格共线 */}
-      <div className="relative z-10 mt-4 flex items-center justify-between text-[12px] sm:text-[13px] text-foreground-subtle pt-3 border-t border-slate-100 dark:border-border/40">
+      <div className="relative z-10 mt-4 flex items-center justify-between text-[12px] sm:text-[13px] text-foreground-subtle pt-3 border-t border-border-muted">
         <div className="flex min-w-0 items-center gap-2">
           {!personal ? (
             <>

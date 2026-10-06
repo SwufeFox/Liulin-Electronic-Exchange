@@ -37,12 +37,12 @@ export function LikeButton({
         className={cn(
           "gap-1.5 transition-all",
           liked
-            ? "border-rose-300/80 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-800/70 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/60 font-semibold shadow-2xs"
-            : "text-foreground-muted hover:text-foreground-intense hover:border-slate-300 dark:hover:border-border-emphasis",
+            ? "border-error/30 bg-error-subtle text-error-strong hover:bg-error-soft font-semibold shadow-2xs"
+            : "text-foreground-muted hover:text-foreground-intense hover:border-border-emphasis",
         )}
       >
         {liked ? (
-          <HeartFilledIcon className="size-3.5 text-rose-600 dark:text-rose-400" />
+          <HeartFilledIcon className="size-3.5 text-error" />
         ) : (
           <HeartIcon className="size-3.5 text-foreground-subtle" />
         )}
@@ -75,12 +75,12 @@ export function FavoriteButton({
         className={cn(
           "gap-1.5 transition-all",
           favorited
-            ? "border-amber-300/80 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60 font-semibold shadow-2xs"
-            : "text-foreground-muted hover:text-foreground-intense hover:border-slate-300 dark:hover:border-border-emphasis",
+            ? "border-warning/30 bg-warning-subtle text-warning-strong hover:bg-warning-soft font-semibold shadow-2xs"
+            : "text-foreground-muted hover:text-foreground-intense hover:border-border-emphasis",
         )}
       >
         {favorited ? (
-          <StarFilledIcon className="size-3.5 text-amber-500 dark:text-amber-400" />
+          <StarFilledIcon className="size-3.5 text-warning" />
         ) : (
           <StarIcon className="size-3.5 text-foreground-subtle" />
         )}

@@ -47,8 +47,8 @@ export default function EuraPage() {
       </header>
 
       {/* 平台免责前言声明 Card */}
-      <div className="mt-6 rounded-[6px] border border-amber-500/20 bg-amber-500/[0.04] p-4 text-sm leading-[1.72] text-foreground-intense dark:border-amber-400/25 dark:bg-amber-400/[0.06]">
-        <p className="font-medium text-amber-900 dark:text-amber-200">
+      <div className="mt-6 rounded-[6px] border border-warning/20 bg-warning-subtle/40 p-4 text-sm leading-[1.72] text-foreground-intense">
+        <p className="font-medium text-warning-emphasis dark:text-warning">
           核心中立定位提示
         </p>
         <p className="mt-1 text-xs text-foreground-muted sm:text-sm">
@@ -228,8 +228,8 @@ export default function EuraPage() {
           <p className="mt-3 text-sm leading-[1.72] text-foreground-muted">
             LLeeX 不设置平台资金池、交易余额、用户充值账户、平台担保支付或资金托管服务。用户之间产生的付款、退款、押金或其他资金往来，均由当事双方自行完成。
           </p>
-          <div className="mt-3 rounded-[4px] border border-amber-500/20 bg-amber-500/[0.04] p-3 text-xs leading-relaxed text-foreground-muted">
-            <span className="font-semibold text-amber-800 dark:text-amber-300">防骗警示：用户应警惕异常资金要求，包括但不限于：</span>
+          <div className="mt-3 rounded-[4px] border border-warning/20 bg-warning-subtle/40 p-3 text-xs leading-relaxed text-foreground-muted">
+            <span className="font-semibold text-warning-strong dark:text-warning">防骗警示：用户应警惕异常资金要求，包括但不限于：</span>
             <ul className="mt-1 list-disc ps-4 space-y-0.5">
               <li>在交付前要求支付明显异常的大额预付款；</li>
               <li>要求支付所谓“保证金”、“认证费”或“解冻资金”；</li>
@@ -253,8 +253,8 @@ export default function EuraPage() {
             LLeeX 支持正常的学习资料分享、课程经验交流与同学之间的学习互助，但不得被用于规避课程要求、考试纪律或学术诚信规范。
           </p>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-[4px] border border-emerald-500/20 bg-emerald-500/[0.04] p-3 text-xs text-foreground-muted">
-              <span className="font-semibold text-emerald-800 dark:text-emerald-300">✓ 鼓励与允许分享：</span>
+            <div className="rounded-[4px] border border-success/20 bg-success-subtle/40 p-3 text-xs text-foreground-muted">
+              <span className="font-semibold text-success-strong dark:text-success">✓ 鼓励与允许分享：</span>
               <ul className="mt-1 list-disc ps-4 space-y-0.5">
                 <li>自行整理的课程笔记与复习总结</li>
                 <li>个人学习经验、学习方法与习题整理</li>
