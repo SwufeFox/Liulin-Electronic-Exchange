@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../lib/db";
 import { shortId } from "../lib/slug";
-import { isStaff } from "../lib/domain";
+import { isDeliveryType, isStaff } from "../lib/domain";
 import type { DeliveryType } from "../lib/domain";
 import { notifyCounterparty } from "./notices";
 
@@ -143,6 +143,9 @@ export async function createOrderForUser(input: CreateOrderInput): Promise<Trade
   // 代课的「库存」是剩余名额，与实物共用同一套占用 / 回补机制。
   const isSubstitute = post.kind === "SUBSTITUTE";
   const isStocked = isGoods || isSubstitute;
+  if (isStocked && input.deliveryType !== undefined && !isDeliveryType(input.deliveryType)) {
+    return { ok: false, error: "请选择有效的交付方式。" };
+  }
   if (isStocked && post.stock <= 0) {
     return {
       ok: false,

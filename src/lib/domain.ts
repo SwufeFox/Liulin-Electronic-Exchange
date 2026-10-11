@@ -93,6 +93,9 @@ export const ORDER_STATUS_META: Record<
 
 export const DELIVERY_TYPES = ["DOWNLOAD", "MEETUP", "EXPRESS", "ONLINE"] as const;
 export type DeliveryType = (typeof DELIVERY_TYPES)[number];
+export function isDeliveryType(value: string): value is DeliveryType {
+  return (DELIVERY_TYPES as readonly string[]).includes(value);
+}
 
 export const DELIVERY_TYPE_LABEL: Record<DeliveryType, string> = {
   DOWNLOAD: "数字文件",

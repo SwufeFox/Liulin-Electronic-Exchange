@@ -44,6 +44,9 @@ export async function moderateOpenReport(
     where: { id: reportId, status: "OPEN" },
     select: {
       id: true,
+      targetType: true,
+      targetId: true,
+      postId: true,
       post: {
         select: {
           id: true,
@@ -54,6 +57,10 @@ export async function moderateOpenReport(
     },
   });
   if (!report) return null;
+  const reportPost =
+    report.targetType.toUpperCase() === "POST" && report.postId === report.targetId
+      ? report.post
+      : null;
 
   const handledAt = new Date();
   const claimed = await prisma.$transaction(async (tx) => {
@@ -74,9 +81,9 @@ export async function moderateOpenReport(
     });
     if (updated.count !== 1) return false;
 
-    if (action === "HIDE" && report.post) {
+    if (action === "HIDE" && reportPost) {
       await tx.post.updateMany({
-        where: { id: report.post.id, status: "PUBLISHED" },
+        where: { id: reportPost.id, status: "PUBLISHED" },
         data: {
           status: "HIDDEN",
           hiddenAt: handledAt,
@@ -84,9 +91,9 @@ export async function moderateOpenReport(
         },
       });
     }
-    if (action === "REMOVE" && report.post) {
+    if (action === "REMOVE" && reportPost) {
       await tx.post.updateMany({
-        where: { id: report.post.id, status: { in: ["PUBLISHED", "HIDDEN"] } },
+        where: { id: reportPost.id, status: { in: ["PUBLISHED", "HIDDEN"] } },
         data: {
           status: "REMOVED",
           hiddenAt: handledAt,
@@ -99,8 +106,8 @@ export async function moderateOpenReport(
 
   if (!claimed) return null;
   return {
-    post: report.post ? { id: report.post.id, slug: report.post.slug } : null,
+    post: reportPost ? { id: reportPost.id, slug: reportPost.slug } : null,
     assetStorageKeys:
-      action === "REMOVE" ? report.post?.assets.map((asset) => asset.storageKey) ?? [] : [],
+      action === "REMOVE" ? reportPost?.assets.map((asset) => asset.storageKey) ?? [] : [],
   };
 }

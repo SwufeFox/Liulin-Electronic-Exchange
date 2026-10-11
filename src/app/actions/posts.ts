@@ -10,6 +10,7 @@ import { env, resolveStorageKey } from "@/lib/env";
 import { getCurrentUser } from "@/lib/auth";
 import { buildSlug, shortId, slugify } from "@/lib/slug";
 import { MARKET_PATH } from "@/lib/post-links";
+import { ownerTakedownUpdateWhere } from "@/lib/post-takedown";
 import {
   GOODS_CONDITIONS,
   LICENSES,
@@ -421,7 +422,14 @@ export async function ownerTogglePostTakedownAction(postId: string) {
 
   const post = await prisma.post.findUnique({
     where: { id: postId },
-    select: { id: true, authorId: true, slug: true, status: true, author: { select: { username: true } } },
+    select: {
+      id: true,
+      authorId: true,
+      slug: true,
+      status: true,
+      moderationNote: true,
+      author: { select: { username: true } },
+    },
   });
 
   if (!post) return { error: "挂牌不存在" };
@@ -429,14 +437,21 @@ export async function ownerTogglePostTakedownAction(postId: string) {
     return { error: "无权操作此挂牌" };
   }
 
+  const isOwner = post.authorId === user.id && user.role !== "ADMIN";
   const nextStatus = post.status === "PUBLISHED" ? "HIDDEN" : "PUBLISHED";
-  await prisma.post.update({
-    where: { id: postId },
+  const where = isOwner
+    ? ownerTakedownUpdateWhere(post, user.id)
+    : { id: postId, status: post.status };
+  if (!where) return { error: "此挂牌当前状态不可由所有者恢复" };
+
+  const updated = await prisma.post.updateMany({
+    where,
     data: {
       status: nextStatus,
       hiddenAt: nextStatus === "HIDDEN" ? new Date() : null,
     },
   });
+  if (updated.count !== 1) return { error: "挂牌状态已变化，请刷新后重试" };
 
   revalidatePath(MARKET_PATH);
   revalidatePath(`/u/${user.username}`);

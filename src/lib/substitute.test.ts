@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   addSubstituteDays,
+  isValidSubstituteDate,
   canTakeSubstituteOrder,
   findSubstituteSlot,
   formatSubstituteDate,
@@ -13,6 +14,16 @@ import {
   substituteSpreadCents,
   substituteTotalCents,
 } from "./substitute";
+
+describe("isValidSubstituteDate", () => {
+  test("accepts real calendar dates and rejects malformed or impossible dates", () => {
+    expect(isValidSubstituteDate("2024-02-29")).toBe(true);
+    expect(isValidSubstituteDate("2025-02-29")).toBe(false);
+    expect(isValidSubstituteDate("2025-13-01")).toBe(false);
+    expect(isValidSubstituteDate("2025-2-01")).toBe(false);
+  });
+});
+
 
 describe("getSubstituteSlots", () => {
   test("按上午 4 节、下午 5 节、晚上 3 节生成 15 个连续时段", () => {

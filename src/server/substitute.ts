@@ -4,6 +4,8 @@ import {
   SUBSTITUTE_KIND,
   addSubstituteDays,
   findSubstituteSlot,
+  isValidSubstituteDate,
+  substituteDateKey,
   getSubstituteSlots,
   substituteSpreadCents,
   type SubSide,
@@ -256,6 +258,9 @@ export type SubstituteQuoteInput = {
 export async function createSubstituteQuote(
   input: SubstituteQuoteInput,
 ): Promise<{ ok: true; slug: string } | { ok: false; error: string }> {
+  if (!isValidSubstituteDate(input.date) || input.date < substituteDateKey(new Date())) {
+    return { ok: false, error: "请选择今天或之后的有效交易日期。" };
+  }
   const slot = findSubstituteSlot(input.slotId);
   if (!slot) return { ok: false, error: "请选择一个有效的代课时段。" };
 
@@ -298,7 +303,7 @@ export async function withdrawSubstituteQuote(
   authorId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const updated = await prisma.post.updateMany({
-    where: { id: postId, authorId, kind: SUBSTITUTE_KIND },
+    where: { id: postId, authorId, kind: SUBSTITUTE_KIND, status: "PUBLISHED" },
     data: { status: "REMOVED" },
   });
   if (updated.count === 0) return { ok: false, error: "没有找到这条报价。" };

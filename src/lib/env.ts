@@ -128,13 +128,13 @@ export function resolveDatabasePath(): string {
 /** 上传文件的绝对存储根目录 */
 export function resolveStorageDir(): string {
   if (path.isAbsolute(env.storageDir)) return env.storageDir;
-  return path.resolve(/* turbopackIgnore: true */ process.cwd(), env.storageDir);
+  return path.resolve(/*turbopackIgnore: true*/ process.cwd(), env.storageDir);
 }
 
 /** 解析数据库中的存储键，并拒绝逃逸出上传目录。 */
 export function resolveStorageKey(storageKey: string): string {
-  const root = path.resolve(resolveStorageDir());
-  const resolved = path.resolve(root, storageKey);
+  const root = path.resolve(/*turbopackIgnore: true*/ resolveStorageDir());
+  const resolved = path.resolve(/*turbopackIgnore: true*/ root, storageKey);
   if (resolved !== root && !resolved.startsWith(`${root}${path.sep}`)) {
     throw new Error("非法存储路径");
   }

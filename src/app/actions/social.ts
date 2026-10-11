@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { contributionDelta } from "@/lib/social-contribution";
 import { getCurrentUser } from "@/lib/auth";
 import { postHref, MARKET_PATH } from "@/lib/post-links";
 import { REPORT_REASONS, type ReportReason } from "@/lib/domain";
@@ -45,6 +46,10 @@ export async function toggleLikeAction(formData: FormData) {
 
     if (existing) {
       await tx.like.delete({ where: { id: existing.id } });
+      await tx.user.update({
+        where: { id: user.id },
+        data: { contribution: { increment: contributionDelta("like", false) } },
+      });
       await tx.post.update({
         where: { id: postId },
         data: { likeCount: { decrement: 1 } },
@@ -90,6 +95,10 @@ export async function toggleFavoriteAction(formData: FormData) {
 
     if (existing) {
       await tx.favorite.delete({ where: { id: existing.id } });
+      await tx.user.update({
+        where: { id: user.id },
+        data: { contribution: { increment: contributionDelta("favorite", false) } },
+      });
       await tx.post.update({
         where: { id: postId },
         data: { favoriteCount: { decrement: 1 } },

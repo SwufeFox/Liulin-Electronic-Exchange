@@ -10,7 +10,7 @@ import {
   sendOrderMessage,
   submitReview,
 } from "@/server/orders";
-import type { DeliveryType } from "@/lib/domain";
+import { isDeliveryType } from "@/lib/domain";
 
 export type TradeState = {
   ok?: true;
@@ -38,7 +38,11 @@ export async function createOrderAction(
 
   const postId = String(formData.get("postId") ?? "");
   const quantity = Number(formData.get("quantity") ?? 1);
-  const deliveryType = String(formData.get("deliveryType") ?? "MEETUP") as DeliveryType;
+  const rawDeliveryType = String(formData.get("deliveryType") ?? "MEETUP");
+  if (!isDeliveryType(rawDeliveryType)) {
+    return { error: "请选择有效的交付方式。" };
+  }
+  const deliveryType = rawDeliveryType;
   const contact = String(formData.get("contact") ?? "");
   const address = String(formData.get("address") ?? "");
   const remark = String(formData.get("remark") ?? "");
