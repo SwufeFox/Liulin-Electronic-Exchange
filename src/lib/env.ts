@@ -105,6 +105,9 @@ export const env = {
     post: readRuntimeEnv("NEXT_PUBLIC_ADSENSE_SLOT_POST"),
   },
 
+  /** Worker send_email binding 的已验证发件地址。 */
+  mailFrom: readRuntimeEnv("SMTP_FROM"),
+
   /** 发信配置。未配置时邮件提示只能保存地址，不能真正发出。 */
   smtp: readSmtp(),
 } as const;

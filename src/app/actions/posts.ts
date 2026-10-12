@@ -1,12 +1,12 @@
 "use server";
 
 import { createHash } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { env, resolveStorageKey } from "@/lib/env";
+import { env } from "@/lib/env";
+import { deleteStoredFile, saveStoredFile } from "@/lib/object-storage";
 import { getCurrentUser } from "@/lib/auth";
 import { buildSlug, shortId, slugify } from "@/lib/slug";
 import { MARKET_PATH } from "@/lib/post-links";
@@ -395,13 +395,11 @@ export async function createPostAction(
   });
 
   if (file && fileBuffer) {
-    const absolutePath = resolveStorageKey(storageKey);
     try {
-      await mkdir(path.dirname(absolutePath), { recursive: true });
-      await writeFile(absolutePath, fileBuffer);
+      await saveStoredFile(storageKey, fileBuffer);
     } catch {
       await prisma.post.delete({ where: { id: post.id } }).catch(() => {});
-      await rm(absolutePath, { force: true }).catch(() => undefined);
+      await deleteStoredFile(storageKey).catch(() => undefined);
       return { error: "文件保存失败，请重试或改用外部链接。" };
     }
   }

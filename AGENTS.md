@@ -142,7 +142,7 @@ npm ci && npm run db:push && npm run build && npm run start
 
 `db:push` also regenerates the client and runs the idempotent open-report-key migration (oldest open report per reporter/target wins; later duplicates become rejected). Never run `db:reset` or `db:seed` against staging — both write demo fixtures. Provision the host name and persistent volume outside this repository.
 
-**Cloudflare Workers (vinext) — buildable, not deployable.** `vite.config.ts`, `wrangler.jsonc` and `src/lib/runtime-env*.ts` wire the path up:
+**Cloudflare Workers (vinext) — bundle built; account deployment not verified.** `vite.config.ts`, `wrangler.jsonc` and `src/lib/runtime-env*.ts` wire the path up:
 
 ```bash
 npx vinext check
@@ -150,7 +150,9 @@ npm run build:vinext
 npx wrangler deploy --dry-run --config dist/server/wrangler.json
 ```
 
-The dry run validates the bundle only; `npm run deploy:vinext` exists but must not be run. The Worker config binds static assets (`ASSETS`) alone — Prisma still goes through the `node:sqlite` adapter and uploads still use `node:fs`, both non-functional on Workers even with `nodejs_compat`, and `/tmp` is per-request. A real deployment needs a Workers-compatible database and object-storage adapter (e.g. D1 + R2) plus migration and end-to-end validation. A green bundle does not mean database-backed routes work.
+`build:vinext` generates the separate PostgreSQL Prisma client. The Worker alias uses PrismaPg through a `HYPERDRIVE` binding; each operation gets a fresh client, while each interactive `$transaction` callback keeps one client until commit/rollback. The Node app keeps its existing SQLite client. R2 storage and Cloudflare Email Service adapters are also wired; Wrangler currently has `ASSETS` and `EMAIL`, but no account-specific `HYPERDRIVE` or `UPLOADS` binding. The PostgreSQL schema has not been applied and SQLite data has not been migrated. The email sender domain is not configured.
+
+The dry run validates the bundle only; `npm run deploy:vinext` must not be run until bindings, database schema/data migration, sender setup, and Worker end-to-end checks are complete. The latest dry run listed only `ASSETS` and `EMAIL` and reported 3,988 KiB gzip; this exceeds Cloudflare's documented [3 MiB free-plan Worker size limit](https://developers.cloudflare.com/workers/platform/limits/), so confirm the account plan or reduce the bundle before deployment. Vinext writes local `.env` variables to `dist/server/.dev.vars`; `build:vinext` keeps it for `wrangler dev`. The file is under ignored `dist/`; run `npm run clean:vinext:dev-vars` before sharing or publishing build artifacts. A green bundle does not mean database-backed routes work.
 
 ## Testing & QA
 

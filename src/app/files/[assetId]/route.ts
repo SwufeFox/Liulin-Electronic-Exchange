@@ -1,7 +1,6 @@
-import { readFile } from "node:fs/promises";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { resolveStorageKey } from "@/lib/env";
+import { readStoredFile } from "@/lib/object-storage";
 import { getCurrentUser } from "@/lib/auth";
 import { canAccessPostResource } from "@/server/orders";
 import { MARKET_PATH, postHref } from "@/lib/post-links";
@@ -44,14 +43,17 @@ export async function GET(
   }
 
   try {
-    const absolute = resolveStorageKey(asset.storageKey);
-    const buffer = await readFile(absolute);
+    const file = await readStoredFile(asset.storageKey);
     const encodedName = encodeURIComponent(asset.fileName);
 
-    return new Response(new Uint8Array(buffer), {
-      headers: {
+    return new Response(
+      file instanceof Uint8Array
+        ? file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer
+        : file,
+      {
+        headers: {
         "Content-Type": asset.mimeType || "application/octet-stream",
-        "Content-Length": String(buffer.byteLength),
+        ...(file instanceof Uint8Array ? { "Content-Length": String(file.byteLength) } : {}),
         "Content-Disposition": `attachment; filename*=UTF-8''${encodedName}`,
         "Cache-Control": "private, max-age=0, must-revalidate",
         "X-Content-Type-Options": "nosniff",

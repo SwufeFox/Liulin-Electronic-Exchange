@@ -1,9 +1,8 @@
 "use server";
 
-import { rm } from "node:fs/promises";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { resolveStorageKey } from "@/lib/env";
+import { deleteStoredFile } from "@/lib/object-storage";
 import { requireStaff } from "@/lib/auth";
 import { postHref, MARKET_PATH } from "@/lib/post-links";
 import { moderateOpenReport } from "@/server/reports";
@@ -27,7 +26,7 @@ export async function moderateReportAction(formData: FormData) {
   if (action === "REMOVE") {
     await Promise.all(
       result.assetStorageKeys.map((storageKey) =>
-        rm(resolveStorageKey(storageKey), { force: true }).catch(() => undefined),
+        deleteStoredFile(storageKey).catch(() => undefined),
       ),
     );
   }
