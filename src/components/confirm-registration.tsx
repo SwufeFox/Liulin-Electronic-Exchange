@@ -25,7 +25,14 @@ export function ConfirmRegistration({ token }: { token: string }) {
           <Alert variant="success" layout="inline" className="p-4"><AlertDescription>{state.message}</AlertDescription></Alert>
         ) : <p className="text-sm text-foreground-muted">正在确认……</p>}
       </div>
-      <Link href="/login" prefetch={false} className="mt-6 inline-block text-sm text-primary hover:underline">前往登录</Link>
+      <div className="mt-6 flex flex-wrap gap-4 text-sm">
+        <Link href={state.redirectTo ?? "/login"} prefetch={false} className="text-primary hover:underline">前往登录</Link>
+        {state.error ? (
+          <Link href="/register/recover" prefetch={false} className="text-primary hover:underline">
+            重新发送确认邮件
+          </Link>
+        ) : null}
+      </div>
     </main>
   );
 }

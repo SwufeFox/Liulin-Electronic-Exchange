@@ -47,6 +47,12 @@ export function LoginForm({ next }: { next: string }) {
       </Button>
 
       <p className="text-center text-xs text-foreground-subtle">
+        邮箱还没验证？{" "}
+        <Link href={`/register/recover?next=${encodeURIComponent(next)}`} prefetch={false} className="font-medium text-primary">
+          重新发送确认邮件
+        </Link>
+      </p>
+      <p className="text-center text-xs text-foreground-subtle">
         还没有账号？{" "}
         <Link
           href={`/register?next=${encodeURIComponent(next)}`}

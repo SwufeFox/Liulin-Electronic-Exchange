@@ -90,8 +90,8 @@ export async function sendNotifyEmailConfirmation(userId: string, email: string)
   return true;
 }
 
-export async function sendRegistrationConfirmation(userId: string, email: string): Promise<void> {
-  const token = signNotifyEmailToken({ uid: userId, email }, env.authSecret);
+export async function sendRegistrationConfirmation(userId: string, email: string, next?: string): Promise<void> {
+  const token = signNotifyEmailToken({ uid: userId, email, ...(next ? { next } : {}) }, env.authSecret);
   const link = `${env.siteUrl}/register/confirm?token=${encodeURIComponent(token)}`;
   await sendTextMail({
     to: email,

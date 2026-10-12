@@ -12,6 +12,19 @@ describe("notify email token", () => {
     });
   });
 
+  test("round-trips a signed registration next path", () => {
+    const token = signNotifyEmailToken(
+      { uid: "user_1", email: "a@example.edu.cn", next: "/orders?tab=pending" },
+      secret,
+      1_000,
+    );
+    expect(readNotifyEmailToken(token, secret, 1_000)).toEqual({
+      uid: "user_1",
+      email: "a@example.edu.cn",
+      next: "/orders?tab=pending",
+    });
+  });
+
   test("rejects a tampered or expired token", () => {
     const token = signNotifyEmailToken({ uid: "user_1", email: "a@example.edu.cn" }, secret, 1_000);
     expect(readNotifyEmailToken(`${token}x`, secret, 1_000)).toBeNull();

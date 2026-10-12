@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export type NotifyEmailToken = {
   uid: string;
   email: string;
+  next?: string;
 };
 
 type TokenPayload = NotifyEmailToken & { exp: number };
@@ -26,7 +27,12 @@ export function signNotifyEmailToken(
   now = Date.now(),
 ): string {
   const body = Buffer.from(
-    JSON.stringify({ uid: payload.uid, email: payload.email, exp: now + TTL_MS } satisfies TokenPayload),
+    JSON.stringify({
+      uid: payload.uid,
+      email: payload.email,
+      exp: now + TTL_MS,
+      ...(payload.next ? { next: payload.next } : {}),
+    } satisfies TokenPayload),
   ).toString("base64url");
   return `${body}.${sign(body, secret)}`;
 }
@@ -48,7 +54,12 @@ export function readNotifyEmailToken(
       return null;
     }
     if (parsed.exp < now) return null;
-    return { uid: parsed.uid, email: parsed.email };
+    if (parsed.next !== undefined && typeof parsed.next !== "string") return null;
+    return {
+      uid: parsed.uid,
+      email: parsed.email,
+      ...(typeof parsed.next === "string" ? { next: parsed.next } : {}),
+    };
   } catch {
     return null;
   }
