@@ -20,11 +20,11 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<RawSearchParams>;
 }) {
-  const user = await getCurrentUser();
-  if (user) redirect("/");
-
   const query = toQuery(await searchParams);
   const next = safeNextPath(query.next);
+
+  const user = await getCurrentUser();
+  if (user) redirect(next);
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-8rem)] max-w-md items-center px-4 py-12 sm:px-6">

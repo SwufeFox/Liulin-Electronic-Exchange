@@ -310,7 +310,7 @@ export function PublishForm({
                 priceMode === "free" && "ring-1 ring-primary",
               )}
             >
-              {isGoods ? "免费送出 / 面议" : "免费分享"}
+              {isGoods ? "免费送出" : "免费分享"}
             </Button>
             <Button
               type="button"
@@ -339,7 +339,11 @@ export function PublishForm({
           ) : null}
 
           <p className="text-xs leading-4 text-foreground-subtle">
-            站内不提供支付通道：标价只作参考，结算请双方线下自行完成。
+            {paid
+              ? "标价只作参考；双方可在订单留言中协商最终金额并线下结算，站内不提供支付通道。"
+              : isGoods
+                ? "免费送出不收取挂牌价格；如需确认交付细节，可在订单留言中沟通。"
+                : "免费分享的资料可直接获取；请确认你拥有分享权限。"}
           </p>
         </Card>
       ) : null}

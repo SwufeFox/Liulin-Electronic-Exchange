@@ -157,7 +157,22 @@ export async function requireStaff(nextPath = "/admin"): Promise<SessionUser> {
 
 /** 只允许站内路径，避免 open redirect。 */
 export function safeNextPath(value: string | null | undefined): string {
-  if (!value) return "/";
-  if (!value.startsWith("/") || value.startsWith("//")) return "/";
-  return value;
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
+    return "/";
+  }
+  if (/[\u0000-\u001f\u007f]/.test(value)) return "/";
+
+  try {
+    const target = new URL(value, "https://lleex.invalid");
+    if (
+      target.origin !== "https://lleex.invalid" ||
+      !target.pathname.startsWith("/") ||
+      target.pathname.startsWith("//")
+    ) {
+      return "/";
+    }
+    return `${target.pathname}${target.search}${target.hash}`;
+  } catch {
+    return "/";
+  }
 }

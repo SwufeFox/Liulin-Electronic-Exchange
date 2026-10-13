@@ -105,7 +105,7 @@ export const DELIVERY_TYPE_LABEL: Record<DeliveryType, string> = {
 };
 
 /** MVP 不做支付：订单只负责把双方撮合起来，并留下一条可追踪的状态记录。 */
-export const PAYMENT_DISABLED_NOTE = "站内不提供支付通道，请交易双方线下自行完成结算。";
+export const PAYMENT_DISABLED_NOTE = "平台仅记录交易进度，不代收款或提供交易担保；订单状态不代表平台已完成付款或交付。";
 
 // ---------------------------------------------------------------------------
 // 资料形态（Post.resourceType）

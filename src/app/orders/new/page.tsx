@@ -21,11 +21,15 @@ export default async function NewOrderPage({
 }: {
   searchParams: Promise<RawSearchParams>;
 }) {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login?next=/orders");
 
   const query = toQuery(await searchParams);
   const postId = query.postId;
+  const user = await getCurrentUser();
+  if (!user) {
+    const next = postId ? `/orders/new?postId=${encodeURIComponent(postId)}` : "/orders/new";
+    redirect(`/login?next=${encodeURIComponent(next)}`);
+  }
+
   if (!postId) notFound();
 
   const post = await getPostById(postId);
@@ -40,6 +44,8 @@ export default async function NewOrderPage({
   if (["GOODS", "SUBSTITUTE"].includes(post.kind) && post.stock <= 0) {
     redirect(postHref(post));
   }
+  const orderCanBeFree = post.priceCents === 0 &&
+    (post.kind !== "GOODS" || post.shippingFeeCents === 0);
 
   return (
     <>
@@ -49,7 +55,9 @@ export default async function NewOrderPage({
             确认订单
           </h1>
           <p className="mt-2 text-sm leading-6 text-foreground-muted">
-            确认交付方式与金额后提交订单。站内只登记订单，不提供支付通道；实物交易需等待卖家发货或约定面交。
+            {orderCanBeFree
+              ? "该挂牌为免费，若有其他约定请双方沟通确认；站内不提供支付通道。"
+              : "确认交付方式后提交订单。金额按挂牌价格估算，仅供双方协商参考；最终金额由双方确认并线下结算，站内不提供支付通道。"}
           </p>
         </div>
       </section>
@@ -78,15 +86,20 @@ export default async function NewOrderPage({
             <p className="mt-1 text-xs text-foreground-subtle">
               {post.course?.name ?? post.category?.name ?? "综合"}
             </p>
-            <p className="mt-3 text-xs text-foreground-muted">
-              标价：{formatPrice(post.priceCents)}
+            <p className="text-xs text-foreground-muted">
+              挂牌价：{formatPrice(post.priceCents)}
+              {post.priceCents === 0 ? "（免费）" : "（协商参考）"}
             </p>
           </Card>
 
           <Card className="border-warning-soft bg-warning-subtle">
             <p className="text-xs font-semibold text-warning-emphasis">交易提示</p>
             <ul className="mt-2 space-y-1.5 text-xs leading-4 text-foreground-muted">
-              <li>站内只登记订单，不提供支付通道，请双方线下结算。</li>
+              <li>
+                {orderCanBeFree
+                  ? "该挂牌为免费；如有其他约定，请双方沟通确认。"
+                  : "站内只登记订单，不提供支付通道；如需结算，请双方线下确认。"}
+              </li>
               <li>实物建议校内面交，快递请填写准确地址。</li>
               <li>卖家确认后订单进入交易中，双方确认完成即可。</li>
             </ul>

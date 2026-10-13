@@ -39,6 +39,7 @@ function buildWhere(filters: PostFilters): Prisma.PostWhereInput {
 
   const q = filters.q?.trim();
   if (q) {
+    const courseCodeQueries = Array.from(new Set([q, q.toUpperCase(), q.toLowerCase()]));
     and.push({
       OR: [
         { title: { contains: q } },
@@ -46,6 +47,7 @@ function buildWhere(filters: PostFilters): Prisma.PostWhereInput {
         { body: { contains: q } },
         { tags: { some: { tag: { name: { contains: q } } } } },
         { course: { is: { name: { contains: q } } } },
+        ...courseCodeQueries.map((code) => ({ course: { is: { code: { contains: code } } } })),
         {
           author: {
             is: {

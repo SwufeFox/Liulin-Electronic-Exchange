@@ -14,9 +14,11 @@ export async function resolve(specifier, context, nextResolve) {
   } catch (error) {
     if (specifier.startsWith("node:") || specifier.startsWith("data:")) throw error;
     const base = context.parentURL ? new URL(specifier, context.parentURL) : null;
-    if (!base || base.protocol !== "file:") throw error;
+    if (!specifier.startsWith("@/") && (!base || base.protocol !== "file:")) throw error;
 
-    const raw = fileURLToPath(base);
+    const raw = specifier.startsWith("@/")
+      ? fileURLToPath(new URL(`../src/${specifier.slice(2)}`, import.meta.url))
+      : fileURLToPath(base);
     for (const candidate of [`${raw}.ts`, `${raw}/index.ts`, `${raw}.tsx`]) {
       if (existsSync(candidate)) {
         // Windows 上必须转成 file:// URL，否则会被当成 "e:" 这样的协议。

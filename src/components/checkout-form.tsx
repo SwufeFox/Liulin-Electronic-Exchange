@@ -78,7 +78,7 @@ export function CheckoutForm({
         </div>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between text-foreground-muted">
-            <span>单价</span>
+            <span>挂牌参考单价</span>
             <span className="tabular">{formatPrice(priceCents)}</span>
           </div>
           {isGoods ? (
@@ -90,11 +90,16 @@ export function CheckoutForm({
             </div>
           ) : null}
           <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground-intense">
-            <span>合计</span>
+            <span>{total === 0 ? "金额（免费）" : "挂牌参考合计"}</span>
             <span className="tabular text-primary">{formatPrice(total)}</span>
           </div>
         </div>
-        <p className="text-xs leading-4 text-foreground-subtle">{PAYMENT_DISABLED_NOTE}</p>
+
+        <p className="text-xs leading-4 text-foreground-subtle">
+          {total === 0
+            ? "这是免费挂牌；请通过订单留言确认交付。平台不代收款或担保交易。"
+            : PAYMENT_DISABLED_NOTE}
+        </p>
       </Card>
 
       {isStocked ? (

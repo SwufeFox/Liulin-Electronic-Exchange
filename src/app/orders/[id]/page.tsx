@@ -10,6 +10,7 @@ import { formatDateTime, formatPrice } from "@/lib/format";
 import {
   DELIVERY_TYPE_LABEL,
   ORDER_STATUS_META,
+  PAYMENT_DISABLED_NOTE,
   type DeliveryType,
   type OrderStatus,
 } from "@/lib/domain";
@@ -38,7 +39,10 @@ export default async function OrderDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/login?next=/orders");
+  if (!user) {
+    const { id } = await params;
+    redirect(`/login?next=${encodeURIComponent(`/orders/${id}`)}`);
+  }
 
   const { id } = await params;
   const order = await getOrderById(id);
@@ -94,10 +98,18 @@ export default async function OrderDetailPage({
                   数量 {order.quantity} · {deliveryLabel}
                 </p>
               </div>
-              <p className="shrink-0 text-lg font-semibold tabular text-primary">
-                {formatPrice(order.totalCents)}
-              </p>
+              <div className="shrink-0 text-right">
+                <p className="text-xs text-foreground-subtle">
+                  {order.totalCents === 0 ? "订单金额（免费）" : "订单挂牌参考金额"}
+                </p>
+                <p className="mt-1 text-lg font-semibold tabular text-primary">
+                  {formatPrice(order.totalCents)}
+                </p>
+              </div>
             </div>
+            <p className="mt-2 text-xs leading-5 text-foreground-muted">{order.totalCents === 0
+              ? "这是免费挂牌的领取意向；请通过订单留言确认交付。平台不代收款或担保交易。"
+              : PAYMENT_DISABLED_NOTE}</p>
 
             <div className="mt-4 grid gap-3 border-t border-border pt-4 text-xs sm:grid-cols-2">
               {facts.map((fact) => (
