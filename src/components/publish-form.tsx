@@ -380,7 +380,7 @@ export function PublishForm({
           placeholder="https://... 一张图片链接，会显示在卡片和详情页顶部"
         />
         <FieldDescription>
-          填了封面图，卡片会变成带图样式，在信息流里更显眼。
+          建议使用与挂牌内容一致的真实图片；实物挂牌可展示整体、成色和瑕疵。封面图会显示在卡片和详情页顶部。
         </FieldDescription>
       </Field>
 

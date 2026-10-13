@@ -73,7 +73,7 @@ export function CommentSection({
 
       {comments.length === 0 ? (
         <p className="py-8 text-center text-xs text-foreground-subtle">
-          还没有评论。成为第一个告诉同学这份资料是否值得看的人。
+          还没有评论。成为第一个分享这条挂牌体验的人。
         </p>
       ) : (
         <div className="mt-2 divide-y divide-border">

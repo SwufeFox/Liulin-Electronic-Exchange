@@ -44,13 +44,16 @@ export function CheckoutForm({
   const isStocked = isGoods || isSubstitute;
   const soldOut = isStocked && stock <= 0;
 
-  // 只展示卖家允许的交付方式：MEETUP / EXPRESS / BOTH
-  const methodItems: Record<string, string> = {
-    MEETUP: TRADE_METHOD_LABEL.MEETUP,
-    ...(tradeMethod === "EXPRESS" || tradeMethod === "BOTH"
+  // 交付选项严格跟随卖家挂牌设置。
+  const methodItems: Record<string, string> =
+    tradeMethod === "EXPRESS"
       ? { EXPRESS: TRADE_METHOD_LABEL.EXPRESS }
-      : {}),
-  };
+      : tradeMethod === "BOTH"
+        ? {
+            MEETUP: TRADE_METHOD_LABEL.MEETUP,
+            EXPRESS: TRADE_METHOD_LABEL.EXPRESS,
+          }
+        : { MEETUP: TRADE_METHOD_LABEL.MEETUP };
   const defaultMethod = tradeMethod === "EXPRESS" ? "EXPRESS" : "MEETUP";
 
   const [deliveryType, setDeliveryType] = useState(defaultMethod);
@@ -64,7 +67,19 @@ export function CheckoutForm({
   }, [state.ok, state.orderId, router]);
 
   const qty = Math.max(1, Math.min(Number(quantity) || 1, Math.max(1, stock)));
-  const total = priceCents * (isStocked ? qty : 1) + (isGoods ? shippingFeeCents : 0);
+  const total =
+    priceCents * (isStocked ? qty : 1) +
+    (isGoods && deliveryType === "EXPRESS" ? shippingFeeCents : 0);
+
+  const submitLabel = soldOut
+    ? "已售罄"
+    : isSubstitute
+      ? "登记代课意向"
+      : isGoods
+        ? priceCents === 0
+          ? "提交领取意向"
+          : "提交购买意向"
+        : "向作者申请获取";
 
   return (
     <Form action={formAction} className="space-y-5">
@@ -85,7 +100,11 @@ export function CheckoutForm({
             <div className="flex justify-between text-foreground-muted">
               <span>运费</span>
               <span className="tabular">
-                {shippingFeeCents > 0 ? formatPrice(shippingFeeCents) : "包邮 / 自提"}
+                {deliveryType === "EXPRESS"
+                  ? shippingFeeCents > 0
+                    ? formatPrice(shippingFeeCents)
+                    : "卖家包邮"
+                  : "校内自提，无运费"}
               </span>
             </div>
           ) : null}
@@ -166,7 +185,7 @@ export function CheckoutForm({
       ) : null}
 
       <Button type="submit" size="lg" className="w-full" disabled={soldOut}>
-        {soldOut ? "已售罄" : "提交订单"}
+        {submitLabel}
       </Button>
     </Form>
   );

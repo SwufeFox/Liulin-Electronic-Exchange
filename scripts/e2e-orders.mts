@@ -84,7 +84,8 @@ const goodsPost = await prisma.post.upsert({
     salesCount: 0,
     goodsCondition: "GOOD",
     location: "Synthetic test location",
-    tradeMethod: "MEETUP",
+    shippingFeeCents: 850,
+    tradeMethod: "BOTH",
   },
   create: {
     id: GOODS_ID,
@@ -99,7 +100,8 @@ const goodsPost = await prisma.post.upsert({
     stock: 50,
     goodsCondition: "GOOD",
     location: "Synthetic test location",
-    tradeMethod: "MEETUP",
+    shippingFeeCents: 850,
+    tradeMethod: "BOTH",
   },
 });
 const substituteSeq = (await prisma.post.aggregate({ _max: { seq: true } }))._max.seq;
@@ -165,7 +167,45 @@ check(
   "下单后库存扣减",
   (await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).stock === stockBefore - 1,
 );
-check("订单金额与挂牌价一致", order?.totalCents === post.priceCents, `${order?.totalCents} 分`);
+check(
+  "自提订单不计入快递费",
+  order?.totalCents === post.priceCents && order.shippingFeeCents === 0,
+  `${order?.totalCents} 分 / 运费 ${order?.shippingFeeCents} 分`,
+);
+
+console.log("\n[1a] 交付方式与运费一致");
+const expressStockBefore = (await goodsWithStock()).stock;
+const expressCreated = await createOrderForUser({
+  postId: post.id,
+  buyerId: buyer.id,
+  deliveryType: "EXPRESS",
+});
+check("快递订单创建成功", expressCreated.ok, expressCreated.ok ? expressCreated.orderId : expressCreated.error);
+if (expressCreated.ok && expressCreated.orderId) {
+  const expressOrder = await getOrderById(expressCreated.orderId);
+  check(
+    "快递订单包含挂牌运费",
+    expressOrder?.deliveryType === "EXPRESS" &&
+      expressOrder.shippingFeeCents === 850 &&
+      expressOrder.totalCents === post.priceCents + 850,
+    `${expressOrder?.totalCents} 分 / 运费 ${expressOrder?.shippingFeeCents} 分`,
+  );
+  const cancelled = await cancelOrder(expressCreated.orderId, buyer.id, "shipping fee check");
+  check(
+    "取消快递订单恢复库存",
+    cancelled.ok && (await goodsWithStock()).stock === expressStockBefore,
+  );
+}
+
+await prisma.post.update({ where: { id: post.id }, data: { tradeMethod: "MEETUP" } });
+const unsupportedStockBefore = (await goodsWithStock()).stock;
+const unsupportedExpress = await createOrderForUser({
+  postId: post.id,
+  buyerId: buyer.id,
+  deliveryType: "EXPRESS",
+});
+check("服务端拒绝挂牌未开放的快递方式", !unsupportedExpress.ok);
+check("拒绝不支持的方式时库存不变", (await goodsWithStock()).stock === unsupportedStockBefore);
 
 console.log("\n[2] 权限与幂等");
 check("买家不能自己确认接单", !(await acceptOrderForSeller(orderId, buyer.id)).ok);

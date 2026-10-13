@@ -62,7 +62,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    <html lang="zh-CN" suppressHydrationWarning data-scroll-behavior="smooth">
       <body className="min-h-dvh bg-background text-foreground antialiased selection:bg-primary-subtle selection:text-primary-strong">
         {env.adsenseClient ? (
           <Script

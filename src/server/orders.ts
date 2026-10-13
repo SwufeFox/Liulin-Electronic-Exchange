@@ -126,6 +126,7 @@ export async function createOrderForUser(input: CreateOrderInput): Promise<Trade
       title: true,
       priceCents: true,
       shippingFeeCents: true,
+      tradeMethod: true,
       stock: true,
       status: true,
       authorId: true,
@@ -154,9 +155,27 @@ export async function createOrderForUser(input: CreateOrderInput): Promise<Trade
   }
 
   const quantity = isStocked ? Math.max(1, Math.min(input.quantity ?? 1, 99)) : 1;
-  const shippingFeeCents = isGoods ? post.shippingFeeCents : 0;
+  const defaultDeliveryType: DeliveryType =
+    isGoods && post.tradeMethod === "EXPRESS" ? "EXPRESS" : "MEETUP";
+  const deliveryType: DeliveryType = isStocked
+    ? input.deliveryType ?? defaultDeliveryType
+    : "DOWNLOAD";
+
+  if (isGoods) {
+    const method = post.tradeMethod ?? "MEETUP";
+    const deliveryAllowed = method === "BOTH"
+      ? deliveryType === "MEETUP" || deliveryType === "EXPRESS"
+      : deliveryType === method;
+    if (!deliveryAllowed) {
+      return { ok: false, error: "卖家不支持所选交付方式，请刷新页面后重试。" };
+    }
+  }
+  if (isSubstitute && deliveryType !== "MEETUP") {
+    return { ok: false, error: "代课订单仅支持校内面交，请刷新页面后重试。" };
+  }
+
+  const shippingFeeCents = isGoods && deliveryType === "EXPRESS" ? post.shippingFeeCents : 0;
   const totalCents = post.priceCents * quantity + shippingFeeCents;
-  const deliveryType: DeliveryType = isStocked ? input.deliveryType ?? "MEETUP" : "DOWNLOAD";
 
   try {
     const orderId = await prisma.$transaction(async (tx) => {

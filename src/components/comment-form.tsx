@@ -37,7 +37,7 @@ export function CommentForm({
     return (
       <Card contentProps={{ className: "items-center gap-3 py-4 text-center" }}>
         <p className="text-xs text-foreground-muted">
-          登录后可以发表评论，告诉同学这份资料到底有没有用。
+          登录后可以发表评论，补充这条挂牌的体验或问题。
         </p>
         <a href={loginHref} className={buttonVariants({ variant: "primary", size: "sm" })}>
           登录后评论
@@ -62,7 +62,7 @@ export function CommentForm({
           <Textarea
             name="body"
             rows={3}
-            placeholder="这份资料内容准确吗？对你复习有帮助吗？给后面的同学一个参考。"
+            placeholder="这条挂牌的信息准确吗？有使用或交易体验？给后面的同学一个参考。"
             value={body}
             onChange={(event) => setBody(event.target.value)}
           />

@@ -139,7 +139,7 @@ export default async function OrderDetailPage({
             <h2 className="text-sm font-semibold text-foreground-intense">交易留言</h2>
             {order.messages.length === 0 ? (
               <p className="mt-3 text-xs text-foreground-subtle">
-                还没有留言，可以在这里约定面交或交付细节。
+                还没有留言，可以在这里协商最终金额，并约定面交或交付细节。
               </p>
             ) : (
               <div className="mt-4 space-y-4">

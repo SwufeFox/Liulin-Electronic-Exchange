@@ -126,7 +126,16 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
         { label: "库存", value: `${formatCount(post.stock)} 件` },
         {
           label: "运费",
-          value: post.shippingFeeCents > 0 ? formatPrice(post.shippingFeeCents) : "包邮 / 自提",
+          value:
+            post.tradeMethod === "MEETUP"
+              ? "仅自提，无运费"
+              : post.shippingFeeCents > 0
+                ? `${formatPrice(post.shippingFeeCents)}（快递费）${post.tradeMethod === "BOTH" ? " / 自提无运费" : ""}`
+                : post.tradeMethod === "EXPRESS"
+                  ? "快递包邮"
+                  : post.tradeMethod === "BOTH"
+                    ? "快递包邮 / 自提无运费"
+                    : "未填写",
         },
       ]
     : [];
