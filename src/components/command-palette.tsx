@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -13,7 +13,6 @@ type ActionItem = {
   category: "NAV" | "ACTION" | "SEARCH";
   title: string;
   subtitle?: string;
-  shortcut?: string;
   href?: string;
   perform?: () => void;
 };
@@ -67,7 +66,6 @@ export function CommandPalette() {
       category: "NAV",
       title: "进入市集大厅",
       subtitle: "浏览全校学习资料、闲置与需求挂牌",
-      shortcut: "G M",
       href: "/market",
     },
     {
@@ -75,7 +73,6 @@ export function CommandPalette() {
       category: "NAV",
       title: "代课互助 · 双向期权盘口",
       subtitle: "连续课节买卖双向申报与撮合行情",
-      shortcut: "G S",
       href: "/substitute",
     },
     {
@@ -83,7 +80,6 @@ export function CommandPalette() {
       category: "NAV",
       title: "发布挂牌 · 登记新资产",
       subtitle: "挂牌你的学习笔记、考试真题或校园闲置",
-      shortcut: "G P",
       href: "/publish",
     },
     {
@@ -91,7 +87,6 @@ export function CommandPalette() {
       category: "NAV",
       title: "我的委托与清算订单",
       subtitle: "查看买入、卖出与线下交割进度",
-      shortcut: "G O",
       href: "/orders",
     },
     {
@@ -99,7 +94,6 @@ export function CommandPalette() {
       category: "NAV",
       title: "提示设置",
       subtitle: "浏览器系统提示，以及接收提示的邮箱",
-      shortcut: "G N",
       href: "/settings/notices",
     },
     {
@@ -107,7 +101,6 @@ export function CommandPalette() {
       category: "NAV",
       title: "LLeeX EURA · 终端用户规则协议",
       subtitle: "服务范围、挂牌规范、交割安全与 Notice-and-Takedown 细则",
-      shortcut: "G E",
       href: "/eura",
     },
     {
@@ -115,7 +108,6 @@ export function CommandPalette() {
       category: "NAV",
       title: "西财学生邮箱使用与校园认证指引",
       subtitle: "Smail 登录、双因子认证、密码找回与客户端 993/995 端口说明",
-      shortcut: "G H",
       href: "/help/email",
     },
     {
@@ -123,7 +115,6 @@ export function CommandPalette() {
       category: "ACTION",
       title: isDark ? "切换为日间明亮模式 (Light Mode)" : "切换为极夜深色模式 (Dark Mode)",
       subtitle: isDark ? "西财光华蓝与冷调纸面灰" : "Linear 炭黑与高亮科技蓝",
-      shortcut: "T T",
       perform: () => setTheme(isDark ? "light" : "dark"),
     },
     {
@@ -149,7 +140,6 @@ export function CommandPalette() {
           category: "SEARCH",
           title: `全站检索标的："${query}"`,
           subtitle: "按回车立即在集市大厅执行深度搜索",
-          shortcut: "↵",
           href: `/market?q=${encodeURIComponent(query.trim())}`,
         },
         {
@@ -280,11 +270,6 @@ export function CommandPalette() {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2 ms-3">
-                    {item.shortcut ? (
-                      <kbd className="rounded-[3px] border border-border bg-background-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground-subtle">
-                        {item.shortcut}
-                      </kbd>
-                    ) : null}
                     <ArrowRightIcon className={`size-3 transition-transform ${active ? "translate-x-0.5 text-primary" : "opacity-0"}`} />
                   </div>
                 </div>
@@ -299,7 +284,7 @@ export function CommandPalette() {
             <span>↑↓ 切换选择</span>
             <span>↵ 执行确认</span>
           </div>
-          <span>LLeeX 柳林电子交易所终端 v2.4</span>
+          <span>LLeeX 柳林电子交易所</span>
         </div>
       </div>
     </div>
