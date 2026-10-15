@@ -84,7 +84,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
 
   const [comments, related] = await Promise.all([
     getCommentThread(post.id),
-    getRelatedPosts(post, 4),
+    getRelatedPosts(post, 4, viewer?.id),
   ]);
 
   const kindMeta = POST_KIND_META[post.kind as PostKind] ?? POST_KIND_META.RESOURCE;

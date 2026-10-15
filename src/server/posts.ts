@@ -225,39 +225,89 @@ export async function getPostById(id: string): Promise<PostDetailData | null> {
 }
 
 export async function getRelatedPosts(
-  post: Pick<PostDetailData, "id" | "courseId" | "categoryId" | "kind">,
+  post: Pick<PostDetailData, "id" | "courseId" | "categoryId" | "kind" | "tags">,
   limit = 4,
+  userId?: string,
 ): Promise<PostCardData[]> {
   if (post.kind === SUBSTITUTE_KIND) return [];
 
   const OR: Prisma.PostWhereInput[] = [];
   if (post.courseId) OR.push({ courseId: post.courseId });
   if (post.categoryId) OR.push({ categoryId: post.categoryId });
+  const postTagIds = post.tags.map(({ tag }) => tag.id);
+  if (postTagIds.length > 0) OR.push({ tags: { some: { tagId: { in: postTagIds } } } });
 
-  if (OR.length === 0) {
-    return prisma.post.findMany({
-      where: {
-        status: "PUBLISHED",
-        kind: { not: SUBSTITUTE_KIND },
-        id: { not: post.id },
-      },
+  const where: Prisma.PostWhereInput = {
+    status: "PUBLISHED",
+    kind: { not: SUBSTITUTE_KIND },
+    id: { not: post.id },
+    ...(OR.length > 0 ? { OR } : {}),
+  };
+  const orderBy: Prisma.PostOrderByWithRelationInput[] = [
+    { downloadCount: "desc" },
+    { createdAt: "desc" },
+    { id: "asc" },
+  ];
+
+  // 收藏历史有明确的用户归属；浏览记录只保存匿名访客哈希，不用于个性化。
+  const courseAffinity = new Map<string, number>();
+  const categoryAffinity = new Map<string, number>();
+  const tagAffinity = new Map<string, number>();
+  if (userId) {
+    const favorites = await prisma.favorite.findMany({
+      where: { userId },
       orderBy: { createdAt: "desc" },
-      take: limit,
-      select: postCardSelect,
+      take: 20,
+      select: {
+        post: {
+          select: {
+            courseId: true,
+            categoryId: true,
+            tags: { select: { tagId: true } },
+          },
+        },
+      },
+    });
+    favorites.forEach(({ post: favoritePost }, index) => {
+      const recencyWeight = 1 - index / 25;
+      if (favoritePost.courseId) {
+        courseAffinity.set(favoritePost.courseId, (courseAffinity.get(favoritePost.courseId) ?? 0) + recencyWeight);
+      }
+      if (favoritePost.categoryId) {
+        categoryAffinity.set(favoritePost.categoryId, (categoryAffinity.get(favoritePost.categoryId) ?? 0) + recencyWeight);
+      }
+      for (const { tagId } of favoritePost.tags) {
+        tagAffinity.set(tagId, (tagAffinity.get(tagId) ?? 0) + recencyWeight);
+      }
     });
   }
 
-  return prisma.post.findMany({
-    where: {
-      status: "PUBLISHED",
-      kind: { not: SUBSTITUTE_KIND },
-      id: { not: post.id },
-      OR,
-    },
-    orderBy: [{ downloadCount: "desc" }, { createdAt: "desc" }],
-    take: limit,
+  const candidates = await prisma.post.findMany({
+    where,
+    orderBy,
+    take: Math.max(40, limit * 10),
     select: postCardSelect,
   });
+  const currentTagIds = new Set(postTagIds);
+  const ranked = candidates.map((candidate, index) => {
+    // 内容匹配权重：同课程 4、同类别 2、每个共同标签 1；个人偏好总加分最高 1.5。
+    let contentScore = 0;
+    if (post.courseId && candidate.courseId === post.courseId) contentScore += 4;
+    if (post.categoryId && candidate.categoryId === post.categoryId) contentScore += 2;
+    const sharedTagCount = candidate.tags.reduce(
+      (count, { tag }) => count + Number(currentTagIds.has(tag.id)),
+      0,
+    );
+    contentScore += sharedTagCount;
+
+    const personalScore =
+      (candidate.courseId ? courseAffinity.get(candidate.courseId) ?? 0 : 0) * 0.2 +
+      (candidate.categoryId ? categoryAffinity.get(candidate.categoryId) ?? 0 : 0) * 0.1 +
+      candidate.tags.reduce((score, { tag }) => score + (tagAffinity.get(tag.id) ?? 0) * 0.1, 0);
+    return { candidate, index, score: contentScore + Math.min(1.5, personalScore) };
+  });
+  ranked.sort((left, right) => right.score - left.score || left.index - right.index);
+  return ranked.slice(0, limit).map(({ candidate }) => candidate);
 }
 
 export type CommentThread = CommentData & { replies: CommentData[] };
