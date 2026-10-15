@@ -7,6 +7,7 @@ const config = [
   {
     ignores: [
       ".next/**",
+      ".next-debug/**",
       "node_modules/**",
       "dist/**",
       "generated/**",

@@ -102,6 +102,49 @@ Next.js 16（App Router / Server Actions）· React 19 · TypeScript · Tailwind
 
 > 具体的环境变量、迁移步骤、Cloudflare 的边界条件，都写在 **[AGENTS.md](AGENTS.md)** 里。
 
+## 上线前待办（Pre-launch Checklist）
+
+> 2026-10-15 final check 结论：typecheck ✅ · 生产构建 ✅ · lint 有 4 个既有
+> `set-state-in-effect` 错误（不阻塞）。代码侧就绪，以下是上线前后要闭环的事。
+
+### 部署时必须做
+
+- [ ] **环境变量名对齐**：配置写的是 `SITE_URL`，**不是** `NEXT_PUBLIC_SITE_URL`
+      （本地 `.env` 里曾写错导致构建期直接报错）。
+- [ ] `SITE_URL="https://<真实域名>"`——必须 HTTPS 公网地址，localhost/HTTP 会在启动时被拒绝。
+- [ ] `AUTH_SECRET`：≥32 字符随机值；代码会拒绝示例密钥和短密钥。
+- [ ] `DATABASE_URL` 指向持久卷上的生产库，**不要**沿用 `dev.db`。
+- [ ] `STORAGE_DIR` 指向持久卷目录（上传文件），和数据库同卷最省心。
+- [ ] 提交 `eslint.config.mjs` 里补的 `.next-debug/**` 忽略项，保持发布树干净。
+
+### 部署后必须验证
+
+- [ ] 注册 → 邮箱确认 → 登录全流程（SMTP 未配置时确认邮件发不出，见下一条）。
+- [ ] 配置 SMTP（`SMTP_HOST/USER/PASS/FROM`，参考 [docs/email-service.md](docs/email-service.md)）；
+      不配也能跑，但所有通知邮件只会保存不会发出。
+- [ ] 挂牌 → 授权下载 → 订单完成/取消（库存自动回补）。
+- [ ] 代课盘口：双向挂单 → 撮合亮起 → 接单。
+- [ ] 移动端布局、深色主题、键盘焦点（Tab 遍历）过一遍。
+
+### 强烈建议
+
+- [ ] `NEXT_PUBLIC_REGISTRATION_OPEN=false`：小范围内测时先关公开注册，手动开号。
+- [ ] **备份演练**：在隔离环境验证 SQLite 库 + `STORAGE_DIR` 的备份/恢复流程；
+      生产库上禁止跑 `db:reset` / seed。
+- [ ] **代课政策**：确认学校对有偿代课与学术诚信的规定；无法确认前考虑
+      `NEXT_PUBLIC_REGISTRATION_OPEN=false` 并评估是否先下线代课市场。
+- [ ] 补隐私说明：收集哪些数据、保留期限、账户/内容删除流程、举报受理渠道与时限、版权投诉处理。
+- [ ] 邮件失败观测：SMTP 发送失败目前只有日志，安排人工补发流程。
+
+### 已知遗留（不阻塞小范围试运行）
+
+- lint：4 个既有 `react-hooks/set-state-in-effect` 错误，位于
+  `command-palette.tsx` / `edit-profile-dialog.tsx` / `substitute-order-panel.tsx`。
+- Cloudflare Workers / vinext 路线暂停：PostgreSQL 迁移、R2、发件域验证、
+  Worker 真实环境业务验证与 bundle 体积限制均未闭环。
+- 死代码：`src/server/market.ts` 有约 8 个零调用导出函数（`getMarketSnapshot`、
+  `getRecentMarketEvents`、`getHotCourses` 等），要么删掉要么接回页面。
+
 ## 更多
 
 | 想看什么 | 去哪里 |
