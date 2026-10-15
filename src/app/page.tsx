@@ -6,7 +6,6 @@ import { SearchForm } from "@/components/search-form";
 import { EmptyState } from "@/components/empty-state";
 import { SUB_SIDE_META, todaySubstituteDate } from "@/lib/substitute";
 import { PriceFigure } from "@/components/price-figure";
-import { LiulinIndexTicker } from "@/components/ll-index-ticker";
 import { listPosts } from "@/server/posts";
 import { getSubstituteBook, type SubstituteQuote } from "@/server/substitute";
 import { cn } from "@/lib/cn";
@@ -209,7 +208,6 @@ export default async function HomePage({
           </div>
 
           <div className="flex items-center justify-end gap-3 pb-2.5">
-            <LiulinIndexTicker />
             <Link
               href="/market"
               prefetch={false}

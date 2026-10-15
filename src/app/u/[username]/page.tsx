@@ -8,7 +8,6 @@ import { PostCard } from "@/components/post-card";
 import { UserAvatar } from "@/components/user-avatar";
 import { EditProfileDialog } from "@/components/edit-profile-dialog";
 import { PostOwnerControls } from "@/components/post-owner-controls";
-import { UserFinancialReportDialog } from "@/components/user-financial-report-dialog";
 import { cn } from "@/lib/cn";
 import {
   getUserByUsername,
@@ -115,9 +114,6 @@ export default async function UserPage({
             <div>
               <span className="text-foreground-subtle">获赞 </span>
               <strong className="font-mono text-sm font-semibold text-foreground-intense">{formatCount(stats.likes)}</strong>
-            </div>
-            <div className="ms-1">
-              <UserFinancialReportDialog user={user} stats={stats} />
             </div>
           </div>
         </div>
