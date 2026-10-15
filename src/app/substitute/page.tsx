@@ -58,7 +58,7 @@ function tradingDayHref(date: string, side: SubSide): string {
 }
 
 function toneOf(side: SubSide): string {
-  return side === "SEEK" ? "text-info" : "text-warning";
+  return side === "SEEK" ? "text-warning" : "text-success";
 }
 
 export default async function SubstitutePage({
@@ -101,6 +101,19 @@ export default async function SubstitutePage({
     ]),
   );
 
+  const maxDepthBySession = Object.fromEntries(
+    sessionSummaries.map(({ key }) => {
+      const rows = book.rows.filter((row) => row.slot.session === key);
+      return [
+        key,
+        {
+          seek: Math.max(1, ...rows.map((row) => row.seek.count)),
+          take: Math.max(1, ...rows.map((row) => row.take.count)),
+        },
+      ];
+    }),
+  );
+
   const allQuotes = book.rows
     .flatMap((row) => [...row.seek.quotes, ...row.take.quotes])
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
@@ -135,7 +148,7 @@ export default async function SubstitutePage({
             {index.value !== null ? (
               <>
                 <span>·</span>
-                <span>参考均价 <strong className="font-mono text-foreground-intense">{formatSubstitutePrice(index.value)}</strong></span>
+                <span>参考均价 <strong className="font-mono tabular-nums text-primary-strong dark:text-primary">{formatSubstitutePrice(index.value)}</strong></span>
               </>
             ) : null}
           </div>
@@ -162,7 +175,7 @@ export default async function SubstitutePage({
                 className={cn(
                   "flex h-7.5 shrink-0 items-center rounded-md px-3 text-xs font-medium tabular transition-colors",
                   active
-                    ? "bg-foreground-intense text-background-subtle font-semibold"
+                    ? "bg-primary-subtle text-primary-strong ring-1 ring-inset ring-primary/20 font-semibold"
                     : "text-foreground-muted hover:bg-background-muted hover:text-foreground-intense",
                 )}
               >
@@ -196,7 +209,7 @@ export default async function SubstitutePage({
                       className={cn(
                         "rounded px-2 py-0.5 text-xs transition-colors",
                         onlyQuoted
-                          ? "bg-foreground-intense text-background-subtle font-medium"
+                          ? "bg-primary-subtle text-primary-strong ring-1 ring-inset ring-primary/20 font-medium"
                           : "text-foreground-muted hover:text-foreground-intense hover:bg-background-muted",
                       )}
                     >
@@ -266,6 +279,8 @@ export default async function SubstitutePage({
                                 take={{ best: row.take.best, count: row.take.count }}
                                 selected={selectedSlot?.id === row.slot.id}
                                 selectedFilterSide={filterSide}
+                                maxSeekDepth={maxDepthBySession[row.slot.session].seek}
+                                maxTakeDepth={maxDepthBySession[row.slot.session].take}
                               />
                             ))}
                           </Fragment>

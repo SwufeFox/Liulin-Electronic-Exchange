@@ -47,34 +47,32 @@ export function CommentForm({
   }
 
   return (
-    <Card contentProps={{ className: "gap-3" }}>
-      <Form action={formAction} errors={state.fieldErrors} className="space-y-3">
-        <input type="hidden" name="postId" value={postId} />
+    <Form action={formAction} errors={state.fieldErrors} className="space-y-3">
+      <input type="hidden" name="postId" value={postId} />
 
-        {state.error ? (
-          <Alert variant="error" layout="inline" className="p-3">
-            <AlertDescription className="text-xs">{state.error}</AlertDescription>
-          </Alert>
-        ) : null}
+      {state.error ? (
+        <Alert variant="error" layout="inline" className="p-3">
+          <AlertDescription className="text-xs">{state.error}</AlertDescription>
+        </Alert>
+      ) : null}
 
-        <Field name="body">
-          <FieldLabel>发表评论</FieldLabel>
-          <Textarea
-            name="body"
-            rows={3}
-            placeholder="这条挂牌的信息准确吗？有使用或交易体验？给后面的同学一个参考。"
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-          />
-          <FieldError />
-        </Field>
+      <Field name="body">
+        <FieldLabel>发表评论</FieldLabel>
+        <Textarea
+          name="body"
+          rows={3}
+          placeholder="这条挂牌的信息准确吗？有使用或交易体验？给后面的同学一个参考。"
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
+        />
+        <FieldError />
+      </Field>
 
-        <div className="flex justify-end">
-          <Button type="submit" size="sm" disabled={pending}>
-            {pending ? "发布中……" : "发布评论"}
-          </Button>
-        </div>
-      </Form>
-    </Card>
+      <div className="flex justify-end">
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? "发布中……" : "发布评论"}
+        </Button>
+      </div>
+    </Form>
   );
 }

@@ -58,9 +58,9 @@ export function MarketFilters({
                 go({ kind: tab.value === "ALL" ? undefined : (tab.value as never) })
               }
               className={cn(
-                "relative shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                "relative shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2",
                 active
-                  ? "bg-foreground-intense text-background-subtle"
+                  ? "bg-primary-subtle text-primary-strong ring-1 ring-inset ring-primary/20"
                   : "text-foreground-muted hover:bg-background-muted hover:text-foreground-intense",
               )}
             >

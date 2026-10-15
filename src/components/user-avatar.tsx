@@ -11,13 +11,12 @@ export type AvatarUser = {
 };
 
 const AVATAR_PALETTES = [
-  { bg: "bg-slate-100/90 dark:bg-slate-800", text: "text-slate-700 dark:text-slate-200" },
-  { bg: "bg-zinc-100/90 dark:bg-zinc-800", text: "text-zinc-700 dark:text-zinc-200" },
-  { bg: "bg-stone-100/90 dark:bg-stone-800", text: "text-stone-700 dark:text-stone-200" },
-  { bg: "bg-neutral-100/90 dark:bg-neutral-800", text: "text-neutral-700 dark:text-neutral-200" },
-  { bg: "bg-sky-100/70 dark:bg-sky-950/60", text: "text-sky-800 dark:text-sky-200" },
-  { bg: "bg-amber-100/70 dark:bg-amber-950/60", text: "text-amber-800 dark:text-amber-200" },
-  { bg: "bg-teal-100/70 dark:bg-teal-950/60", text: "text-teal-800 dark:text-teal-200" },
+  { bg: "bg-cyan-100/80 dark:bg-cyan-950/60", text: "text-cyan-800 dark:text-cyan-200" },
+  { bg: "bg-teal-100/80 dark:bg-teal-950/60", text: "text-teal-800 dark:text-teal-200" },
+  { bg: "bg-amber-100/70 dark:bg-amber-950/55", text: "text-amber-800 dark:text-amber-200" },
+  { bg: "bg-violet-100/70 dark:bg-violet-950/55", text: "text-violet-800 dark:text-violet-200" },
+  { bg: "bg-blue-100/70 dark:bg-blue-950/55", text: "text-blue-800 dark:text-blue-200" },
+  { bg: "bg-rose-100/70 dark:bg-rose-950/55", text: "text-rose-800 dark:text-rose-200" },
 ];
 
 function getPalette(seed: string) {

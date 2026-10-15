@@ -31,6 +31,8 @@ export function SubstituteMarketRow({
   take,
   selected,
   selectedFilterSide,
+  maxSeekDepth,
+  maxTakeDepth,
 }: {
   date: string;
   side: SubSide;
@@ -39,6 +41,8 @@ export function SubstituteMarketRow({
   take: SideSummary;
   selected: boolean;
   selectedFilterSide?: SubSide;
+  maxSeekDepth: number;
+  maxTakeDepth: number;
 }) {
   const router = useRouter();
   const selectSlot = () => router.push(hrefFor(date, side, slot.id));
@@ -60,7 +64,7 @@ export function SubstituteMarketRow({
         }
       }}
       className={cn(
-        "cursor-pointer border-b border-border/40 transition-colors focus-visible:outline-none",
+        "cursor-pointer border-b border-border/40 transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]",
         empty ? "h-7.5 sm:h-7.5" : "h-9 sm:h-8.5 font-medium",
         isTradable
           ? "bg-success/[0.08] hover:bg-success/[0.14]"
@@ -72,14 +76,14 @@ export function SubstituteMarketRow({
       )}
     >
       {/* 移动端紧凑求代课单元格（最高价 + 需求笔数） */}
-      <TableCell className="p-0 text-left sm:hidden bg-info/[0.04]">
+      <TableCell className="p-0 text-left sm:hidden bg-warning/[0.05]">
         <button
           type="button"
           onClick={(event) => {
             event.stopPropagation();
             selectSide("SEEK");
           }}
-          className="flex h-10 w-full flex-col justify-center px-2.5 text-left transition-colors focus-visible:outline-none"
+          className="flex h-10 w-full flex-col justify-center px-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]"
           aria-label={`筛选${slot.sessionLabel}第 ${slot.ticker} 节求代课挂单`}
         >
           <span
@@ -87,12 +91,12 @@ export function SubstituteMarketRow({
               "font-mono text-xs tabular-nums leading-tight",
               seek.best !== null
                 ? selected && selectedFilterSide === "SEEK"
-                  ? "font-bold text-info-emphasis dark:text-info underline underline-offset-2"
-                  : "font-semibold text-info-emphasis dark:text-info"
-                : "text-foreground-subtle/30 tracking-widest font-normal"
+                  ? "font-bold text-primary-strong dark:text-primary underline underline-offset-2"
+                  : "font-semibold text-warning-emphasis dark:text-warning"
+                : "text-foreground-subtle/50 tracking-widest font-normal"
             )}
           >
-            {seek.best === null ? "--.--" : formatSubstitutePrice(seek.best)}
+            {seek.best === null ? "—" : formatSubstitutePrice(seek.best)}
           </span>
           <span className="font-mono text-[9px] tabular-nums text-foreground-subtle/80 leading-tight">
             {seek.count ? `${seek.count} 笔买盘` : "无需求"}
@@ -101,11 +105,11 @@ export function SubstituteMarketRow({
       </TableCell>
 
       {/* 桌面端求代课最高价 (BID) */}
-      <TableCell className="relative hidden p-0 text-left sm:table-cell bg-info/[0.04] border-r border-border/30 overflow-hidden">
+      <TableCell className="relative hidden p-0 text-left sm:table-cell bg-warning/[0.05] border-r border-border/30 overflow-hidden">
         {seek.count > 0 ? (
           <div
-            className="absolute inset-y-0 left-0 bg-info/10 pointer-events-none transition-all duration-300"
-            style={{ width: `${Math.min(seek.count * 30, 100)}%` }}
+            className="absolute inset-y-0 left-0 bg-warning/10 pointer-events-none transition-all duration-300"
+            style={{ width: `${((seek.count / maxSeekDepth) * 100).toFixed(1)}%` }}
             title={`买盘深度: ${seek.count} 笔`}
           />
         ) : null}
@@ -113,34 +117,34 @@ export function SubstituteMarketRow({
           type="button"
           onClick={(event) => { event.stopPropagation(); selectSide("SEEK"); }}
           className={cn(
-            "relative z-10 flex h-8.5 w-full items-center px-3 text-left font-mono text-[13px] tabular-nums transition-colors focus-visible:outline-none",
+            "relative z-10 flex h-8.5 w-full items-center px-3 text-left font-mono text-[13px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]",
             seek.best !== null
               ? selected && selectedFilterSide === "SEEK"
-                ? "font-bold text-info-emphasis dark:text-info underline underline-offset-2"
-                : "font-semibold text-info-emphasis dark:text-info"
-              : "text-foreground-subtle/30 tracking-widest font-normal",
+                ? "font-bold text-primary-strong dark:text-primary underline underline-offset-2"
+                : "font-semibold text-warning-emphasis dark:text-warning"
+              : "text-foreground-subtle/50 tracking-widest font-normal",
           )}
           aria-label={`筛选${slot.sessionLabel}第 ${slot.ticker} 节求代课挂单`}
         >
-          {seek.best === null ? "--.--" : formatSubstitutePrice(seek.best)}
+          {seek.best === null ? "—" : formatSubstitutePrice(seek.best)}
         </button>
       </TableCell>
 
       {/* 桌面端求代课需求笔数 */}
-      <TableCell className="hidden p-0 text-right sm:table-cell bg-info/[0.04] border-r border-border/30">
+      <TableCell className="hidden p-0 text-right sm:table-cell bg-warning/[0.05] border-r border-border/30">
         <button
           type="button"
           onClick={(event) => { event.stopPropagation(); selectSide("SEEK"); }}
-          className="flex h-8.5 w-full items-center justify-end px-3 font-mono text-[11px] tabular-nums text-foreground-subtle/80 transition-colors focus-visible:outline-none"
+          className="flex h-8.5 w-full items-center justify-end px-3 font-mono text-[11px] tabular-nums text-foreground-subtle/80 transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]"
           aria-label={`筛选${slot.sessionLabel}第 ${slot.ticker} 节求代课挂单，共 ${seek.count} 笔`}
         >
-          {seek.count ? `${seek.count} 笔` : <span className="font-mono text-foreground-subtle/30">--</span>}
+          {seek.count ? `${seek.count} 笔` : <span className="font-mono text-foreground-subtle/50">—</span>}
         </button>
       </TableCell>
 
       {/* 居中标的时段（中间中立基准轴） */}
-      <TableCell className="text-center py-0.5 px-1 sm:px-2 border-x border-border/60 bg-background-muted/70">
-        <span className="inline-flex flex-col items-center leading-none">
+      <TableCell className="relative text-center py-0.5 px-1 sm:px-2 border-x border-border/60 bg-background-muted/70 before:absolute before:inset-y-0 before:left-1/2 before:w-px before:bg-border-strong/50">
+        <span className="relative z-10 inline-flex flex-col items-center bg-background-muted px-2 leading-none">
           <span className="font-mono text-xs font-bold tabular-nums text-foreground-intense">{slot.ticker}</span>
           <span className="font-mono text-[9px] text-foreground-subtle/80 mt-0.5">{slot.sessionLabel} · {slot.periods}节</span>
           {isTradable ? (
@@ -157,14 +161,14 @@ export function SubstituteMarketRow({
       </TableCell>
 
       {/* 移动端紧凑接代课单元格（最低价 + 供给笔数） */}
-      <TableCell className="p-0 text-right sm:hidden bg-warning/[0.05]">
+      <TableCell className="p-0 text-right sm:hidden bg-success/[0.05]">
         <button
           type="button"
           onClick={(event) => {
             event.stopPropagation();
             selectSide("TAKE");
           }}
-          className="flex h-10 w-full flex-col items-end justify-center px-2.5 text-right transition-colors focus-visible:outline-none"
+          className="flex h-10 w-full flex-col items-end justify-center px-2.5 text-right transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]"
           aria-label={`筛选${slot.sessionLabel}第 ${slot.ticker} 节接代课挂单`}
         >
           <span
@@ -172,12 +176,12 @@ export function SubstituteMarketRow({
               "font-mono text-xs tabular-nums leading-tight",
               take.best !== null
                 ? selected && selectedFilterSide === "TAKE"
-                  ? "font-bold text-warning-emphasis dark:text-warning underline underline-offset-2"
-                  : "font-semibold text-warning-emphasis dark:text-warning"
-                : "text-foreground-subtle/30 tracking-widest font-normal"
+                  ? "font-bold text-primary-strong dark:text-primary underline underline-offset-2"
+                  : "font-semibold text-success-emphasis dark:text-success"
+                : "text-foreground-subtle/50 tracking-widest font-normal"
             )}
           >
-            {take.best === null ? "--.--" : formatSubstitutePrice(take.best)}
+            {take.best === null ? "—" : formatSubstitutePrice(take.best)}
           </span>
           <span className="font-mono text-[9px] tabular-nums text-foreground-subtle/80 leading-tight">
             {take.count ? `${take.count} 笔卖盘` : "无供给"}
@@ -186,11 +190,11 @@ export function SubstituteMarketRow({
       </TableCell>
 
       {/* 桌面端接代课最低价 (ASK) */}
-      <TableCell className="relative hidden p-0 text-right sm:table-cell bg-warning/[0.05] border-r border-border/30 overflow-hidden">
+      <TableCell className="relative hidden p-0 text-right sm:table-cell bg-success/[0.05] border-r border-border/30 overflow-hidden">
         {take.count > 0 ? (
           <div
-            className="absolute inset-y-0 right-0 bg-warning/10 pointer-events-none transition-all duration-300"
-            style={{ width: `${Math.min(take.count * 30, 100)}%` }}
+            className="absolute inset-y-0 right-0 bg-success/10 pointer-events-none transition-all duration-300"
+            style={{ width: `${((take.count / maxTakeDepth) * 100).toFixed(1)}%` }}
             title={`卖盘深度: ${take.count} 笔`}
           />
         ) : null}
@@ -198,28 +202,28 @@ export function SubstituteMarketRow({
           type="button"
           onClick={(event) => { event.stopPropagation(); selectSide("TAKE"); }}
           className={cn(
-            "relative z-10 flex h-8.5 w-full items-center justify-end px-3 font-mono text-[13px] tabular-nums transition-colors focus-visible:outline-none",
+            "relative z-10 flex h-8.5 w-full items-center justify-end px-3 font-mono text-[13px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]",
             take.best !== null
               ? selected && selectedFilterSide === "TAKE"
-                ? "font-bold text-warning-emphasis dark:text-warning underline underline-offset-2"
-                : "font-semibold text-warning-emphasis dark:text-warning"
-              : "text-foreground-subtle/30 tracking-widest font-normal",
+                ? "font-bold text-primary-strong dark:text-primary underline underline-offset-2"
+                : "font-semibold text-success-emphasis dark:text-success"
+              : "text-foreground-subtle/50 tracking-widest font-normal",
           )}
           aria-label={`筛选${slot.sessionLabel}第 ${slot.ticker} 节接代课挂单`}
         >
-          {take.best === null ? "--.--" : formatSubstitutePrice(take.best)}
+          {take.best === null ? "—" : formatSubstitutePrice(take.best)}
         </button>
       </TableCell>
 
       {/* 桌面端接代课供给笔数 */}
-      <TableCell className="hidden p-0 text-right sm:table-cell bg-warning/[0.05]">
+      <TableCell className="hidden p-0 text-right sm:table-cell bg-success/[0.05]">
         <button
           type="button"
           onClick={(event) => { event.stopPropagation(); selectSide("TAKE"); }}
-          className="flex h-8.5 w-full items-center justify-end px-3 font-mono text-[11px] tabular-nums text-foreground-subtle/80 transition-colors focus-visible:outline-none"
+          className="flex h-8.5 w-full items-center justify-end px-3 font-mono text-[11px] tabular-nums text-foreground-subtle/80 transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]"
           aria-label={`筛选${slot.sessionLabel}第 ${slot.ticker} 节接代课挂单，共 ${take.count} 笔`}
         >
-          {take.count ? `${take.count} 笔` : <span className="font-mono text-foreground-subtle/30">--</span>}
+          {take.count ? `${take.count} 笔` : <span className="font-mono text-foreground-subtle/50">—</span>}
         </button>
       </TableCell>
     </TableRow>

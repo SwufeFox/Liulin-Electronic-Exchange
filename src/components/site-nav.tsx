@@ -39,9 +39,9 @@ function NavLinks({
             prefetch={false}
             aria-current={item.active ? "page" : undefined}
             className={cn(
-              "relative flex h-full w-full items-center justify-center text-sm transition-colors focus-visible:outline-none",
+              "relative flex h-full w-full items-center justify-center text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]",
               item.active
-                ? "font-semibold text-foreground-intense after:absolute after:inset-x-3 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-primary"
+                ? "font-semibold text-primary after:absolute after:inset-x-3 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-primary"
                 : "text-foreground-muted hover:text-foreground-intense",
             )}
           >
@@ -67,9 +67,9 @@ function NavLinks({
           prefetch={false}
           aria-current={item.active ? "page" : undefined}
           className={cn(
-            "relative flex h-full shrink-0 items-center px-1 text-sm transition-colors focus-visible:outline-none",
+            "relative flex h-full shrink-0 items-center px-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]",
             item.active
-              ? "font-semibold text-foreground-intense after:absolute after:inset-x-1 after:bottom-0 after:h-[2px] after:bg-primary"
+              ? "font-semibold text-primary after:absolute after:inset-x-1 after:bottom-0 after:h-[2px] after:bg-primary"
               : "text-foreground-muted hover:text-foreground-intense",
           )}
         >

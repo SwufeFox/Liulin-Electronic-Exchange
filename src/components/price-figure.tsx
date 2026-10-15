@@ -35,18 +35,21 @@ export function PriceFigure({
 
   const yuan = cents / 100;
   const amount = Number.isInteger(yuan) ? String(yuan) : yuan.toFixed(2);
+  const priceTone = note
+    ? "text-warning-emphasis dark:text-warning"
+    : "text-primary-strong dark:text-primary";
 
   return (
     <span className={`inline-flex items-baseline justify-end leading-none ${className}`}>
       <span
-        className={`font-normal text-foreground-subtle ${
+        className={`font-normal ${priceTone} ${
           size === "detail" ? "me-0.5 text-sm" : "me-0.5 text-xs"
         }`}
       >
         ¥
       </span>
       <span
-        className={`font-mono font-bold tracking-tight text-foreground-intense ${
+        className={`font-mono tabular-nums font-bold tracking-tight ${priceTone} ${
           size === "detail" ? "text-3xl" : "text-[17px]"
         }`}
       >
@@ -58,7 +61,7 @@ export function PriceFigure({
         </span>
       ) : null}
       {note ? (
-        <span className="ms-1 rounded border border-info/30 bg-info-subtle px-1 py-0.5 text-[10px] font-medium text-info-emphasis">
+        <span className="ms-1 rounded border border-warning/30 bg-warning-subtle px-1 py-0.5 text-[10px] font-medium text-warning-emphasis dark:text-warning">
           {note}
         </span>
       ) : null}

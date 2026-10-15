@@ -35,7 +35,7 @@ export function LikeButton({
         variant={liked ? "soft" : "outline"}
         size="sm"
         className={cn(
-          "gap-1.5 transition-all",
+          "h-8 gap-1 px-2.5 text-xs transition-colors",
           liked
             ? "border-error/30 bg-error-subtle text-error-strong hover:bg-error-soft font-semibold shadow-2xs"
             : "text-foreground-muted hover:text-foreground-intense hover:border-border-emphasis",
@@ -73,7 +73,7 @@ export function FavoriteButton({
         variant={favorited ? "soft" : "outline"}
         size="sm"
         className={cn(
-          "gap-1.5 transition-all",
+          "h-8 gap-1 px-2.5 text-xs transition-colors",
           favorited
             ? "border-warning/30 bg-warning-subtle text-warning-strong hover:bg-warning-soft font-semibold shadow-2xs"
             : "text-foreground-muted hover:text-foreground-intense hover:border-border-emphasis",

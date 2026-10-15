@@ -9,7 +9,7 @@ export function LiulinIndexTicker() {
     <div className="relative inline-block">
       <div
         onClick={() => setShowDetail((prev) => !prev)}
-        className="group inline-flex items-center gap-2 rounded-[4px] border border-border bg-background-subtle px-2.5 py-1 text-xs font-mono shadow-none backdrop-blur-xs transition-colors hover:border-primary/50 cursor-pointer select-none"
+        className="group inline-flex items-center gap-2 rounded-[4px] border border-border bg-background-subtle px-2.5 py-1 text-xs font-mono tabular-nums shadow-none backdrop-blur-xs transition-colors hover:border-primary/50 cursor-pointer select-none"
         title="点击查看柳林行情指数构成与撮合算法"
       >
         <span className="flex items-center gap-1 font-semibold text-foreground-strong">
@@ -41,7 +41,7 @@ export function LiulinIndexTicker() {
           <div className="mt-2.5 space-y-1.5 text-[11px]">
             <div className="flex justify-between font-mono">
               <span className="text-foreground-subtle">基准点位 (BASE)</span>
-              <span className="font-semibold text-foreground-strong">3,000.00</span>
+              <span className="font-semibold tabular-nums text-primary-strong dark:text-primary">3,000.00</span>
             </div>
             <div className="flex justify-between font-mono">
               <span className="text-foreground-subtle">当日 VWAP 均价</span>

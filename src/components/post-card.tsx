@@ -1,4 +1,11 @@
 import Link from "next/link";
+import {
+  BookIcon,
+  BoltIcon,
+  FileTextIcon,
+  ShoppingBagIcon,
+  TagIcon,
+} from "@appica/icons-react";
 import type { PostCardData } from "@/server/selects";
 import {
   GOODS_CONDITION_LABEL,
@@ -9,14 +16,14 @@ import {
   type ResourceType,
 } from "@/lib/domain";
 import { postHref } from "@/lib/post-links";
-import { formatPostNo, formatPrice, formatRelativeTime } from "@/lib/format";
+import { formatPostNo, formatRelativeTime } from "@/lib/format";
 import {
   SUBSTITUTE_KIND,
   SUB_SIDE_META,
   findSubstituteSlot,
-  formatSubstitutePrice,
 } from "@/lib/substitute";
 import { UserAvatar } from "./user-avatar";
+import { PriceFigure } from "./price-figure";
 
 function chineseDate(value: string | null) {
   if (!value) return "";
@@ -81,13 +88,38 @@ export function PostCard({
           ? "资料"
           : "经验";
 
-  const metaTag = [kindLabel, subjectTag].filter(Boolean).join(" · ");
+  const kindTone = isWanted
+    ? "border-warning/30 bg-warning-subtle text-warning-emphasis dark:text-warning"
+    : isGoods
+      ? "border-primary/25 bg-primary-subtle text-primary-strong dark:text-primary"
+      : isSubstitute
+        ? "border-success/30 bg-success-subtle text-success-emphasis dark:text-success"
+        : isExperience
+          ? "border-secondary/30 bg-secondary-subtle text-secondary-strong dark:text-secondary-strong"
+          : "border-info/30 bg-info-subtle text-info-emphasis dark:text-info";
+  const WatermarkIcon = isGoods
+    ? ShoppingBagIcon
+    : isWanted
+      ? TagIcon
+      : isSubstitute
+        ? BoltIcon
+        : isExperience
+          ? FileTextIcon
+          : BookIcon;
+  const watermarkTone = isWanted
+    ? "text-warning/[0.06]"
+    : isGoods
+      ? "text-primary/[0.06]"
+      : isSubstitute
+        ? "text-success/[0.06]"
+        : isExperience
+          ? "text-secondary/[0.06]"
+          : "text-info/[0.06]";
+  const postNumber = formatPostNo(post.seq).replace("#", "");
 
   const title = personal && isSubstitute && substituteSlot
     ? `${chineseDate(post.subDate)} · ${substituteSlot.sessionLabel}第 ${substituteSlot.start}-${substituteSlot.end} 节`
     : post.title;
-
-  const isFree = post.priceCents === 0;
 
   // 1. 实物闲置卡片（支持封面图）
   if (isGoods && post.coverImageUrl) {
@@ -115,16 +147,13 @@ export function PostCard({
           <div className="flex min-w-0 flex-1 flex-col justify-between">
             <div>
               <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
-                <div className="flex items-center gap-1.5 min-w-0 truncate text-foreground-subtle font-mono text-[11px]">
-                  <span className="font-semibold tracking-wider text-foreground-subtle/80">
-                    № {formatPostNo(post.seq).replace("#", "")}
+                <div className="flex min-w-0 items-center gap-1.5 truncate text-foreground-subtle">
+                  <span className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 font-sans text-[11px] font-semibold ${kindTone}`}>
+                    <span>{kindLabel}</span><span className="font-mono text-[10px] opacity-70">№{postNumber}</span>
                   </span>
-                  <span className="text-border-emphasis">·</span>
-                  <span className="font-sans text-[12px] truncate">{metaTag}</span>
+                  {subjectTag ? <span className="truncate font-sans text-[12px]">{subjectTag}</span> : null}
                 </div>
-                <span className="shrink-0 font-mono text-[17px] font-bold text-foreground-intense">
-                  {formatPrice(post.priceCents)}
-                </span>
+                <PriceFigure cents={post.priceCents} />
               </div>
 
               <h3 className="line-clamp-2 text-[17px] sm:text-[18px] font-semibold leading-snug tracking-tight text-foreground-intense group-hover:text-primary transition-colors">
@@ -170,17 +199,18 @@ export function PostCard({
         soldOut ? "opacity-60" : ""
       } ${className}`}
     >
-      <div>
+      <WatermarkIcon
+        aria-hidden="true"
+        className={`pointer-events-none absolute right-5 top-1/2 z-0 size-11 -translate-y-1/2 ${watermarkTone}`}
+      />
+      <div className="relative z-10">
         {/* 第 1 层：交易所凭证号 + 类别学科 + 右侧计价 */}
         <div className="flex items-center justify-between gap-3 text-xs mb-2">
-          <div className="flex items-center gap-1.5 min-w-0 truncate text-foreground-subtle font-mono text-[11px]">
-            <span className="font-semibold tracking-wider text-foreground-subtle/80">
-              № {formatPostNo(post.seq).replace("#", "")}
+          <div className="flex min-w-0 items-center gap-1.5 truncate text-foreground-subtle">
+            <span className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 font-sans text-[11px] font-semibold ${kindTone}`}>
+              <span>{kindLabel}</span><span className="font-mono text-[10px] opacity-70">№{postNumber}</span>
             </span>
-            <span className="text-border-emphasis">·</span>
-            <span className="font-sans text-[12px] text-foreground-subtle truncate">
-              {metaTag}
-            </span>
+            {subjectTag ? <span className="truncate font-sans text-[12px]">{subjectTag}</span> : null}
           </div>
 
           {/* 右侧固定价格位置 */}
@@ -191,33 +221,19 @@ export function PostCard({
               /* 经验帖没有交易价格就不显示“免费” */
               null
             ) : isSubstitute ? (
-              <div className="flex items-baseline gap-0.5 justify-end">
-                <span className="font-mono text-[17px] font-bold text-foreground-intense">
-                  {formatSubstitutePrice(post.priceCents)}
-                </span>
-                <span className="text-[11px] text-foreground-subtle">/节</span>
+              <div className="flex justify-end">
+                <PriceFigure cents={post.priceCents} freeLabel="人情" suffix="/节" />
               </div>
             ) : isWanted ? (
-              <div className="flex items-baseline gap-1 justify-end">
+              <div className="flex justify-end">
                 {post.priceCents > 0 ? (
-                  <>
-                    <span className="font-mono text-[17px] font-bold text-foreground-intense">
-                      {formatPrice(post.priceCents)}
-                    </span>
-                    <span className="text-[10px] text-foreground-subtle">预算</span>
-                  </>
+                  <PriceFigure cents={post.priceCents} note="预算" />
                 ) : (
                   <span className="text-xs text-foreground-subtle">预算面议</span>
                 )}
               </div>
-            ) : isFree ? (
-              <span className="text-xs text-foreground-subtle font-normal">
-                免费
-              </span>
             ) : (
-              <span className="font-mono text-[17px] font-bold text-foreground-intense">
-                {formatPrice(post.priceCents)}
-              </span>
+              <PriceFigure cents={post.priceCents} />
             )}
           </div>
         </div>

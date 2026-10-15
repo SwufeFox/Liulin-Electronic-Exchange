@@ -36,6 +36,7 @@ import { ViewTracker } from "./view-tracker";
 import { CommentSection } from "./comment-section";
 import { ReportDialog } from "./report-dialog";
 import { FavoriteButton, LikeButton } from "./action-buttons";
+import { PriceFigure } from "./price-figure";
 import { TradeCta } from "./trade-cta";
 import { ArrowRightIcon, ExternalLinkIcon, MessageCircleIcon } from "@appica/icons-react";
 
@@ -230,7 +231,12 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
                 <img src={post.coverImageUrl} alt="" className="aspect-16/9 w-full object-cover" />
               </CardMedia>
             </Card>
-          ) : null}
+          ) : (
+            <div className="mb-5 flex h-14 items-center justify-between overflow-hidden rounded-lg border-l-2 border-primary/35 bg-background-muted/70 px-4 sm:px-6">
+              <span className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">{kindMeta.label}</span>
+              <span className="font-mono text-2xl font-semibold tracking-tight text-foreground-subtle/35 sm:text-3xl">{formatPostNo(post.seq)}</span>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge
@@ -303,7 +309,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-1.5">
             <LikeButton postId={post.id} liked={liked} count={post.likeCount} returnTo={detailHref} />
             <FavoriteButton
               postId={post.id}
@@ -313,7 +319,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
             />
             <a
               href="#comments"
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
+              className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-8 gap-1.5 px-2.5 text-xs")}
             >
               <MessageCircleIcon className="size-3.5" />
               评论 {formatCount(post.commentCount)}
@@ -322,11 +328,11 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
 
           {isGoods ? (
             <Card className="mt-6">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {goodsSpecs.map((spec) => (
-                  <div key={spec.label}>
+              <div className="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-3">
+                {goodsSpecs.map((spec, index) => (
+                  <div key={spec.label} className={index > 0 ? "border-l border-border/70 pl-3" : ""}>
                     <p className="text-xs text-foreground-subtle">{spec.label}</p>
-                    <p className="mt-1 text-xs font-medium text-foreground-strong">{spec.value}</p>
+                    <p className="mt-1.5 text-sm font-medium leading-relaxed text-foreground-strong">{spec.value}</p>
                   </div>
                 ))}
               </div>
@@ -405,8 +411,8 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
             </section>
           ) : null}
 
-          <div className="mt-10">
-            <Separator className="mb-8" />
+          <div className="mt-7">
+            <Separator className="mb-5" />
             <CommentSection
               postId={post.id}
               loginHref={loginHref}
@@ -426,34 +432,26 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
         <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
           {/* 挂牌卡：价格是主角，数据退成纯文本，按钮是唯一行动点。 */}
           <Card className="[--card-radius:var(--radius-xl)]" contentProps={{ className: "gap-0 p-4" }}>
-            <div className="rounded-2xl bg-primary-subtle px-4 py-6 text-center">
-              {isFree ? (
-                <p className="text-4xl font-black tracking-[-0.04em] text-success-emphasis">免费</p>
-              ) : (
-                <p className="text-4xl font-black tracking-[-0.04em] tabular text-foreground-intense">
-                  {formatPrice(post.priceCents)}
-                </p>
-              )}
-              <p className="mt-2 text-xs font-medium text-foreground-muted">
-                {kindMeta.label}
-                {post.category ? ` · ${post.category.name}` : ""}
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background-muted/60 px-4 py-3.5">
+              <div className="shrink-0">
+                {isFree ? (
+                  <p className="text-2xl font-bold tracking-tight text-success-emphasis dark:text-success">免费</p>
+                ) : (
+                  <PriceFigure cents={post.priceCents} size="detail" />
+                )}
+              </div>
+              <p className="max-w-[48%] text-right text-xs font-medium leading-relaxed text-foreground-muted">
+                {kindMeta.label}{post.category ? ` · ${post.category.name}` : ""}
               </p>
             </div>
 
             <Separator className="mt-4" />
 
-            <div className="mt-3.5 space-y-1 text-xs">
-              <p className="text-foreground-muted">
-                <span className="font-mono font-semibold text-foreground-strong">{formatCount(post.viewCount)}</span> 次浏览
-                {isGoods ? (
-                  <> · <span className="font-mono font-semibold text-foreground-strong">{formatCount(post.salesCount)}</span> 次成交</>
-                ) : (
-                  <> · <span className="font-mono font-semibold text-foreground-strong">{formatCount(post.downloadCount)}</span> 次下载</>
-                )}
-              </p>
-              <p className="text-foreground-muted">
-                <span className="font-mono font-semibold text-foreground-strong">{formatCount(post.favoriteCount)}</span> 收藏 · <span className="font-mono font-semibold text-foreground-strong">{formatCount(post.likeCount)}</span> 点赞
-              </p>
+            <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-y border-border-muted py-3 text-xs">
+              <p className="text-foreground-subtle"><span className="font-mono font-semibold text-foreground-strong">{formatCount(post.viewCount)}</span> 次浏览</p>
+              <p className="text-foreground-subtle"><span className="font-mono font-semibold text-foreground-strong">{formatCount(isGoods ? post.salesCount : post.downloadCount)}</span> 次{isGoods ? "成交" : "下载"}</p>
+              <p className="text-foreground-subtle"><span className="font-mono font-semibold text-foreground-strong">{formatCount(post.favoriteCount)}</span> 收藏</p>
+              <p className="text-foreground-subtle"><span className="font-mono font-semibold text-foreground-strong">{formatCount(post.likeCount)}</span> 点赞</p>
             </div>
 
             <div className="mt-4">

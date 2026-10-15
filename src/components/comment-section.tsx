@@ -66,13 +66,12 @@ export function CommentSection({
           评论 · {comments.reduce((sum, item) => sum + 1 + item.replies.length, 0)}
         </h2>
       </div>
-
-      <div className="mt-4">
+      <div className="mt-3">
         <CommentForm postId={postId} isLoggedIn={isLoggedIn} loginHref={loginHref} />
       </div>
 
       {comments.length === 0 ? (
-        <p className="py-8 text-center text-xs text-foreground-subtle">
+        <p className="py-4 text-center text-xs text-foreground-subtle">
           还没有评论。成为第一个分享这条挂牌体验的人。
         </p>
       ) : (
