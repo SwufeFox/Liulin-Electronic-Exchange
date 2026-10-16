@@ -9,7 +9,8 @@
 // 4. 全部金额以「分」为整数存储，避免浮点误差（MVP 不做真实支付，但字段先立住）。
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
@@ -156,7 +157,7 @@ model PostTag {
 model Post {
   id    String @id @default(cuid())
   slug  String @unique // SEO 友好 URL: /resources/jiliang-jingji-xue-2026-final
-  // 挂牌编号：按创建顺序递增，站内展示为 #00001（由应用层在事务里分配）
+  // 挂牌编号：按创建顺序递增，站内展示为 #00001（通过原子 SQL 分配）
   seq   Int    @unique
   kind  String @default("RESOURCE") // RESOURCE（挂牌资料）| WANTED（求资料）
   title String

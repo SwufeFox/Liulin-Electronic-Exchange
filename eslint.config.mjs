@@ -11,6 +11,7 @@ const config = [
       "node_modules/**",
       "dist/**",
       "generated/**",
+      ".worktrees/**",
       "storage/**",
       ".npm-cache/**",
       ".bun-cache/**",

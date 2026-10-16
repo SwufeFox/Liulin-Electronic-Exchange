@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { prisma } from "../lib/db";
+import { prisma, runAtomicSqlBatch } from "../lib/db";
 import { heatScore, sortByHeat } from "../lib/market";
 import { SUBSTITUTE_KIND } from "../lib/substitute";
 import type { SortOption } from "../lib/domain";
@@ -339,16 +339,6 @@ export async function getCommentThread(postId: string): Promise<CommentThread[]>
   return roots;
 }
 
-/**
- * 分配下一个挂牌编号。
- *
- * 必须在事务里调用：SQLite 的写锁保证同一时刻只有一个分配者，
- * 读 max(seq)+1 再插入不会撞上 Post_seq_key。
- */
-export async function allocatePostSeq(tx: Prisma.TransactionClient): Promise<number> {
-  const last = await tx.post.aggregate({ _max: { seq: true } });
-  return (last._max.seq ?? 0) + 1;
-}
 
 const VIEW_DEDUPLICATION_MS = 30 * 60 * 1000;
 const VIEW_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -359,38 +349,29 @@ let lastViewCleanupAt = 0;
 export async function incrementPostView(postId: string, visitorHash: string) {
   const now = Date.now();
   const cleanupDue = now - lastViewCleanupAt >= VIEW_CLEANUP_INTERVAL_MS;
-  const accepted = await prisma.$transaction(async (tx) => {
-    if (cleanupDue) {
-      await tx.postView.deleteMany({
-        where: { createdAt: { lt: new Date(now - VIEW_RETENTION_MS) } },
-      });
-    }
-
-    const published = await tx.post.findFirst({
-      where: { id: postId, status: "PUBLISHED" },
-      select: { id: true },
+  const timestamp = new Date(now).toISOString();
+  const cutoff = new Date(now - VIEW_DEDUPLICATION_MS).toISOString();
+  const retention = new Date(now - VIEW_RETENTION_MS).toISOString();
+  const statements = [];
+  if (cleanupDue) {
+    statements.push({
+      sql: 'DELETE FROM "PostView" WHERE "createdAt" < ?',
+      params: [retention],
     });
-    if (!published) return false;
-
-    const inserted = await tx.$queryRaw<Array<{ postId: string }>>`
-      INSERT INTO "PostView" ("postId", "visitorHash", "createdAt")
-      VALUES (${postId}, ${visitorHash}, ${new Date(now)})
-      ON CONFLICT ("postId", "visitorHash")
-      DO UPDATE SET "createdAt" = excluded."createdAt"
-      WHERE "PostView"."createdAt" <= ${new Date(now - VIEW_DEDUPLICATION_MS)}
-      RETURNING "postId"
-    `;
-    if (inserted.length === 0) return false;
-
-    await tx.post.updateMany({
-      where: { id: postId, status: "PUBLISHED" },
-      data: { viewCount: { increment: 1 } },
-    });
-    return true;
-  });
-
+  }
+  statements.push(
+    {
+      sql: 'INSERT INTO "PostView" ("postId", "visitorHash", "createdAt") SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM "Post" WHERE "id" = ? AND "status" = ?) ON CONFLICT ("postId", "visitorHash") DO UPDATE SET "createdAt" = excluded."createdAt" WHERE "PostView"."createdAt" <= ? ',
+      params: [postId, visitorHash, timestamp, postId, "PUBLISHED", cutoff],
+    },
+    {
+      sql: 'UPDATE "Post" SET "viewCount" = "viewCount" + 1, "updatedAt" = ? WHERE "id" = ? AND "status" = ? AND changes() = 1 AND EXISTS (SELECT 1 FROM "PostView" WHERE "postId" = ? AND "visitorHash" = ? AND "createdAt" = ?)',
+      params: [timestamp, postId, "PUBLISHED", postId, visitorHash, timestamp],
+    },
+  );
+  const changes = await runAtomicSqlBatch(statements);
   if (cleanupDue) lastViewCleanupAt = now;
-  return accepted;
+  return changes[changes.length - 1] === 1;
 }
 
 export async function getPublishedPostIds(limit = 1000) {

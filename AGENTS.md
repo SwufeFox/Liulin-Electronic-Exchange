@@ -118,7 +118,7 @@ uses throwaway credentials plus `https://preview.invalid` as the metadata origin
 - **Node ≥ 22.5.0 is mandatory at runtime** (`engines` in `package.json`). The data layer uses `node:sqlite`, which is why no native module is needed.
 - **Bun is only for unit tests.** `bun test` cannot load `node:sqlite`, so anything touching the database — E2E scripts, `db:*`, builds — must run under **Node**.
 - **npm** is the package manager (`package-lock.json` is authoritative). `.npmrc` pins the npmmirror registry and keeps `.npm-cache` inside the repo; `bunfig.toml` sets `ignoreScripts = true` and a local `.bun-cache`.
-- The Cloudflare Workers path is **not deployable as the full application**. Build commands only verify a bundle; see `docs/cloudflare-workers.md` for the concrete Node-only blockers and required adapter work.
+- The Cloudflare Workers path is only partly verified: D1 adapter and local migrations are wired, but Prisma D1 ignores transactions, so multi-step writes are not safe yet. See `docs/cloudflare-workers.md`.
 - **Generated output is gitignored** — `.next/`, `.next-debug/`, `generated/`, `.vinext/`, `.wrangler/`, `/storage*`, `*.db`. Never commit them.
 - **Gotchas that will bite you**
   - A production build requires `SITE_URL`; `src/lib/env.ts` throws at import time when it is missing or not HTTPS.
@@ -144,15 +144,16 @@ npm ci && npm run db:push && npm run build && npm run start
 
 `db:push` also regenerates the client and runs the idempotent open-report-key migration (oldest open report per reporter/target wins; later duplicates become rejected). Never run `db:reset` or `db:seed` against staging — both write demo fixtures. Provision the host name and persistent volume outside this repository.
 
-**Cloudflare Workers (vinext) — bundle built; account deployment not verified.** `vite.config.ts`, `wrangler.jsonc` and `src/lib/runtime-env*.ts` wire the path up:
+
 
 ```bash
-npx vinext check
+npm run db:generate:worker
+npm run db:migrate:worker
 npm run build:vinext
-npx wrangler deploy --dry-run --config dist/server/wrangler.json
+npm run start:vinext
 ```
 
-`build:vinext` generates the separate PostgreSQL Prisma client. The Worker alias uses PrismaPg through a `HYPERDRIVE` binding; each operation gets a fresh client, while each interactive `$transaction` callback keeps one client until commit/rollback. The Node app keeps its existing SQLite client. R2 storage and Cloudflare Email Service adapters are also wired; Wrangler currently has `ASSETS` and `EMAIL`, but no account-specific `HYPERDRIVE` or `UPLOADS` binding. The PostgreSQL schema has not been applied and SQLite data has not been migrated. The email sender domain is not configured.
+`build:vinext` generates the Worker Prisma client from `prisma/worker/schema.prisma`; `src/lib/db.cloudflare.ts` connects through `PrismaD1` using Wrangler binding `DB`. `prisma/worker/migrations/0001_init.sql` initializes an empty D1 database. Run `npm run db:migrate:worker` for the local D1 database only; this command uses Wrangler `--local`. Prisma D1 ignores `$transaction`, so current multi-step writes are not atomic and the full app is not ready for deployment. Migration does not import SQLite records. R2, Email Service, sender setup, Worker runtime behavior, and bundle size remain to be verified. See `docs/cloudflare-workers.md` for the limits and commands.
 
 The dry run validates the bundle only; `npm run deploy:vinext` must not be run until bindings, database schema/data migration, sender setup, and Worker end-to-end checks are complete. The latest dry run listed only `ASSETS` and `EMAIL` and reported 3,988 KiB gzip; this exceeds Cloudflare's documented [3 MiB free-plan Worker size limit](https://developers.cloudflare.com/workers/platform/limits/), so confirm the account plan or reduce the bundle before deployment. Vinext writes local `.env` variables to `dist/server/.dev.vars`; `build:vinext` keeps it for `wrangler dev`. The file is under ignored `dist/`; run `npm run clean:vinext:dev-vars` before sharing or publishing build artifacts. A green bundle does not mean database-backed routes work.
 

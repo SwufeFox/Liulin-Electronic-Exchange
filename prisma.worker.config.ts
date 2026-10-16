@@ -1,5 +1,4 @@
-import "dotenv/config";
-import { defineConfig, env } from "prisma/config";
+import { defineConfig } from "prisma/config";
 
 export default defineConfig({
   schema: "prisma/worker/schema.prisma",
@@ -7,6 +6,6 @@ export default defineConfig({
     path: "prisma/worker/migrations",
   },
   datasource: {
-    url: env("WORKER_DATABASE_URL"),
+    url: "file:./dev.db",
   },
 });

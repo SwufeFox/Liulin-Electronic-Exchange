@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { prisma } from "@/lib/db";
+import { prisma, runAtomicSqlBatch } from "@/lib/db";
 import { contributionDelta } from "@/lib/social-contribution";
 import { getCurrentUser } from "@/lib/auth";
 import { postHref, MARKET_PATH } from "@/lib/post-links";
@@ -38,34 +38,45 @@ export async function toggleLikeAction(formData: FormData) {
   });
   if (!post || post.status !== "PUBLISHED") return;
 
-  await prisma.$transaction(async (tx) => {
-    const existing = await tx.like.findUnique({
-      where: { postId_userId: { postId, userId: user.id } },
-      select: { id: true },
-    });
-
-    if (existing) {
-      await tx.like.delete({ where: { id: existing.id } });
-      await tx.user.update({
-        where: { id: user.id },
-        data: { contribution: { increment: contributionDelta("like", false) } },
-      });
-      await tx.post.update({
-        where: { id: postId },
-        data: { likeCount: { decrement: 1 } },
-      });
-    } else {
-      await tx.like.create({ data: { postId, userId: user.id } });
-      await tx.post.update({
-        where: { id: postId },
-        data: { likeCount: { increment: 1 } },
-      });
-      await tx.user.update({
-        where: { id: user.id },
-        data: { contribution: { increment: 1 } },
-      });
-    }
-  });
+  const now = new Date().toISOString();
+  await runAtomicSqlBatch([
+    {
+      sql: `DELETE FROM "Like"
+            WHERE "postId" = ? AND "userId" = ?
+              AND EXISTS (SELECT 1 FROM "Post" WHERE "id" = ? AND "status" = 'PUBLISHED')`,
+      params: [postId, user.id, postId],
+    },
+    {
+      sql: `INSERT INTO "Like" ("id", "postId", "userId", "createdAt")
+            SELECT ?, ?, ?, ?
+            WHERE changes() = 0
+              AND EXISTS (SELECT 1 FROM "Post" WHERE "id" = ? AND "status" = 'PUBLISHED')`,
+      params: [crypto.randomUUID(), postId, user.id, now, postId],
+    },
+    {
+      sql: `UPDATE "Post"
+            SET "likeCount" = MAX(0, "likeCount" + CASE
+                  WHEN EXISTS (SELECT 1 FROM "Like" WHERE "postId" = ? AND "userId" = ?) THEN 1 ELSE -1
+                END), "updatedAt" = ?
+            WHERE "id" = ? AND "status" = 'PUBLISHED'`,
+      params: [postId, user.id, now, postId],
+    },
+    {
+      sql: `UPDATE "User"
+            SET "contribution" = "contribution" + CASE
+                  WHEN EXISTS (SELECT 1 FROM "Like" WHERE "postId" = ? AND "userId" = ?) THEN ? ELSE ?
+                END, "updatedAt" = ?
+            WHERE "id" = ? AND changes() = 1`,
+      params: [
+        postId,
+        user.id,
+        contributionDelta("like", true),
+        contributionDelta("like", false),
+        now,
+        user.id,
+      ],
+    },
+  ]);
 
   revalidatePost(post);
   redirect(returnTo);
@@ -87,34 +98,45 @@ export async function toggleFavoriteAction(formData: FormData) {
   });
   if (!post || post.status !== "PUBLISHED") return;
 
-  await prisma.$transaction(async (tx) => {
-    const existing = await tx.favorite.findUnique({
-      where: { postId_userId: { postId, userId: user.id } },
-      select: { id: true },
-    });
-
-    if (existing) {
-      await tx.favorite.delete({ where: { id: existing.id } });
-      await tx.user.update({
-        where: { id: user.id },
-        data: { contribution: { increment: contributionDelta("favorite", false) } },
-      });
-      await tx.post.update({
-        where: { id: postId },
-        data: { favoriteCount: { decrement: 1 } },
-      });
-    } else {
-      await tx.favorite.create({ data: { postId, userId: user.id } });
-      await tx.post.update({
-        where: { id: postId },
-        data: { favoriteCount: { increment: 1 } },
-      });
-      await tx.user.update({
-        where: { id: user.id },
-        data: { contribution: { increment: 2 } },
-      });
-    }
-  });
+  const now = new Date().toISOString();
+  await runAtomicSqlBatch([
+    {
+      sql: `DELETE FROM "Favorite"
+            WHERE "postId" = ? AND "userId" = ?
+              AND EXISTS (SELECT 1 FROM "Post" WHERE "id" = ? AND "status" = 'PUBLISHED')`,
+      params: [postId, user.id, postId],
+    },
+    {
+      sql: `INSERT INTO "Favorite" ("id", "postId", "userId", "createdAt")
+            SELECT ?, ?, ?, ?
+            WHERE changes() = 0
+              AND EXISTS (SELECT 1 FROM "Post" WHERE "id" = ? AND "status" = 'PUBLISHED')`,
+      params: [crypto.randomUUID(), postId, user.id, now, postId],
+    },
+    {
+      sql: `UPDATE "Post"
+            SET "favoriteCount" = MAX(0, "favoriteCount" + CASE
+                  WHEN EXISTS (SELECT 1 FROM "Favorite" WHERE "postId" = ? AND "userId" = ?) THEN 1 ELSE -1
+                END), "updatedAt" = ?
+            WHERE "id" = ? AND "status" = 'PUBLISHED'`,
+      params: [postId, user.id, now, postId],
+    },
+    {
+      sql: `UPDATE "User"
+            SET "contribution" = "contribution" + CASE
+                  WHEN EXISTS (SELECT 1 FROM "Favorite" WHERE "postId" = ? AND "userId" = ?) THEN ? ELSE ?
+                END, "updatedAt" = ?
+            WHERE "id" = ? AND changes() = 1`,
+      params: [
+        postId,
+        user.id,
+        contributionDelta("favorite", true),
+        contributionDelta("favorite", false),
+        now,
+        user.id,
+      ],
+    },
+  ]);
 
   revalidatePost(post);
   redirect(returnTo);
@@ -161,23 +183,13 @@ export async function createCommentAction(
     return { error: "请先登录后再发表评论。" };
   }
 
-  await prisma.$transaction(async (tx) => {
-    await tx.comment.create({
-      data: {
-        postId: post.id,
-        authorId: user.id,
-        body: parsed.data.body,
-      },
-    });
-    await tx.post.update({
-      where: { id: post.id },
-      data: { commentCount: { increment: 1 } },
-    });
-    await tx.user.update({
-      where: { id: user.id },
-      data: { contribution: { increment: 1 } },
-    });
-  });
+  const commentId = crypto.randomUUID();
+  const now = new Date().toISOString();
+  await runAtomicSqlBatch([
+    { sql: 'INSERT INTO "Comment" ("id", "postId", "authorId", "body", "status", "createdAt", "updatedAt") SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM "Post" WHERE "id" = ? AND "status" = ?)', params: [commentId, post.id, user.id, parsed.data.body, "VISIBLE", now, now, post.id, "PUBLISHED"] },
+    { sql: 'UPDATE "Post" SET "commentCount" = "commentCount" + 1, "updatedAt" = ? WHERE "id" = ? AND "status" = ? AND changes() = 1 AND EXISTS (SELECT 1 FROM "Comment" WHERE "id" = ?)', params: [now, post.id, "PUBLISHED", commentId] },
+    { sql: 'UPDATE "User" SET "contribution" = "contribution" + 1, "updatedAt" = ? WHERE "id" = ? AND changes() = 1 AND EXISTS (SELECT 1 FROM "Comment" WHERE "id" = ?)', params: [now, user.id, commentId] },
+  ]);
 
   revalidatePost(post);
   return { ok: true };

@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { prisma } from "../lib/db";
+import { prisma, runAtomicSqlBatch } from "../lib/db";
 import { shortId } from "../lib/slug";
 import { isDeliveryType, isStaff } from "../lib/domain";
 import type { DeliveryType } from "../lib/domain";
@@ -178,38 +178,68 @@ export async function createOrderForUser(input: CreateOrderInput): Promise<Trade
   const totalCents = post.priceCents * quantity + shippingFeeCents;
 
   try {
-    const orderId = await prisma.$transaction(async (tx) => {
-      if (isStocked) {
-        const updated = await tx.post.updateMany({
-          where: { id: post.id, stock: { gte: quantity } },
-          data: { stock: { decrement: quantity } },
-        });
-        if (updated.count === 0) throw new Error("OUT_OF_STOCK");
-      }
+    const orderId = globalThis.crypto.randomUUID();
+    const orderNo = makeOrderNo();
+    const now = new Date().toISOString();
+    const insertOrderSql = `
+      INSERT INTO "Order" (
+        "id", "orderNo", "buyerId", "sellerId", "postId", "title", "kind",
+        "unitPriceCents", "quantity", "shippingFeeCents", "totalCents", "status",
+        "deliveryType", "contact", "address", "remark", "createdAt", "updatedAt"
+      )
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, ?, ?, ?
+      WHERE changes() = 1
+    `;
+    const orderParams = [
+      orderId,
+      orderNo,
+      input.buyerId,
+      post.authorId,
+      post.id,
+      post.title,
+      post.kind,
+      post.priceCents,
+      quantity,
+      shippingFeeCents,
+      totalCents,
+      deliveryType,
+      input.contact?.trim() || null,
+      isGoods ? input.address?.trim() || null : null,
+      input.remark?.trim() || null,
+      now,
+      now,
+    ];
 
-      const order = await tx.order.create({
-        data: {
-          orderNo: makeOrderNo(),
-          buyerId: input.buyerId,
-          sellerId: post.authorId,
-          postId: post.id,
-          title: post.title,
-          kind: post.kind,
-          unitPriceCents: post.priceCents,
-          quantity,
-          shippingFeeCents,
-          totalCents,
-          status: "PENDING",
-          deliveryType,
-          contact: input.contact?.trim() || null,
-          address: isGoods ? input.address?.trim() || null : null,
-          remark: input.remark?.trim() || null,
+    if (isStocked) {
+      const results = await runAtomicSqlBatch([
+        {
+          sql: `UPDATE "Post" SET "stock" = "stock" - ?, "updatedAt" = ?
+                WHERE "id" = ? AND "status" = 'PUBLISHED' AND "stock" >= ?`,
+          params: [quantity, now, post.id, quantity],
         },
-        select: { id: true },
-      });
-
-      return order.id;
-    });
+        { sql: insertOrderSql, params: orderParams },
+      ]);
+      if (results[0] === 0 || results[1] === 0) {
+        return { ok: false, error: "库存不足，请降低数量后重试。" };
+      }
+    } else {
+      const results = await runAtomicSqlBatch([
+        {
+          sql: `INSERT INTO "Order" (
+            "id", "orderNo", "buyerId", "sellerId", "postId", "title", "kind",
+            "unitPriceCents", "quantity", "shippingFeeCents", "totalCents", "status",
+            "deliveryType", "contact", "address", "remark", "createdAt", "updatedAt"
+          ) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, ?, ?, ?
+          WHERE EXISTS (
+            SELECT 1 FROM "Post" WHERE "id" = ? AND "status" = 'PUBLISHED'
+          )`,
+          params: [...orderParams, post.id],
+        },
+      ]);
+      if (results[0] === 0) {
+        return { ok: false, error: "这条挂牌已下架或不存在。" };
+      }
+    }
 
     await notifyCounterparty({
       recipientId: post.authorId,
@@ -220,10 +250,8 @@ export async function createOrderForUser(input: CreateOrderInput): Promise<Trade
       event: "placed",
     });
     return { ok: true, orderId };
+
   } catch (error) {
-    if (error instanceof Error && error.message === "OUT_OF_STOCK") {
-      return { ok: false, error: "库存不足，请降低数量后重试。" };
-    }
     console.error("[createOrderForUser]", error);
     return { ok: false, error: "下单失败，请稍后再试。" };
   }
@@ -288,24 +316,23 @@ export async function completeOrder(orderId: string, userId: string): Promise<Tr
     return { ok: false, error: "只有交易中的订单可以标记完成。" };
   }
 
-  const completed = await prisma.$transaction(async (tx) => {
-    const updated = await tx.order.updateMany({
-      where: {
-        id: order.id,
-        status: "ACCEPTED",
-        OR: [{ buyerId: userId }, { sellerId: userId }],
-      },
-      data: { status: "COMPLETED", completedAt: new Date() },
-    });
-    if (updated.count === 0) return false;
-    if (order.postId) {
-      await tx.post.update({
-        where: { id: order.postId },
-        data: { salesCount: { increment: 1 } },
-      });
-    }
-    return true;
-  });
+  const now = new Date().toISOString();
+  const statements = [
+    {
+      sql: `UPDATE "Order" SET "status" = 'COMPLETED', "completedAt" = ?, "updatedAt" = ?
+            WHERE "id" = ? AND "status" = 'ACCEPTED'
+              AND ("buyerId" = ? OR "sellerId" = ?)` ,
+      params: [now, now, order.id, userId, userId],
+    },
+    ...(order.postId
+      ? [{
+          sql: `UPDATE "Post" SET "salesCount" = "salesCount" + 1, "updatedAt" = ?
+                WHERE "id" = ? AND changes() = 1`,
+          params: [now, order.postId],
+        }]
+      : []),
+  ];
+  const completed = (await runAtomicSqlBatch(statements))[0] > 0;
   if (!completed) {
     return { ok: false, error: "订单状态已变化，请刷新后重试。" };
   }
@@ -352,29 +379,24 @@ export async function cancelOrder(
 
   const fallback = order.sellerId === userId ? "卖家取消" : "买家取消";
 
-  const cancelled = await prisma.$transaction(async (tx) => {
-    const updated = await tx.order.updateMany({
-      where: {
-        id: order.id,
-        status: "PENDING",
-        OR: [{ buyerId: userId }, { sellerId: userId }],
-      },
-      data: {
-        status: "CANCELLED",
-        cancelledAt: new Date(),
-        cancelReason: reason?.trim() || fallback,
-      },
-    });
-    if (updated.count === 0) return false;
-
-    if (["GOODS", "SUBSTITUTE"].includes(order.kind) && order.postId) {
-      await tx.post.update({
-        where: { id: order.postId },
-        data: { stock: { increment: order.quantity } },
-      });
-    }
-    return true;
-  });
+  const cancelledAt = new Date().toISOString();
+  const statements = [
+    {
+      sql: `UPDATE "Order" SET "status" = 'CANCELLED', "cancelledAt" = ?,
+              "cancelReason" = ?, "updatedAt" = ?
+            WHERE "id" = ? AND "status" = 'PENDING'
+              AND ("buyerId" = ? OR "sellerId" = ?)` ,
+      params: [cancelledAt, reason?.trim() || fallback, cancelledAt, order.id, userId, userId],
+    },
+    ...( ["GOODS", "SUBSTITUTE"].includes(order.kind) && order.postId
+      ? [{
+          sql: `UPDATE "Post" SET "stock" = "stock" + ?, "updatedAt" = ?
+                WHERE "id" = ? AND changes() = 1`,
+          params: [order.quantity, cancelledAt, order.postId],
+        }]
+      : []),
+  ];
+  const cancelled = (await runAtomicSqlBatch(statements))[0] > 0;
   if (!cancelled) {
     return { ok: false, error: "订单状态已变化，请刷新后重试。" };
   }
@@ -456,20 +478,42 @@ export async function submitReview(
     return { ok: false, error: "这笔订单已经评价过了。" };
   }
 
-  await prisma.review.create({
-    data: {
-      orderId: order.id,
-      postId: order.postId,
-      authorId,
-      targetUserId: order.sellerId,
-      rating: safeRating,
-      body: body?.trim().slice(0, 500) || null,
+  const now = new Date().toISOString();
+  const reviewChanges = await runAtomicSqlBatch([
+    {
+      sql: `INSERT INTO "Review" (
+              "id", "orderId", "postId", "authorId", "targetUserId", "rating", "body", "createdAt"
+            )
+            SELECT ?, ?, ?, ?, ?, ?, ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM "Order"
+              WHERE "id" = ? AND "buyerId" = ? AND "sellerId" = ? AND "status" = 'COMPLETED'
+            ) AND NOT EXISTS (
+              SELECT 1 FROM "Review" WHERE "orderId" = ?
+            )`,
+      params: [
+        globalThis.crypto.randomUUID(),
+        order.id,
+        order.postId,
+        authorId,
+        order.sellerId,
+        safeRating,
+        body?.trim().slice(0, 500) || null,
+        now,
+        order.id,
+        authorId,
+        order.sellerId,
+        order.id,
+      ],
     },
-  });
-  await prisma.user.update({
-    where: { id: order.sellerId },
-    data: { reputation: { increment: safeRating } },
-  });
+    {
+      sql: 'UPDATE "User" SET "reputation" = "reputation" + ?, "updatedAt" = ? WHERE "id" = ? AND changes() = 1',
+      params: [safeRating, now, order.sellerId],
+    },
+  ]);
+  if (reviewChanges[0] !== 1) {
+    return { ok: false, error: "订单状态已变化或已经评价过，请刷新后重试。" };
+  }
 
   await notifyCounterparty({
     recipientId: order.sellerId,

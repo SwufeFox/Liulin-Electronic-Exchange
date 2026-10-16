@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
-import { prisma } from "../lib/db";
+import { prisma, runAtomicSqlBatch } from "../lib/db";
 
 export type OpenReportInput = {
   targetType: string;
@@ -62,47 +62,44 @@ export async function moderateOpenReport(
       ? report.post
       : null;
 
-  const handledAt = new Date();
-  const claimed = await prisma.$transaction(async (tx) => {
-    const updated = await tx.report.updateMany({
-      where: { id: report.id, status: "OPEN" },
-      data: {
-        status: action === "DISMISS" ? "REJECTED" : "RESOLVED",
-        openKey: null,
-        handledById: staffId,
-        handledAt,
-        handleNote:
-          action === "DISMISS"
-            ? "核查后未发现违规"
-            : action === "HIDE"
-              ? "已隐藏内容"
-              : "已删除内容",
-      },
-    });
-    if (updated.count !== 1) return false;
-
-    if (action === "HIDE" && reportPost) {
-      await tx.post.updateMany({
-        where: { id: reportPost.id, status: "PUBLISHED" },
-        data: {
-          status: "HIDDEN",
-          hiddenAt: handledAt,
-          moderationNote: "管理员根据举报核查后隐藏",
-        },
-      });
-    }
-    if (action === "REMOVE" && reportPost) {
-      await tx.post.updateMany({
-        where: { id: reportPost.id, status: { in: ["PUBLISHED", "HIDDEN"] } },
-        data: {
-          status: "REMOVED",
-          hiddenAt: handledAt,
-          moderationNote: "管理员根据举报核查后删除",
-        },
-      });
-    }
-    return true;
-  });
+  const handledAt = new Date().toISOString();
+  const postUpdate =
+    reportPost && action !== "DISMISS"
+      ? {
+          sql: `UPDATE "Post" SET "status" = ?, "hiddenAt" = ?, "moderationNote" = ?, "updatedAt" = ?
+                WHERE "id" = ? AND "status" ${action === "HIDE" ? "= 'PUBLISHED'" : "IN ('PUBLISHED', 'HIDDEN')"}
+                  AND EXISTS (SELECT 1 FROM "Report" WHERE "id" = ? AND "status" = 'OPEN')`,
+          params: [
+            action === "HIDE" ? "HIDDEN" : "REMOVED",
+            handledAt,
+            action === "HIDE"
+              ? "管理员根据举报核查后隐藏"
+              : "管理员根据举报核查后删除",
+            handledAt,
+            reportPost.id,
+            report.id,
+          ],
+        }
+      : null;
+  const updateReport = {
+    sql: `UPDATE "Report" SET
+            "status" = ?, "openKey" = NULL, "handledById" = ?, "handledAt" = ?, "handleNote" = ?
+          WHERE "id" = ? AND "status" = 'OPEN'${postUpdate ? " AND changes() = 1" : ""}`,
+    params: [
+      action === "DISMISS" ? "REJECTED" : "RESOLVED",
+      staffId,
+      handledAt,
+      action === "DISMISS"
+        ? "核查后未发现违规"
+        : action === "HIDE"
+          ? "已隐藏内容"
+          : "已删除内容",
+      report.id,
+    ],
+  };
+  const statements = postUpdate ? [postUpdate, updateReport] : [updateReport];
+  const results = await runAtomicSqlBatch(statements);
+  const claimed = results[results.length - 1] === 1;
 
   if (!claimed) return null;
   return {

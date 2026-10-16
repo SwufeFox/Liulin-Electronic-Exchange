@@ -1,4 +1,5 @@
-import { prisma } from "../lib/db";
+import { randomUUID } from "node:crypto";
+import { prisma, runAtomicSqlBatch } from "../lib/db";
 import { shortId, slugify } from "../lib/slug";
 import {
   SUBSTITUTE_KIND,
@@ -11,7 +12,6 @@ import {
   type SubSide,
   type SubstituteSlot,
 } from "../lib/substitute";
-import { allocatePostSeq } from "./posts";
 
 /** 行情盘一行报价的字段。 */
 export type SubstituteQuote = {
@@ -268,28 +268,37 @@ export async function createSubstituteQuote(
   const slug = `${slugify(title) || "daike"}-${shortId()}`;
 
   try {
-    await prisma.$transaction(async (tx) => {
-      const seq = await allocatePostSeq(tx);
-      return tx.post.create({
-        data: {
+    const now = new Date().toISOString();
+    const result = await runAtomicSqlBatch([
+      {
+        sql: `INSERT INTO "Post" (
+                "id", "slug", "seq", "kind", "title", "summary", "body", "authorId",
+                "priceCents", "contact", "stock", "subSide", "subSlotId", "subDate",
+                "subPeriods", "createdAt", "updatedAt"
+              )
+              SELECT ?, ?, COALESCE(MAX("seq"), 0) + 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+              FROM "Post"`,
+        params: [
+          randomUUID(),
           slug,
-          seq,
-          kind: SUBSTITUTE_KIND,
+          SUBSTITUTE_KIND,
           title,
-          summary: input.summary?.trim() || `${slot.label} · ${slot.periods} 节`,
-          body: input.body?.trim() || null,
-          authorId: input.authorId,
-          priceCents: Math.max(0, Math.round(input.priceCents)),
-          contact: input.contact?.trim() || null,
-          stock: Math.max(1, Math.min(99, Math.round(input.stock))),
-          subSide: input.side,
-          subSlotId: slot.id,
-          subDate: input.date,
-          subPeriods: slot.periods,
-        },
-        select: { id: true },
-      });
-    });
+          input.summary?.trim() || `${slot.label} · ${slot.periods} 节`,
+          input.body?.trim() || null,
+          input.authorId,
+          Math.max(0, Math.round(input.priceCents)),
+          input.contact?.trim() || null,
+          Math.max(1, Math.min(99, Math.round(input.stock))),
+          input.side,
+          slot.id,
+          input.date,
+          slot.periods,
+          now,
+          now,
+        ],
+      },
+    ]);
+    if (result[0] !== 1) throw new Error("SUBSTITUTE_QUOTE_NOT_CREATED");
     return { ok: true, slug };
   } catch (error) {
     console.error("[createSubstituteQuote]", error);

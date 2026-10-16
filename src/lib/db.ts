@@ -22,3 +22,23 @@ export const prisma = globalForPrisma.__leePrisma ?? createClient();
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.__leePrisma = prisma;
 }
+
+export type AtomicSqlStatement = {
+  sql: string;
+  params?: unknown[];
+};
+
+/** Execute statements as one SQLite transaction on the Node runtime. */
+export async function runAtomicSqlBatch(
+  statements: readonly AtomicSqlStatement[],
+): Promise<number[]> {
+  return prisma.$transaction(async (tx) => {
+    const changes: number[] = [];
+    for (const statement of statements) {
+      changes.push(
+        await tx.$executeRawUnsafe(statement.sql, ...(statement.params ?? [])),
+      );
+    }
+    return changes;
+  });
+}

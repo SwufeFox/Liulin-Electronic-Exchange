@@ -84,6 +84,20 @@ npm run dev          # http://localhost:3000
 linyuan / luoqi / chenxi / yangfan / xiaoyu / jiangnan / muyu / demo
 ```
 
+## 数据库维护 CLI
+
+`npm run db:admin` 用于本地账号和帖子维护，目标必须明确写成 `--target local` 并指定 `--db`。写操作默认 dry-run；本地实际写入还必须传 `--apply`、匹配的 `--confirm-db` 和输出中显示的精确 `--confirm-target`。管理员提权必须确认当前角色，且目标用户需要唯一匹配的邮箱和非空 `emailVerifiedAt`。
+
+远端目标使用 `--target remote`，CLI 仅生成 SQL 文本，绝不会调用 Wrangler 或执行远端写入。生成的 SQL 需人工核对；管理员提权语句会限制邮箱、已验证状态和原角色，但执行前仍须先确认邮箱唯一。生产数据操作前，必须先在隔离副本完成数据迁移、验证 schema 与数据完整性并留存可恢复备份；本 CLI 不负责生产数据迁移。
+
+示例：
+
+```bash
+npm run db:admin -- --target local --db prisma/dev.db users list
+npm run db:admin -- --target local --db prisma/dev.db users promote-admin --account user@example.com --confirm-role USER
+npm run db:admin -- --target remote users promote-admin --account user@example.com --confirm-role USER
+```
+
 ## 技术栈
 
 Next.js 16（App Router / Server Actions）· React 19 · TypeScript · Tailwind CSS v4 ·
@@ -93,19 +107,17 @@ Next.js 16（App Router / Server Actions）· React 19 · TypeScript · Tailwind
 
 ## 部署
 
-目前是**单实例 + 本地 SQLite + 本地文件存储**，两者都要放在持久卷上。
+目前 Node 部署路线是**单实例 + 本地 SQLite + 本地文件存储**，两者都要放在持久卷上。
 多实例或网络挂载 SQLite 未经验证，换掉数据库/存储适配器之前不要横向扩容。
 
-生产环境必须提供 `SITE_URL`（HTTPS 公网地址）和 ≥32 字符的 `AUTH_SECRET`，
-缺失或不合规会在启动时直接报错。Cloudflare Workers 的构建路径（vinext）已经搭好了架子，
-但因为 `node:sqlite` / `node:fs` 在 Workers 上是空桩，**暂时不能部署**。
+Cloudflare Workers 正在接入 D1：`wrangler.jsonc` 已声明 `DB` binding，Worker Prisma client 和本地 migration 已切到 SQLite/D1；订单创建/完成/取消、下载去重/计数、点赞/收藏/评论/浏览计数已改为 D1 batch。普通挂牌创建、举报审核和代课报价创建仍被 fail-closed 拦截，且原子批处理尚未完成本地并发验收，**目前不能部署承载完整业务写入**。R2 上传桶、发信方案和 Worker 运行时/体积也仍需验证。
+
+Node 生产环境必须提供 `SITE_URL`（HTTPS 公网地址）和 ≥32 字符的 `AUTH_SECRET`，
+缺失或不合规会在启动时直接报错。
 
 > 具体的环境变量、迁移步骤、Cloudflare 的边界条件，都写在 **[AGENTS.md](AGENTS.md)** 里。
 
 ## 上线前待办（Pre-launch Checklist）
-
-> 2026-10-15 final check 结论：typecheck ✅ · 生产构建 ✅ · lint 有 4 个既有
-> `set-state-in-effect` 错误（不阻塞）。代码侧就绪，以下是上线前后要闭环的事。
 
 ### 部署时必须做
 
@@ -115,7 +127,7 @@ Next.js 16（App Router / Server Actions）· React 19 · TypeScript · Tailwind
 - [ ] `AUTH_SECRET`：≥32 字符随机值；代码会拒绝示例密钥和短密钥。
 - [ ] `DATABASE_URL` 指向持久卷上的生产库，**不要**沿用 `dev.db`。
 - [ ] `STORAGE_DIR` 指向持久卷目录（上传文件），和数据库同卷最省心。
-- [ ] 提交 `eslint.config.mjs` 里补的 `.next-debug/**` 忽略项，保持发布树干净。
+- [ ] `eslint.config.mjs` 里 `.next-debug/**` 忽略项需随部署代码一并保留。
 
 ### 部署后必须验证
 
@@ -138,10 +150,7 @@ Next.js 16（App Router / Server Actions）· React 19 · TypeScript · Tailwind
 
 ### 已知遗留（不阻塞小范围试运行）
 
-- Cloudflare Workers / vinext 路线暂停：PostgreSQL 迁移、R2、发件域验证、
-  Worker 真实环境业务验证与 bundle 体积限制均未闭环。`wrangler.jsonc` 已声明
-  D1 绑定 `DB`（lleex），但数据层仍按 Hyperdrive + PostgreSQL 实现，
-  D1 接入需要单独的 Prisma driver adapter 迁移。
+- Cloudflare Workers / vinext 路线已接入 Prisma D1 adapter、SQLite schema、D1 `DB` binding 和本地 migration。普通挂牌创建、订单及库存联动、举报处理、代课报价、点赞/收藏/评论、浏览计数、下载去重/计数均已改为单条语句或 D1 原子 batch；Worker guard 会 fail-closed 拦截未来未迁移的显式 Prisma `$transaction`。这些原子写路径尚未完成本地并发与端到端验收。Worker 构建仍被本机损坏的依赖文件阻断，R2、发件服务和 bundle 体积也待验证；完整业务尚不能部署。
 - 死代码：`src/server/market.ts` 有约 8 个零调用导出函数（`getMarketSnapshot`、
   `getRecentMarketEvents`、`getHotCourses` 等），要么删掉要么接回页面。
 

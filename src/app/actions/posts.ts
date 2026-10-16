@@ -1,10 +1,10 @@
 "use server";
 
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { prisma } from "@/lib/db";
+import { prisma, runAtomicSqlBatch } from "@/lib/db";
 import { env } from "@/lib/env";
 import { deleteStoredFile, saveStoredFile } from "@/lib/object-storage";
 import { getCurrentUser } from "@/lib/auth";
@@ -21,7 +21,6 @@ import {
   RESOURCE_TYPE_LABEL,
   TRADE_METHODS,
 } from "@/lib/domain";
-import { allocatePostSeq } from "@/server/posts";
 
 const MAX_SHIPPING_FEE_CENTS = 10_000; // ¥100
 const MAX_STOCK = 99;
@@ -351,48 +350,72 @@ export async function createPostAction(
   const tagIds = await findOrCreateTags(tags);
   const slug = await uniquePostSlug(data.title);
 
-  // 挂牌编号在事务里取 max(seq)+1：SQLite 的写锁保证同一时刻只有一个分配者。
-  const post = await prisma.$transaction(async (tx) => {
-    const seq = await allocatePostSeq(tx);
-    return tx.post.create({
-      data: {
-        slug,
-        seq,
-        kind: data.kind,
-        title: data.title,
-        summary: data.summary,
-        body: data.body?.trim() || null,
-        authorId: user.id,
-        courseId: course?.id ?? null,
-        categoryId: category?.id ?? null,
-        resourceType: data.kind === "RESOURCE" ? data.resourceType : null,
-        license: data.license,
-        priceCents,
-        contact,
-        externalUrl,
-        coverImageUrl,
-        goodsCondition,
-        location,
-        tradeMethod,
-        stock,
-        shippingFeeCents,
-        tags: { create: tagIds.map((tagId) => ({ tag: { connect: { id: tagId } } })) },
-        assets:
-          file && fileBuffer
-            ? {
-                create: {
-                  fileName: storedFileName,
-                  storageKey,
-                  mimeType,
-                  sizeBytes: fileBuffer.length,
-                  checksum: createHash("sha256").update(fileBuffer).digest("hex"),
-                },
-              }
-            : undefined,
-      },
-      select: { id: true, slug: true, kind: true },
-    });
-  });
+  const postId = randomUUID();
+  const now = new Date().toISOString();
+  const postParams = [
+    postId,
+    slug,
+    data.kind,
+    data.title,
+    data.summary,
+    data.body?.trim() || null,
+    user.id,
+    course?.id ?? null,
+    category?.id ?? null,
+    data.kind === "RESOURCE" ? data.resourceType : null,
+    data.license,
+    priceCents,
+    contact,
+    externalUrl,
+    coverImageUrl,
+    goodsCondition,
+    location,
+    tradeMethod,
+    stock,
+    shippingFeeCents,
+    now,
+    now,
+  ];
+  const statements = [
+    {
+      sql: `INSERT INTO "Post" (
+              "id", "slug", "seq", "kind", "title", "summary", "body", "authorId",
+              "courseId", "categoryId", "resourceType", "license", "priceCents", "contact",
+              "externalUrl", "coverImageUrl", "goodsCondition", "location", "tradeMethod",
+              "stock", "shippingFeeCents", "createdAt", "updatedAt"
+            )
+            SELECT ?, ?, COALESCE(MAX("seq"), 0) + 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+            FROM "Post"`,
+      params: postParams,
+    },
+    ...tagIds.map((tagId) => ({
+      sql: 'INSERT INTO "PostTag" ("postId", "tagId") SELECT ?, ? WHERE changes() = 1',
+      params: [postId, tagId],
+    })),
+    ...(file && fileBuffer
+      ? [{
+          sql: `INSERT INTO "Asset" (
+                  "id", "postId", "fileName", "storageKey", "mimeType", "sizeBytes", "checksum"
+                ) SELECT ?, ?, ?, ?, ?, ?, ? WHERE changes() = 1`,
+          params: [
+            randomUUID(),
+            postId,
+            storedFileName,
+            storageKey,
+            mimeType,
+            fileBuffer.length,
+            createHash("sha256").update(fileBuffer).digest("hex"),
+          ],
+        }]
+      : []),
+  ];
+
+  const results = await runAtomicSqlBatch(statements);
+  if (results[0] !== 1) {
+    throw new Error("POST_NOT_CREATED");
+  }
+  const post = { id: postId, slug, kind: data.kind };
+
 
   if (file && fileBuffer) {
     try {
