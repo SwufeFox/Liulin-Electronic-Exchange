@@ -29,18 +29,26 @@ export function CommandPalette() {
 
   const isDark = resolvedTheme === "dark";
 
-  // 全局键盘监听器 (⌘K / Ctrl+K) 与自定义事件
+  // 全局键盘监听器 (⌘K / Ctrl+K) 与自定义事件。
+  // 打开时的输入重置直接在事件入口完成，不经过 effect。
   useEffect(() => {
+    function resetForOpen() {
+      setQuery("");
+      setSelectedIndex(0);
+    }
+
     function handleKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        resetForOpen();
         setOpen((prev) => !prev);
-      } else if (e.key === "Escape" && open) {
+      } else if (e.key === "Escape") {
         setOpen(false);
       }
     }
 
     function handleOpenEvent() {
+      resetForOpen();
       setOpen(true);
     }
 
@@ -50,15 +58,7 @@ export function CommandPalette() {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("open-command-palette", handleOpenEvent);
     };
-  }, [open]);
-
-  useEffect(() => {
-    if (open) {
-      setQuery("");
-      setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
-  }, [open]);
+  }, []);
 
   const baseItems: ActionItem[] = [
     {
@@ -217,6 +217,7 @@ export function CommandPalette() {
               setSelectedIndex(0);
             }}
             onKeyDown={handleKeyDown}
+            autoFocus
             placeholder="输入指令、关键词或标的代码 (如 JLJ, 396)..."
             className="w-full bg-transparent font-sans text-sm text-foreground-intense placeholder:text-foreground-subtle focus:outline-none"
           />

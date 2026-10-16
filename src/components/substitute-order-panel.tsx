@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useActionState, useMemo, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@appica/ui-react/alert";
 import { Badge } from "@appica/ui-react/badge";
 import { Button, buttonVariants } from "@appica/ui-react/button";
@@ -98,26 +98,34 @@ export function SubstituteOrderPanel({
   );
   const [priceYuan, setPriceYuan] = useState<number>(0);
 
-  useEffect(() => {
+  // 服务端数据（选中时段/方向）通过 props 传入；当同一组件实例的这些
+  // props 变化时（切换交易日或盘口筛选），在 render 期间直接调整
+  // state —— React 官方推荐的 props→state 同步方式，等价于旧版
+  // getDerivedStateFromProps，不会触发「effect 内 setState」告警。
+  const [prevInitialSlotId, setPrevInitialSlotId] = useState(initialSlotId);
+  if (prevInitialSlotId !== initialSlotId) {
+    setPrevInitialSlotId(initialSlotId);
     if (initialSlotId && SLOTS.some((slot) => slot.id === initialSlotId)) {
       setSlotId(initialSlotId);
     }
-  }, [initialSlotId]);
+  }
 
-  useEffect(() => {
-    if (initialSide) {
-      setSide(initialSide);
-    }
-  }, [initialSide]);
+  const [prevInitialSide, setPrevInitialSide] = useState(initialSide);
+  if (prevInitialSide !== initialSide) {
+    setPrevInitialSide(initialSide);
+    setSide(initialSide);
+  }
 
   const [state, formAction, pending] = useActionState<SubstituteState, FormData>(
-    createSubstituteAction,
+    async (_state, formData) => {
+      const result = await createSubstituteAction({}, formData);
+      if (result.ok) {
+        router.refresh();
+      }
+      return result;
+    },
     {},
   );
-
-  useEffect(() => {
-    if (state.ok) router.refresh();
-  }, [state.ok, router]);
 
   const priceCents = useMemo(
     () => Math.max(0, Math.round((Number(priceYuan) || 0) * 100)),

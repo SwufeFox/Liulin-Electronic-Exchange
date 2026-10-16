@@ -11,6 +11,13 @@
     "not_found_handling": "none",
     "binding": "ASSETS"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lleex",
+      "database_id": "7628cb67-097b-4712-9952-e4c11e747765"
+    }
+  ],
   "send_email": [
     {
       "name": "EMAIL"

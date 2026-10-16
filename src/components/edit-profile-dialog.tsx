@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, AlertDescription } from "@appica/ui-react/alert";
 import { Button, buttonVariants } from "@appica/ui-react/button";
@@ -26,16 +26,16 @@ export function EditProfileDialog({ user }: { user: UserCardData }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState<AccountState, FormData>(
-    updateProfileAction,
+    async (_state, formData) => {
+      const result = await updateProfileAction({}, formData);
+      if (result.ok) {
+        setOpen(false);
+        router.refresh();
+      }
+      return result;
+    },
     {},
   );
-
-  useEffect(() => {
-    if (state.ok) {
-      setOpen(false);
-      router.refresh();
-    }
-  }, [state.ok, router]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

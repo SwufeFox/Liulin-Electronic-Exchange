@@ -138,10 +138,10 @@ Next.js 16（App Router / Server Actions）· React 19 · TypeScript · Tailwind
 
 ### 已知遗留（不阻塞小范围试运行）
 
-- lint：4 个既有 `react-hooks/set-state-in-effect` 错误，位于
-  `command-palette.tsx` / `edit-profile-dialog.tsx` / `substitute-order-panel.tsx`。
 - Cloudflare Workers / vinext 路线暂停：PostgreSQL 迁移、R2、发件域验证、
-  Worker 真实环境业务验证与 bundle 体积限制均未闭环。
+  Worker 真实环境业务验证与 bundle 体积限制均未闭环。`wrangler.jsonc` 已声明
+  D1 绑定 `DB`（lleex），但数据层仍按 Hyperdrive + PostgreSQL 实现，
+  D1 接入需要单独的 Prisma driver adapter 迁移。
 - 死代码：`src/server/market.ts` 有约 8 个零调用导出函数（`getMarketSnapshot`、
   `getRecentMarketEvents`、`getHotCourses` 等），要么删掉要么接回页面。
 
