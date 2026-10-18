@@ -16,6 +16,10 @@ next-env.d.ts
 /.npm-cache
 /.bun-cache
 
+# local development database at repository root
+/dev.db
+/dev.db-*
+
 # database (local dev SQLite)
 /prisma/dev.db
 /prisma/dev.db-journal

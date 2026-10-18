@@ -3,10 +3,13 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { postHref } from "@/lib/post-links";
+import { requireStaff } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "总览" };
 
 export default async function AdminPage() {
+  await requireStaff("/admin");
+
   const [users, activeUsers, publishedPosts, hiddenPosts, openReports, orders, recentReports, recentPosts] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { status: "ACTIVE" } }),

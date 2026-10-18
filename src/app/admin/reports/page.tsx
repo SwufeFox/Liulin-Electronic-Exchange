@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { moderateReportAction } from "@/app/actions/moderation";
 import { REPORT_REASON_META, type ReportReason } from "@/lib/domain";
+import { requireStaff } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminReportsPage() {
-  // 访问控制由 /admin/layout.tsx 统一执行；服务端动作仍独立校验工作人员角色。
+  await requireStaff("/admin/reports");
 
   const reports = await prisma.report.findMany({
     where: { status: "OPEN" },
