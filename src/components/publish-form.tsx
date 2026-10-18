@@ -349,22 +349,11 @@ export function PublishForm({
       ) : null}
 
       {isResource ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field name="file">
-            <FieldLabel>上传文件</FieldLabel>
-            <input
-              type="file"
-              name="file"
-              className="block w-full cursor-pointer rounded-md border border-border bg-background px-3 py-2.5 text-xs text-foreground-muted file:me-3 file:rounded file:border-0 file:bg-background-muted file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-foreground-strong"
-            />
-            <FieldDescription>最大 25MB，与外部链接二选一。</FieldDescription>
-          </Field>
-
-          <Field name="externalUrl">
-            <FieldLabel>外部链接</FieldLabel>
-            <Input name="externalUrl" type="url" placeholder="https://github.com/..." />
-          </Field>
-        </div>
+        <Field name="externalUrl">
+          <FieldLabel>资料外链</FieldLabel>
+          <Input name="externalUrl" type="url" placeholder="https://..." />
+          <FieldDescription>目前仅支持通过外部链接分享资料，请填写可访问的链接；站内不接收或保存文件。</FieldDescription>
+        </Field>
       ) : (
         <Field name="externalUrl">
           <FieldLabel>外部链接（可选）</FieldLabel>

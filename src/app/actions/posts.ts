@@ -1,12 +1,9 @@
 "use server";
 
-import { createHash, randomUUID } from "node:crypto";
-import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma, runAtomicSqlBatch } from "@/lib/db";
-import { env } from "@/lib/env";
-import { deleteStoredFile, saveStoredFile } from "@/lib/object-storage";
 import { getCurrentUser } from "@/lib/auth";
 import { buildSlug, shortId, slugify } from "@/lib/slug";
 import { MARKET_PATH } from "@/lib/post-links";
@@ -59,12 +56,6 @@ const schema = z.object({
   stock: z.coerce.number().int().min(1, "库存至少 1 件").max(MAX_STOCK, `库存最多 ${MAX_STOCK} 件`).optional(),
   shippingFeeYuan: z.string().trim().optional(),
 });
-
-const ALLOWED_EXTENSIONS = new Set([
-  "pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "csv", "txt", "md",
-  "zip", "png", "jpg", "jpeg", "webp", "gif", "ipynb", "py", "r", "do",
-  "js", "ts", "tsx", "jsx", "sql", "json", "yaml", "yml", "xml",
-]);
 
 function splitTags(raw: string | undefined): string[] {
   if (!raw) return [];
@@ -274,13 +265,12 @@ export async function createPostAction(
   }
 
   const fileValue = formData.get("file");
-  const file =
-    data.kind === "RESOURCE" && isUploadedFile(fileValue) && fileValue.size > 0
-      ? fileValue
-      : null;
+  if (isUploadedFile(fileValue) && fileValue.size > 0) {
+    return { fieldErrors: { file: "文件上传暂时关闭，请填写外部链接" } };
+  }
 
-  if (data.kind === "RESOURCE" && !externalUrl && !file) {
-    return { fieldErrors: { file: "资料挂牌至少需要上传一个文件或填写外部链接" } };
+  if (data.kind === "RESOURCE" && !externalUrl) {
+    return { fieldErrors: { externalUrl: "资料挂牌请填写外部链接" } };
   }
   if (data.kind === "RESOURCE" && !data.resourceType) {
     return { fieldErrors: { resourceType: "请填写资料类型" } };
@@ -319,30 +309,6 @@ export async function createPostAction(
     }
   }
 
-  let fileBuffer: Buffer | null = null;
-  let storedFileName = "";
-  let storageKey = "";
-  let mimeType = "application/octet-stream";
-
-  if (file) {
-    if (file.size > env.maxUploadBytes) {
-      return { fieldErrors: { file: `单个文件不能超过 ${Math.round(env.maxUploadBytes / 1024 / 1024)}MB` } };
-    }
-
-    storedFileName = path.basename(file.name || "upload").replace(/[\\/:*?"<>|]/g, "-");
-    const extension = path.extname(storedFileName).slice(1).toLowerCase();
-    if (!extension || !ALLOWED_EXTENSIONS.has(extension)) {
-      return {
-        fieldErrors: {
-          file: `不支持 .${extension || "未知"} 文件。支持：PDF、Office、Markdown、图片、压缩包和常见代码文件。`,
-        },
-      };
-    }
-
-    mimeType = file.type || "application/octet-stream";
-    storageKey = `${new Date().getFullYear()}/${String(new Date().getMonth() + 1).padStart(2, "0")}/${shortId(10)}-${storedFileName}`;
-    fileBuffer = Buffer.from(await file.arrayBuffer());
-  }
 
   const category = await findOrCreateCategory(data.categoryName);
   const course = await findOrCreateCourse(data.courseName);
@@ -392,44 +358,15 @@ export async function createPostAction(
       sql: 'INSERT INTO "PostTag" ("postId", "tagId") SELECT ?, ? WHERE changes() = 1',
       params: [postId, tagId],
     })),
-    ...(file && fileBuffer
-      ? [{
-          sql: `INSERT INTO "Asset" (
-                  "id", "postId", "fileName", "storageKey", "mimeType", "sizeBytes", "checksum"
-                ) SELECT ?, ?, ?, ?, ?, ?, ? WHERE changes() = 1`,
-          params: [
-            randomUUID(),
-            postId,
-            storedFileName,
-            storageKey,
-            mimeType,
-            fileBuffer.length,
-            createHash("sha256").update(fileBuffer).digest("hex"),
-          ],
-        }]
-      : []),
   ];
 
   const results = await runAtomicSqlBatch(statements);
   if (results[0] !== 1) {
     throw new Error("POST_NOT_CREATED");
   }
-  const post = { id: postId, slug, kind: data.kind };
-
-
-  if (file && fileBuffer) {
-    try {
-      await saveStoredFile(storageKey, fileBuffer);
-    } catch {
-      await prisma.post.delete({ where: { id: post.id } }).catch(() => {});
-      await deleteStoredFile(storageKey).catch(() => undefined);
-      return { error: "文件保存失败，请重试或改用外部链接。" };
-    }
-  }
-
   revalidatePath(MARKET_PATH);
   revalidatePath("/publish");
-  return { ok: true, slug: post.slug };
+  return { ok: true, slug };
   } catch (error) {
     console.error("[createPostAction]", error);
     return {

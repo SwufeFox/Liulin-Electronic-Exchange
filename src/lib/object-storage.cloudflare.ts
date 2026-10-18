@@ -1,5 +1,7 @@
 import { readRuntimeBinding } from "@/lib/runtime-env";
 
+const FILE_STORAGE_WRITES_ENABLED = false;
+
 type ObjectBucket = {
   put(key: string, value: Uint8Array): Promise<unknown>;
   get(key: string): Promise<{ body: ReadableStream<Uint8Array> } | null>;
@@ -13,6 +15,7 @@ function requireBucket(): ObjectBucket {
 }
 
 export async function saveStoredFile(key: string, bytes: Uint8Array): Promise<void> {
+  if (!FILE_STORAGE_WRITES_ENABLED) throw new Error("文件上传、替换暂时不可用");
   await requireBucket().put(key, bytes);
 }
 

@@ -1,5 +1,13 @@
 import { readRuntimeBinding } from "@/lib/runtime-env";
 
+export const FILE_STORAGE_WRITES_ENABLED = false;
+
+function assertFileStorageWritesEnabled(): void {
+  if (!FILE_STORAGE_WRITES_ENABLED) {
+    throw new Error("文件保存暂时不可用");
+  }
+}
+
 export interface ObjectBucket {
   put(key: string, value: ArrayBuffer | ArrayBufferView | Blob | ReadableStream): Promise<unknown>;
   get(key: string): Promise<{ body: ReadableStream; size?: number } | null>;
@@ -11,6 +19,7 @@ function bucket(): ObjectBucket | undefined {
 }
 
 export async function saveStoredFile(key: string, bytes: Uint8Array): Promise<void> {
+  assertFileStorageWritesEnabled();
   const r2 = bucket();
   if (r2) {
     await r2.put(key, bytes);

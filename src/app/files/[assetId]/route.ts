@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { readStoredFile } from "@/lib/object-storage";
 import { getCurrentUser } from "@/lib/auth";
 import { canAccessPostResource } from "@/server/orders";
 import { MARKET_PATH, postHref } from "@/lib/post-links";
 
 /**
- * 文件下载。
+ * 旧文件下载。
  *
- * 免费资料：登录与否都能下载。
- * 付费资料：作者、管理员，以及「卖家已确认订单」的买家可以下载（站内不收钱，结算走线下）。
+ * 免费资料：登录与否都可访问。
+ * 付费资料：作者、管理员，以及卖家已确认订单的买家可访问。
+ * 当前仅支持外链资料，因此通过权限检查后统一返回 410。
  */
 export async function GET(
   request: Request,
@@ -20,9 +20,6 @@ export async function GET(
     where: { id: assetId },
     select: {
       id: true,
-      fileName: true,
-      storageKey: true,
-      mimeType: true,
       post: {
         select: { id: true, slug: true, status: true, priceCents: true, authorId: true },
       },
@@ -42,24 +39,8 @@ export async function GET(
     }
   }
 
-  try {
-    const file = await readStoredFile(asset.storageKey);
-    const encodedName = encodeURIComponent(asset.fileName);
-
-    return new Response(
-      file instanceof Uint8Array
-        ? file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer
-        : file,
-      {
-        headers: {
-        "Content-Type": asset.mimeType || "application/octet-stream",
-        ...(file instanceof Uint8Array ? { "Content-Length": String(file.byteLength) } : {}),
-        "Content-Disposition": `attachment; filename*=UTF-8''${encodedName}`,
-        "Cache-Control": "private, max-age=0, must-revalidate",
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
-  } catch {
-    return NextResponse.redirect(new URL(MARKET_PATH, request.url));
-  }
+  return new Response(null, {
+    status: 410,
+    headers: { "Cache-Control": "no-store" },
+  });
 }
