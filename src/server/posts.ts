@@ -1,6 +1,5 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/db";
-import { heatScore, sortByHeat } from "../lib/market";
 import { SUBSTITUTE_KIND } from "../lib/substitute";
 import type { SortOption } from "../lib/domain";
 import {
@@ -154,90 +153,6 @@ export async function listPosts(filters: PostFilters) {
     pageSize,
     pageCount: Math.max(1, Math.ceil(total / pageSize)),
   };
-}
-
-/** 首页「今日热门」：合并热度与最新候选，兼顾互动信号、新内容和内容多样性。 */
-export async function getHotPosts(limit = 8): Promise<PostCardData[]> {
-  const where = { status: "PUBLISHED", kind: { not: SUBSTITUTE_KIND } } as const;
-  const candidateLimit = Math.max(80, limit * 10);
-  const [popular, recent] = await Promise.all([
-    prisma.post.findMany({
-      where,
-      orderBy: [
-        { downloadCount: "desc" },
-        { favoriteCount: "desc" },
-        { likeCount: "desc" },
-        { createdAt: "desc" },
-      ],
-      take: candidateLimit,
-      select: postCardSelect,
-    }),
-    prisma.post.findMany({
-      where,
-      orderBy: [{ pinned: "desc" }, { createdAt: "desc" }],
-      take: candidateLimit,
-      select: postCardSelect,
-    }),
-  ]);
-  const candidates = Array.from(
-    new Map([...popular, ...recent].map((post) => [post.id, post])).values(),
-  );
-
-  const remaining = sortByHeat(candidates);
-  const selected: PostCardData[] = [];
-  const authorCounts = new Map<string, number>();
-  const courseCounts = new Map<string, number>();
-  while (remaining.length > 0 && selected.length < limit) {
-    let bestIndex = 0;
-    let bestScore = Number.NEGATIVE_INFINITY;
-    for (let index = 0; index < remaining.length; index += 1) {
-      const post = remaining[index]!;
-      const score =
-        heatScore(post) -
-        (authorCounts.get(post.author.id) ?? 0) * 3 -
-        (post.courseId ? (courseCounts.get(post.courseId) ?? 0) * 2 : 0);
-      if (score > bestScore) {
-        bestScore = score;
-        bestIndex = index;
-      }
-    }
-    const [post] = remaining.splice(bestIndex, 1);
-    if (!post) break;
-    selected.push(post);
-    authorCounts.set(post.author.id, (authorCounts.get(post.author.id) ?? 0) + 1);
-    if (post.courseId) {
-      courseCounts.set(post.courseId, (courseCounts.get(post.courseId) ?? 0) + 1);
-    }
-  }
-  return selected;
-}
-
-export async function getLatestPosts(limit = 8): Promise<PostCardData[]> {
-  return prisma.post.findMany({
-    where: { status: "PUBLISHED", kind: { not: SUBSTITUTE_KIND } },
-    orderBy: [{ pinned: "desc" }, { createdAt: "desc" }],
-    take: limit,
-    select: postCardSelect,
-  });
-}
-
-export async function getWantedPosts(limit = 6): Promise<PostCardData[]> {
-  return prisma.post.findMany({
-    where: { status: "PUBLISHED", kind: "WANTED" },
-    orderBy: { createdAt: "desc" },
-    take: limit,
-    select: postCardSelect,
-  });
-}
-
-/** 首页「校园实物」：售罄挂牌仍保留在信息流中，并按库存优先展示。 */
-export async function getLatestGoods(limit = 6): Promise<PostCardData[]> {
-  return prisma.post.findMany({
-    where: { status: "PUBLISHED", kind: "GOODS" },
-    orderBy: [{ stock: "desc" }, { createdAt: "desc" }],
-    take: limit,
-    select: postCardSelect,
-  });
 }
 
 export async function getPostBySlug(slug: string): Promise<PostDetailData | null> {

@@ -1,37 +1,8 @@
 /**
- * 市场语言工具：只做展示层的热度、做市商等级与排序。
+ * 市场语言工具：只做展示层的做市商等级。
  * 不涉及真实行情计算，也不引入任何交易逻辑。
  */
 import type { PostKind } from "./domain";
-
-/** 计算帖子综合热度。数量级来自真实互动字段，公式刻意简单、可解释。 */
-export function heatScore(post: {
-  viewCount: number;
-  downloadCount: number;
-  likeCount: number;
-  favoriteCount: number;
-  commentCount: number;
-  createdAt: Date | string;
-}): number {
-  const ageDays =
-    (Date.now() - new Date(post.createdAt).getTime()) / (24 * 60 * 60 * 1000);
-  const recency = Math.max(0, 14 - ageDays) * 0.6;
-
-  return Math.round(
-    post.downloadCount * 5 +
-      post.favoriteCount * 4 +
-      post.likeCount * 3 +
-      post.commentCount * 2 +
-      post.viewCount * 0.1 +
-      recency,
-  );
-}
-
-export function sortByHeat<T extends Parameters<typeof heatScore>[0]>(
-  posts: T[],
-): T[] {
-  return [...posts].sort((a, b) => heatScore(b) - heatScore(a));
-}
 
 /**
  * 贡献度在个人主页展示为一枚信誉与贡献等级。
