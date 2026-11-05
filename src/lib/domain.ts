@@ -182,17 +182,6 @@ export const LICENSE_META: Record<
 };
 
 // ---------------------------------------------------------------------------
-// 资料状态（Post.status）
-// ---------------------------------------------------------------------------
-
-export const POST_STATUSES = [
-  "PUBLISHED",
-  "HIDDEN",
-  "REMOVED",
-] as const;
-export type PostStatus = (typeof POST_STATUSES)[number];
-
-// ---------------------------------------------------------------------------
 // 价格：以「分」为整数存储。MVP 不做真实支付。
 // ---------------------------------------------------------------------------
 
@@ -230,32 +219,9 @@ export const REPORT_REASON_META: Record<
   SPAM: { label: "垃圾内容", hint: "广告、引流、灌水或与学习无关的内容" },
   OTHER: { label: "其他违规", hint: "其他违反社区规范的内容，请在补充说明中描述" },
 };
-
-export const REPORT_STATUSES = ["OPEN", "RESOLVED", "REJECTED"] as const;
-export type ReportStatus = (typeof REPORT_STATUSES)[number];
-
-export const REPORT_STATUS_META: Record<
-  ReportStatus,
-  { label: string; tone: "warning" | "success" | "muted" }
-> = {
-  OPEN: { label: "待处理", tone: "warning" },
-  RESOLVED: { label: "已处置", tone: "success" },
-  REJECTED: { label: "已驳回", tone: "muted" },
-};
-
 // ---------------------------------------------------------------------------
 // 用户角色与状态
 // ---------------------------------------------------------------------------
-
-export const USER_ROLES = ["USER", "MODERATOR", "ADMIN"] as const;
-export type UserRole = (typeof USER_ROLES)[number];
-
-export const USER_ROLE_LABEL: Record<UserRole, string> = {
-  USER: "用户",
-  MODERATOR: "管理员",
-  ADMIN: "管理员",
-};
-
 export function isStaff(role: string | null | undefined): boolean {
   return role === "MODERATOR" || role === "ADMIN";
 }
