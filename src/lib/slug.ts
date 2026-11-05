@@ -72,10 +72,6 @@ export function buildSlug(title: string, suffix: string = shortId()): string {
   return `${base}-${suffix}`;
 }
 
-/** 从 slug 末尾去掉唯一后缀，用于展示 */
-export function slugBase(slug: string): string {
-  return slug.replace(/-[0-9a-z]{6}$/, "");
-}
 
 /** 用户名合法性：3-20 位，字母数字下划线，必须以字母开头 */
 export const USERNAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9_]{2,19}$/;

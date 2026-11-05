@@ -1,5 +1,3 @@
-import type { PostKind } from "./domain";
-
 /**
  * 挂牌详情页。
  *
@@ -12,8 +10,3 @@ export function postHref(post: { slug: string }): string {
 
 /** 市集列表页：所有挂牌类型的唯一入口。 */
 export const MARKET_PATH = "/market";
-
-/** 类型化的 kind 判断，避免各处重复写字符串字面量。 */
-export function isGoodsKind(kind: string): kind is Extract<PostKind, "GOODS"> {
-  return kind === "GOODS";
-}

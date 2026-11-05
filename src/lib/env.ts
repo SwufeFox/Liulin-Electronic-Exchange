@@ -92,9 +92,6 @@ export const env = {
   /** 上传文件落盘目录（相对项目根） */
   storageDir: readRuntimeEnv("STORAGE_DIR") ?? "storage",
 
-  /** 单文件上传上限（字节） */
-  maxUploadBytes: Number(readRuntimeEnv("MAX_UPLOAD_BYTES") ?? 25 * 1024 * 1024),
-
   /** 是否开放注册 */
   registrationOpen: readRuntimeEnv("NEXT_PUBLIC_REGISTRATION_OPEN") !== "false",
 

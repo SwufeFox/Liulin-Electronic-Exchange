@@ -73,20 +73,6 @@ export async function listOrdersForUser(userId: string, role: "buyer" | "seller"
   });
 }
 
-export async function getOrderStats(userId: string) {
-  const orders = await prisma.order.findMany({
-    where: { OR: [{ buyerId: userId }, { sellerId: userId }] },
-    select: { status: true, buyerId: true, sellerId: true },
-  });
-
-  return {
-    bought: orders.filter((order) => order.buyerId === userId).length,
-    sold: orders.filter((order) => order.sellerId === userId).length,
-    pending: orders.filter((order) => ["PENDING", "ACCEPTED"].includes(order.status)).length,
-    completed: orders.filter((order) => order.status === "COMPLETED").length,
-  };
-}
-
 /** 该买家在这条挂牌上是否有卖家已确认的订单（用于解锁付费资料下载）。 */
 export async function hasAcceptedOrderForPost(userId: string, postId: string) {
   const order = await prisma.order.findFirst({

@@ -203,69 +203,6 @@ export const PRICE_MIN_CENTS = 100;
 export const PRICE_MAX_CENTS = 20_000;
 
 // ---------------------------------------------------------------------------
-// 分类（种子数据与之保持一致，见 prisma/seed.ts）
-// ---------------------------------------------------------------------------
-
-export const CATEGORY_SEED = [
-  {
-    slug: "exam",
-    name: "考试复习",
-    icon: "考",
-    description: "期末、期中、补考、重修的复习资料与历年题整理",
-    sortOrder: 10,
-  },
-  {
-    slug: "coursework",
-    name: "课程作业",
-    icon: "课",
-    description: "各门课程的作业模板、小组报告、pre 稿与参考实现",
-    sortOrder: 20,
-  },
-  {
-    slug: "certificate",
-    name: "考证",
-    icon: "证",
-    description: "CPA、CFA、FRM、ACCA、证券/基金从业等备考资料",
-    sortOrder: 30,
-  },
-  {
-    slug: "postgrad",
-    name: "考研升学",
-    icon: "研",
-    description: "考研、保研、留学申请的路线、经验与资料",
-    sortOrder: 40,
-  },
-  {
-    slug: "career",
-    name: "实习就业",
-    icon: "职",
-    description: "简历模板、笔试面经、行业研究与求职经验",
-    sortOrder: 50,
-  },
-  {
-    slug: "data-tools",
-    name: "数据与工具",
-    icon: "数",
-    description: "数据集、代码脚本、Stata/Python/R 教程与效率工具",
-    sortOrder: 60,
-  },
-  {
-    slug: "competition",
-    name: "竞赛科研",
-    icon: "赛",
-    description: "数模、商赛、大创、挑战杯与科研入门的资料与经验",
-    sortOrder: 70,
-  },
-  {
-    slug: "campus",
-    name: "校园生活",
-    icon: "校",
-    description: "选课、转专业、社团、交换、奖学金等校园信息",
-    sortOrder: 80,
-  },
-] as const;
-
-// ---------------------------------------------------------------------------
 // 举报理由
 // ---------------------------------------------------------------------------
 

@@ -38,12 +38,6 @@ export function formatCount(n: number): string {
   return `${(n / 100_000_000).toFixed(1).replace(/\.0$/, "")}亿`;
 }
 
-/** 带千分位的精确数字，用于统计面板 */
-export function formatNumber(n: number): string {
-  if (!Number.isFinite(n)) return "0";
-  return Math.round(n).toLocaleString("zh-CN");
-}
-
 /** 文件体积 */
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
@@ -99,7 +93,3 @@ export function statDateKey(date: Date = new Date()): string {
   return shifted.toISOString().slice(0, 10);
 }
 
-/** 统计日期往前推 n 天 */
-export function statDateKeyOffset(days: number, from: Date = new Date()): string {
-  return statDateKey(new Date(from.getTime() + days * DAY));
-}

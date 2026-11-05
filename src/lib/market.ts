@@ -2,7 +2,6 @@
  * 市场语言工具：只做展示层的做市商等级。
  * 不涉及真实行情计算，也不引入任何交易逻辑。
  */
-import type { PostKind } from "./domain";
 
 /**
  * 贡献度在个人主页展示为一枚信誉与贡献等级。
@@ -47,16 +46,4 @@ export function makerTier(contribution: number): MakerTier {
     if (contribution >= MAKER_TIERS[i]!.min) return MAKER_TIERS[i]!;
   }
   return MAKER_TIERS[0]!;
-}
-
-/** 帖子类型对应的市场动作文案：资料是「成交」，求资料是「撮合」。 */
-export function actionVerb(kind: string | null | undefined): string {
-  if (kind === "WANTED") return "撮合";
-  if (kind === "EXPERIENCE") return "阅览";
-  return "成交";
-}
-
-/** 将 slug 作为类型守卫用于路由参数 */
-export function isPostKind(value: string | null | undefined): value is PostKind {
-  return value === "RESOURCE" || value === "WANTED" || value === "EXPERIENCE";
 }

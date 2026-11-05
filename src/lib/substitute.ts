@@ -55,12 +55,6 @@ const SESSIONS: Array<{ key: ClassSession; label: string; count: number; offset:
   { key: "EVENING", label: "晚上", count: 3, offset: 9 },
 ];
 
-export const CLASS_PERIODS_PER_DAY = SESSIONS.reduce((sum, session) => sum + session.count, 0);
-
-export function getClassSessions() {
-  return SESSIONS.map((session) => ({ ...session }));
-}
-
 /**
  * 生成同一时段内连续 2-3 节的组合。
  * 不跨越上午 / 下午 / 晚上的课间，所以每个组合都落在同一个半天里。
