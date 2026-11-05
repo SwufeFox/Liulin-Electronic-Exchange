@@ -5,7 +5,7 @@ import { registerHooks } from "node:module";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { buildDailyBudgetStatement, reserveD1DailyBudget } from "../src/lib/daily-budget";
-import { EmailBudgetExceededError } from "../src/lib/mail-errors";
+import { EmailBudgetExceededError } from "../src/lib/daily-budget";
 import { signNotifyEmailToken } from "../src/lib/notice-token";
 
 // 数据库使用临时目录；两个外部邮件服务仅记录调用，不向外发送。

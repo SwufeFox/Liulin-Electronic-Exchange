@@ -14,7 +14,7 @@ import {
 import { sendRegistrationConfirmation } from "@/server/notices";
 import { readNotifyEmailToken } from "@/lib/notice-token";
 import { mailConfigured } from "@/server/mail";
-import { EmailBudgetExceededError } from "@/lib/mail-errors";
+import { EmailBudgetExceededError } from "@/lib/daily-budget";
 import { normalizeUsername, USERNAME_PATTERN } from "@/lib/slug";
 
 export type AuthState = {

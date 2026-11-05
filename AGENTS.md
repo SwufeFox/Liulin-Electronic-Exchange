@@ -174,6 +174,6 @@ Two tiers, and they do not share a runner:
 | `e2e-reports.mts` | Duplicate open-report de-duplication, concurrent moderation, and legacy-data migration. |
 | `e2e-statistics.mts` | Visitor identity trust boundary, bounded JSON bodies, notice idempotency, `/go` counting, view dedupe/cleanup, substitute book/index aggregates and header counts. |
 | `check-daily-budget.mts` | Daily email budget plus the registration/notify-email cooldown paths. |
-| `check-read-queries.mts` | Search candidate window, substitute aggregation, market aggregates and attention counting against the previous implementations. |
+| `check-read-queries.mts` | Search candidate window, substitute aggregation and attention counting against the previous implementations. |
 
 Both service-layer scripts **write to the real `prisma/dev.db`** and insert synthetic rows — run `npm run db:reset` afterwards. There is no coverage threshold configured; `npm run verify` (typecheck + lint + test) is the bar a change must clear, and UI changes should additionally be confirmed in a browser in **both** light and dark themes.

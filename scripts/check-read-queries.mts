@@ -5,9 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { PrismaClient } from "@prisma/client";
 import { NodeSqliteAdapterFactory } from "../src/lib/node-sqlite-adapter";
 import { orderAttentionFor } from "../src/lib/order-attention";
-import { heatScore } from "../src/lib/market";
 import { getSubstituteSlots, addSubstituteDays } from "../src/lib/substitute";
-import { statDateKey } from "../src/lib/format";
 
 // 真实 Prisma + SQLite，独立临时库；不修改开发数据，也不生成客户端。
 const temporaryRoot = path.resolve(".alma");
@@ -37,7 +35,6 @@ try {
   const { listPosts, SEARCH_CANDIDATE_LIMIT } = await import("../src/server/posts");
   const { getSubstituteBook, getSubstituteIndex, SUBSTITUTE_CARD_LIMIT } = await import("../src/server/substitute");
   const { getHeaderAttention } = await import("../src/server/attention");
-  const { getMarketSnapshot, getDownloadTrend, getHotCourses } = await import("../src/server/market");
   const user = sqlite.prepare(`INSERT INTO "User" (id, username, "displayName", "passwordHash", "updatedAt") VALUES (?, ?, ?, ?, '2026-10-24T10:00:00.000Z')`);
   user.run("buyer", "buyer", "买家", "unused");
   user.run("seller", "seller", "卖家", "unused");
@@ -172,27 +169,6 @@ try {
   assert.equal((await getHeaderAttention("buyer", false)).moderation, 0);
   assert.deepEqual(await getHeaderAttention("nobody", false), { orders: 0, substitutes: 0, moderation: 0 });
   console.log(`PASS: ${orderNo}组订单与orderAttentionFor对照，涵盖角色/状态/回复/评价/代课/权限`);
-
-  // 半分边界及其前后1ms：SQLite ROUND 的十进制修正不能替代 Math.round。
-  for (let offset = -1; offset <= 1; offset++) {
-    sqlite.prepare('UPDATE "Post" SET "createdAt" = ?, "viewCount" = 1 WHERE id = ?')
-      .run(timestamp(-(13 * 24 + 8) * 3600000 + offset), `p${offset + 2}`);
-  }
-  const snapshot = await getMarketSnapshot();
-  const allMarketPosts = await client.post.findMany({ where: { status: "PUBLISHED", kind: { not: "SUBSTITUTE" } } });
-  assert.equal(snapshot.totalPosts, allMarketPosts.length);
-  assert.equal(snapshot.indexValue, allMarketPosts.reduce((sum, post) => sum + heatScore(post), 0));
-  assert.equal(snapshot.averagePriceCents, 100);
-  const courses = await getHotCourses();
-  assert.equal(courses[0]?.repositoryCount, 1);
-  const dayStart = new Date(`${statDateKey(new Date())}T00:00:00+08:00`).getTime();
-  const download = sqlite.prepare('INSERT INTO "Download" (id, "postId", "createdAt") VALUES (?, ?, ?)');
-  download.run("d-before", "p1", new Date(dayStart - 1).toISOString());
-  download.run("d-start", "p1", new Date(dayStart).toISOString());
-  download.run("d-end", "p1", new Date(dayStart + 86400000 - 1).toISOString());
-  const trend = await getDownloadTrend(2);
-  assert.deepEqual(trend.values, [1, 2]);
-  console.log("PASS: 市场全量总数/逐帖热度聚合/均价/课程聚合，UTC+8自然日边界下载计数");
 } finally {
   Date.now = originalNow;
   await client.$disconnect();

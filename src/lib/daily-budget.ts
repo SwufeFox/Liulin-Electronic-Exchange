@@ -1,6 +1,14 @@
 /** 固定预算行每日原地归零，不将日期或请求信息放入 key。 */
 export type DailyBudgetKey = "email" | "dynamic" | "mutation";
 
+/** 每日邮件额度用尽；调用方返回中文提示，不记录为异常。 */
+export class EmailBudgetExceededError extends Error {
+  constructor() {
+    super("今日邮件发送额度已用尽，请明天再试。");
+    this.name = "EmailBudgetExceededError";
+  }
+}
+
 export type DailyBudgetStatement = { sql: string; params: (string | number)[] };
 
 export type DailyBudgetD1Database = {

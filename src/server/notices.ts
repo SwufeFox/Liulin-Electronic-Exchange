@@ -1,5 +1,5 @@
 import { env } from "@/lib/env";
-import { EmailBudgetExceededError } from "@/lib/mail-errors";
+import { EmailBudgetExceededError } from "@/lib/daily-budget";
 import { prisma } from "@/lib/db";
 import {
   draftCounterpartyNotice,

@@ -5,7 +5,7 @@ import { getCurrentSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { readNotifyEmailToken } from "@/lib/notice-token";
 import { env } from "@/lib/env";
-import { EmailBudgetExceededError } from "@/lib/mail-errors";
+import { EmailBudgetExceededError } from "@/lib/daily-budget";
 import { mailConfigured } from "@/server/mail";
 import { sendNotifyEmailConfirmation } from "@/server/notices";
 
