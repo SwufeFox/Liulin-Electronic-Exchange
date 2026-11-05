@@ -1,4 +1,5 @@
 import { env } from "@/lib/env";
+import { EmailBudgetExceededError } from "@/lib/mail-errors";
 import { prisma } from "@/lib/db";
 import {
   draftCounterpartyNotice,
@@ -56,7 +57,7 @@ export async function emitNotice(draft: NoticeDraft): Promise<void> {
         where: { id: notice.id },
         data: { emailError: message.slice(0, EMAIL_ERROR_MAX) },
       });
-      console.error("[emitNotice] mail", error);
+      if (!(error instanceof EmailBudgetExceededError)) console.error("[emitNotice] mail", error);
     }
   } catch (error) {
     console.error("[emitNotice]", error);

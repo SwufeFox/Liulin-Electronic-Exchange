@@ -38,10 +38,11 @@ export function signNotifyEmailToken(
 }
 
 export function readNotifyEmailToken(
-  token: string,
+  token: unknown,
   secret: string,
   now = Date.now(),
 ): NotifyEmailToken | null {
+  if (typeof token !== "string" || token.length === 0 || token.length > 4096) return null;
   const dot = token.lastIndexOf(".");
   if (dot <= 0) return null;
   const body = token.slice(0, dot);
@@ -49,17 +50,14 @@ export function readNotifyEmailToken(
   if (!body || !signature || !safeEqual(signature, sign(body, secret))) return null;
 
   try {
-    const parsed = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as Partial<TokenPayload>;
-    if (typeof parsed.uid !== "string" || typeof parsed.email !== "string" || typeof parsed.exp !== "number") {
-      return null;
-    }
-    if (parsed.exp < now) return null;
-    if (parsed.next !== undefined && typeof parsed.next !== "string") return null;
-    return {
-      uid: parsed.uid,
-      email: parsed.email,
-      ...(typeof parsed.next === "string" ? { next: parsed.next } : {}),
-    };
+    const parsed: unknown = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const { uid, email, exp, next } = parsed as Record<string, unknown>;
+    if (typeof uid !== "string" || !/^[a-zA-Z0-9_-]{1,120}$/.test(uid)) return null;
+    if (typeof email !== "string" || email.length > 120 || /\p{Cc}/u.test(email) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+    if (typeof exp !== "number" || !Number.isSafeInteger(exp) || exp <= now) return null;
+    if (next !== undefined && (typeof next !== "string" || next.length > 2048)) return null;
+    return { uid, email, ...(typeof next === "string" ? { next } : {}) };
   } catch {
     return null;
   }

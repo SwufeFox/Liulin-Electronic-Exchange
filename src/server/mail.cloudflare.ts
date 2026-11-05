@@ -1,5 +1,6 @@
 import { env } from "@/lib/env";
 import { readRuntimeBinding } from "@/lib/runtime-env";
+import { reserveEmailBudget } from "@/server/mail-budget";
 
 type WorkerEmailMessage = {
   to: string;
@@ -17,7 +18,7 @@ function emailBinding(): WorkerEmailBinding | undefined {
 }
 
 export function mailConfigured(): boolean {
-  return Boolean(emailBinding());
+  return Boolean(emailBinding() && env.mailFrom?.trim());
 }
 
 /** Send a plain-text message through Cloudflare's native email binding. */
@@ -28,10 +29,11 @@ export async function sendTextMail(input: {
 }): Promise<void> {
   const email = emailBinding();
   if (!email) throw new Error("Cloudflare Worker 缺少 EMAIL send_email binding");
-  if (!env.mailFrom) {
+  if (!env.mailFrom?.trim()) {
     throw new Error("Worker 邮件需要配置 SMTP_FROM 作为已验证发件地址");
   }
 
+  await reserveEmailBudget();
   await email.send({
     from: env.mailFrom,
     to: input.to,

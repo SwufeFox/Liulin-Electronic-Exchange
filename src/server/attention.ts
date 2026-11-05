@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/db";
-import { orderAttentionFor } from "@/lib/order-attention";
 
 export type HeaderAttention = {
   /** 需要当前用户动手的订单：确认、完成、评价，或轮到回复对方。 */
@@ -16,20 +15,23 @@ export type HeaderAttention = {
  */
 export async function getHeaderAttention(userId: string, staff: boolean): Promise<HeaderAttention> {
   const [orders, substitutes, moderation] = await Promise.all([
-    prisma.order.findMany({
-      where: {
-        OR: [{ buyerId: userId }, { sellerId: userId }],
-        status: { in: ["PENDING", "ACCEPTED", "COMPLETED"] },
-      },
-      select: {
-        buyerId: true,
-        sellerId: true,
-        status: true,
-        kind: true,
-        review: { select: { id: true } },
-        messages: { orderBy: { createdAt: "desc" }, take: 1, select: { senderId: true } },
-      },
-    }),
+    // 与 orderAttentionFor 的 needsAction || awaitingReply 等价，只返回聚合值。
+    prisma.$queryRaw<Array<{ orders: number | bigint; substitutes: number | bigint }>>`
+      SELECT COUNT(*) AS orders,
+             COALESCE(SUM(CASE WHEN o.kind = 'SUBSTITUTE' THEN 1 ELSE 0 END), 0) AS substitutes
+      FROM "Order" o
+      WHERE (o."buyerId" = ${userId} OR o."sellerId" = ${userId})
+        AND (
+          o.status = 'ACCEPTED'
+          OR (o.status = 'PENDING' AND o."sellerId" = ${userId})
+          OR (o.status = 'COMPLETED' AND o."buyerId" = ${userId}
+              AND NOT EXISTS (SELECT 1 FROM "Review" r WHERE r."orderId" = o.id))
+          OR (o.status = 'PENDING' AND (
+              SELECT m."senderId" FROM "OrderMessage" m WHERE m."orderId" = o.id
+              ORDER BY m."createdAt" DESC LIMIT 1
+          ) <> ${userId})
+        )
+    `,
     prisma.substituteOrder.count({
       where: {
         status: "MATCHED",
@@ -39,21 +41,9 @@ export async function getHeaderAttention(userId: string, staff: boolean): Promis
     staff ? prisma.report.count({ where: { status: "OPEN" } }) : Promise.resolve(0),
   ]);
 
-  const needsAttention = (order: (typeof orders)[number]) => {
-    const { needsAction, awaitingReply } = orderAttentionFor(
-      {
-        buyerId: order.buyerId,
-        sellerId: order.sellerId,
-        status: order.status,
-        hasReview: Boolean(order.review),
-        lastMessageSenderId: order.messages[0]?.senderId ?? null,
-      },
-      userId,
-    );
-    return needsAction || awaitingReply;
+  return {
+    orders: Number(orders[0]?.orders ?? 0),
+    substitutes: substitutes + Number(orders[0]?.substitutes ?? 0),
+    moderation,
   };
-  const ordersNeedingAttention = orders.filter(needsAttention).length;
-  const substituteOrders = orders.filter((order) => order.kind === "SUBSTITUTE" && needsAttention(order)).length;
-
-  return { orders: ordersNeedingAttention, substitutes: substitutes + substituteOrders, moderation };
 }

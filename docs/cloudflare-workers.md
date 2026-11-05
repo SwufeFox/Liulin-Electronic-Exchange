@@ -16,6 +16,12 @@ npm run db:migrate:worker
 
 历史 PostgreSQL migration 已移至 `prisma/postgresql-migrations`，不会被 D1 migrations runner 读取。
 
+## Worker 入口与每日预算
+
+`wrangler.jsonc` 的 `main` 指向 `src/worker/index.ts`：进入 Vinext 之前先执行暂停开关、可信 IP、原生限流、URL/请求体上界和 D1 每日预算（`DailyBudget` 表，迁移 `0002`）。`/api/posts/views` 与 `/api/notices` 是随浏览触发的 beacon，按读请求计限流和 `dynamic` 预算；`GET /go/*` 会写下载统计，仍计 `mutation`。参数、失败语义和未覆盖的计费边界见 `docs/cloudflare-cost-controls.md`。
+
+`npm run db:generate:worker` 把 Worker client 生成到 `generated/worker-prisma`，与 `src/lib/db.cloudflare.ts` 的 import 对应，不会覆盖 Node 使用的 `@prisma/client`。
+
 ## 重要限制
 
 Prisma ORM 7.10 的 `@prisma/adapter-d1` 与 `PrismaD1` 是 Prisma 官方提供的 D1 adapter。D1 不支持 Prisma 事务；adapter 会把事务边界忽略。Worker 数据层保留 fail-closed guard，防止未来新加的 `$transaction` 写路径被误认为原子。

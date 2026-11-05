@@ -31,6 +31,9 @@ next-env.d.ts
 # generated prisma client
 /generated
 
+# 临时验收脚本工作目录
+/.alma/
+
 # uploaded files (user content — never commit)
 /storage
 /storage-debug/

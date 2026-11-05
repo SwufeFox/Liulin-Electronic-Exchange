@@ -1,6 +1,5 @@
 import { prisma } from "../lib/db";
-import { heatScore } from "../lib/market";
-import { statDateKey, statDateKeyOffset } from "../lib/format";
+import { statDateKeyOffset } from "../lib/format";
 import { SUBSTITUTE_KIND } from "../lib/substitute";
 
 /** 市集统计一律排除代课：代课是独立市场。 */
@@ -35,7 +34,7 @@ export async function getMarketSnapshot(): Promise<MarketSnapshot> {
     totalGoods,
     totalWanted,
     priceAgg,
-    allPosts,
+    heatAgg,
     trend,
   ] = await Promise.all([
     prisma.post.count({ where: MARKET_ONLY }),
@@ -54,24 +53,26 @@ export async function getMarketSnapshot(): Promise<MarketSnapshot> {
       where: { status: "PUBLISHED", kind: "WANTED" },
     }),
     prisma.post.aggregate({
-      where: { status: "PUBLISHED", priceCents: { gt: 0 } },
+      where: { ...MARKET_ONLY, priceCents: { gt: 0 } },
       _avg: { priceCents: true },
     }),
-    prisma.post.findMany({
-      where: MARKET_ONLY,
-      select: {
-        viewCount: true,
-        downloadCount: true,
-        likeCount: true,
-        favoriteCount: true,
-        commentCount: true,
-        createdAt: true,
-      },
-    }),
+    // 保留逐帖四舍五入后的热度总和，不能用有限候选或先求和再取整替代。
+    prisma.$queryRaw<Array<{ value: number | bigint }>>`
+      SELECT COALESCE(SUM(CAST((
+        "downloadCount" * 5 + "favoriteCount" * 4 + "likeCount" * 3
+        + "commentCount" * 2 + "viewCount" * 0.1
+        + MAX(0, 14 - (${Date.now()} - CASE
+            WHEN typeof("createdAt") IN ('integer', 'real') THEN "createdAt"
+            ELSE CAST(strftime('%s', "createdAt") AS INTEGER) * 1000
+              + CAST(substr(strftime('%f', "createdAt"), 4, 3) AS INTEGER)
+            END) / 86400000.0) * 0.6
+      ) + 0.5 AS INTEGER)), 0) AS value
+      FROM "Post" WHERE status = 'PUBLISHED' AND kind <> ${SUBSTITUTE_KIND}
+    `,
     getDownloadTrend(7),
   ]);
 
-  const indexValue = allPosts.reduce((sum, post) => sum + heatScore(post), 0);
+  const indexValue = Number(heatAgg[0]?.value ?? 0);
 
   return {
     totalPosts,
@@ -89,35 +90,20 @@ export async function getMarketSnapshot(): Promise<MarketSnapshot> {
 }
 
 export async function getDownloadTrend(days = 7) {
-  const safeDays = Math.min(30, Math.max(2, days));
-  const since = new Date(Date.now() - safeDays * DAY);
-
-  const rows = await prisma.download.findMany({
-    where: { createdAt: { gte: since } },
-    select: { createdAt: true },
-  });
-
-  const labels: string[] = [];
-  const counts = new Map<string, number>();
-  for (let i = safeDays - 1; i >= 0; i -= 1) {
-    const key = statDateKeyOffset(-i);
-    labels.push(key.slice(5));
-    counts.set(key, 0);
-  }
-
-  for (const row of rows) {
-    const key = statDateKey(row.createdAt);
-    if (counts.has(key)) {
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-  }
-
+  const safeDays = Number.isFinite(days) ? Math.min(30, Math.max(2, Math.trunc(days))) : 7;
+  const now = new Date();
+  const keys = Array.from({ length: safeDays }, (_, index) => statDateKeyOffset(index - safeDays + 1, now));
+  // 一次扫描按 UTC+8 自然日分组；createdAt 存的是带时区的 ISO 文本。
+  const rows = await prisma.$queryRaw<Array<{ day: string; count: number | bigint }>>`
+    SELECT strftime('%Y-%m-%d', "createdAt", '+8 hours') AS day, COUNT(*) AS count
+    FROM "Download"
+    WHERE "createdAt" >= ${new Date(`${keys[0]}T00:00:00+08:00`).toISOString().replace("Z", "+00:00")}
+    GROUP BY day
+  `;
+  const counts = new Map(rows.map((row) => [row.day, Number(row.count)]));
   return {
-    values: labels.map((_, index) => {
-      const key = statDateKeyOffset(-(safeDays - 1 - index));
-      return counts.get(key) ?? 0;
-    }),
-    labels,
+    values: keys.map((key) => counts.get(key) ?? 0),
+    labels: keys.map((key) => key.slice(5)),
   };
 }
 
@@ -133,29 +119,27 @@ export type HotCourse = {
 
 /** 资料市场按课程聚合已有资料与缺口，供首页快速扫描。 */
 export async function getHotCourses(limit = 6): Promise<HotCourse[]> {
-  const courses = await prisma.course.findMany({
-    include: {
-      posts: {
-        where: { status: "PUBLISHED", kind: { in: ["RESOURCE", "WANTED"] } },
-        select: { kind: true, favoriteCount: true },
-      },
-    },
-  });
-
+  const [courses, groups] = await Promise.all([
+    prisma.course.findMany({ select: { id: true, slug: true, name: true, code: true } }),
+    prisma.post.groupBy({
+      by: ["courseId", "kind"],
+      where: { status: "PUBLISHED", kind: { in: ["RESOURCE", "WANTED"] }, courseId: { not: null } },
+      _count: { _all: true }, _sum: { favoriteCount: true },
+    }),
+  ]);
+  const counts = new Map<string, { repositoryCount: number; wantedCount: number; demand: number }>();
+  for (const group of groups) {
+    if (!group.courseId) continue;
+    const value = counts.get(group.courseId) ?? { repositoryCount: 0, wantedCount: 0, demand: 0 };
+    if (group.kind === "RESOURCE") value.repositoryCount += group._count._all;
+    else {
+      value.wantedCount += group._count._all;
+      value.demand += group._count._all + (group._sum.favoriteCount ?? 0);
+    }
+    counts.set(group.courseId, value);
+  }
   return courses
-    .map((course) => {
-      const repositoryCount = course.posts.filter((post) => post.kind === "RESOURCE").length;
-      const wanted = course.posts.filter((post) => post.kind === "WANTED");
-      return {
-        id: course.id,
-        slug: course.slug,
-        name: course.name,
-        code: course.code,
-        repositoryCount,
-        wantedCount: wanted.length,
-        demand: wanted.reduce((sum, post) => sum + post.favoriteCount + 1, 0),
-      };
-    })
+    .map((course) => ({ ...course, ...(counts.get(course.id) ?? { repositoryCount: 0, wantedCount: 0, demand: 0 }) }))
     .filter((course) => course.repositoryCount > 0 || course.wantedCount > 0)
     .sort(
       (a, b) =>

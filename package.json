@@ -12,6 +12,9 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "bun test",
+    "test:daily-budget": "node --experimental-strip-types --import ./scripts/register-ts.mjs scripts/check-daily-budget.mts",
+    "check:read-queries": "node --experimental-strip-types --import ./scripts/register-ts.mjs scripts/check-read-queries.mts",
+    "e2e:statistics": "node --experimental-test-module-mocks --experimental-strip-types --import ./scripts/register-ts.mjs scripts/e2e-statistics.mts",
     "db:generate": "prisma generate",
     "db:admin": "node --experimental-strip-types --import ./scripts/register-ts.mjs scripts/db-admin.mjs",
     "db:check:worker": "node scripts/check-prisma-schema-parity.mjs",
@@ -69,7 +72,7 @@
     "wrangler": "^4.154.0"
   },
   "engines": {
-    "node": ">=22.5.0"
+    "node": "^24.22.1 || >=26.12.1"
   },
   "type": "module",
   "overrides": {

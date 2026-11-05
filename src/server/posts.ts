@@ -1,5 +1,5 @@
-import type { Prisma } from "@prisma/client";
-import { prisma, runAtomicSqlBatch } from "../lib/db";
+import { Prisma } from "@prisma/client";
+import { prisma } from "../lib/db";
 import { heatScore, sortByHeat } from "../lib/market";
 import { SUBSTITUTE_KIND } from "../lib/substitute";
 import type { SortOption } from "../lib/domain";
@@ -35,31 +35,6 @@ function buildWhere(filters: PostFilters): Prisma.PostWhereInput {
   const kind = filters.kind?.trim().toUpperCase();
   if (kind && VALID_KINDS.has(kind)) {
     and.push({ kind });
-  }
-
-  const q = filters.q?.trim();
-  if (q) {
-    const courseCodeQueries = Array.from(new Set([q, q.toUpperCase(), q.toLowerCase()]));
-    and.push({
-      OR: [
-        { title: { contains: q } },
-        { summary: { contains: q } },
-        { body: { contains: q } },
-        { tags: { some: { tag: { name: { contains: q } } } } },
-        { course: { is: { name: { contains: q } } } },
-        ...courseCodeQueries.map((code) => ({ course: { is: { code: { contains: code } } } })),
-        {
-          author: {
-            is: {
-              OR: [
-                { username: { contains: q } },
-                { displayName: { contains: q } },
-              ],
-            },
-          },
-        },
-      ],
-    });
   }
 
   if (filters.category) {
@@ -101,9 +76,63 @@ function orderByFor(sort: SortOption | undefined): Prisma.PostOrderByWithRelatio
   }
 }
 
+export const SEARCH_CANDIDATE_LIMIT = 1000;
+
+/** 先物化候选再做 contains；LIMIT 只作用于候选，不把匹配结果误称为全站计数。 */
+async function searchPostIds(filters: PostFilters): Promise<string[]> {
+  const like = `%${filters.q!.trim()}%`;
+  const kind = filters.kind?.trim().toUpperCase();
+  const conditions: Prisma.Sql[] = [Prisma.sql`(
+    p.title LIKE ${like} OR p.summary LIKE ${like} OR p.body LIKE ${like}
+    OR EXISTS (SELECT 1 FROM "PostTag" pt JOIN "Tag" t ON t.id = pt."tagId"
+               WHERE pt."postId" = p.id AND t.name LIKE ${like})
+    OR c.name LIKE ${like} OR c.code LIKE ${like}
+    OR c.code LIKE ${`%${filters.q!.trim().toUpperCase()}%`}
+    OR c.code LIKE ${`%${filters.q!.trim().toLowerCase()}%`}
+    OR a.username LIKE ${like} OR a."displayName" LIKE ${like}
+  )`];
+  if (kind && VALID_KINDS.has(kind)) conditions.push(Prisma.sql`p.kind = ${kind}`);
+  if (filters.category) conditions.push(Prisma.sql`cat.slug = ${filters.category}`);
+  if (filters.course) conditions.push(Prisma.sql`c.slug = ${filters.course}`);
+  if (filters.author) conditions.push(Prisma.sql`a.username = ${filters.author}`);
+  if (filters.tag) conditions.push(Prisma.sql`EXISTS (
+    SELECT 1 FROM "PostTag" pt JOIN "Tag" t ON t.id = pt."tagId"
+    WHERE pt."postId" = p.id AND t.slug = ${filters.tag}
+  )`);
+  // 列名和方向只来自固定排序表，不插入用户输入。
+  const order = orderByFor(filters.sort).flatMap((item) =>
+    Object.entries(item).map(([column, direction]) => Prisma.raw(`p."${column}" ${direction}`)));
+  const rows = await prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+    WITH candidates AS MATERIALIZED (
+      SELECT * FROM "Post" WHERE status = 'PUBLISHED' AND kind <> ${SUBSTITUTE_KIND}
+      ORDER BY "createdAt" DESC, id DESC LIMIT ${SEARCH_CANDIDATE_LIMIT}
+    )
+    SELECT p.id FROM candidates p
+    JOIN "User" a ON a.id = p."authorId"
+    LEFT JOIN "Course" c ON c.id = p."courseId"
+    LEFT JOIN "Category" cat ON cat.id = p."categoryId"
+    WHERE ${Prisma.join(conditions, " AND ")}
+    ORDER BY ${Prisma.join(order)}, p.id DESC
+  `);
+  return rows.map((row) => row.id);
+}
+
 export async function listPosts(filters: PostFilters) {
-  const page = Math.max(1, filters.page ?? 1);
-  const pageSize = Math.min(48, Math.max(6, filters.pageSize ?? 12));
+  const page = Number.isFinite(filters.page) ? Math.max(1, Math.trunc(filters.page!)) : 1;
+  const pageSize = Number.isFinite(filters.pageSize)
+    ? Math.min(48, Math.max(6, Math.trunc(filters.pageSize!))) : 12;
+  const searchWindow = filters.q?.trim() ? SEARCH_CANDIDATE_LIMIT : null;
+  if (searchWindow) {
+    const ids = await searchPostIds(filters);
+    const pageIds = ids.slice((page - 1) * pageSize, page * pageSize);
+    const posts = pageIds.length ? await prisma.post.findMany({
+      where: { id: { in: pageIds } }, select: postCardSelect,
+    }) : [];
+    const positions = new Map(pageIds.map((id, index) => [id, index]));
+    posts.sort((a, b) => positions.get(a.id)! - positions.get(b.id)!);
+    return { posts, total: ids.length, searchWindow, page, pageSize,
+      pageCount: Math.max(1, Math.ceil(ids.length / pageSize)) };
+  }
   const where = buildWhere(filters);
 
   const [total, posts] = await Promise.all([
@@ -120,6 +149,7 @@ export async function listPosts(filters: PostFilters) {
   return {
     posts,
     total,
+    searchWindow,
     page,
     pageSize,
     pageCount: Math.max(1, Math.ceil(total / pageSize)),
@@ -337,41 +367,6 @@ export async function getCommentThread(postId: string): Promise<CommentThread[]>
   }
 
   return roots;
-}
-
-
-const VIEW_DEDUPLICATION_MS = 30 * 60 * 1000;
-const VIEW_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
-const VIEW_CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
-let lastViewCleanupAt = 0;
-
-/** 同一访客 30 分钟内只计一次；匿名访客标识只保存加盐哈希。 */
-export async function incrementPostView(postId: string, visitorHash: string) {
-  const now = Date.now();
-  const cleanupDue = now - lastViewCleanupAt >= VIEW_CLEANUP_INTERVAL_MS;
-  const timestamp = new Date(now).toISOString();
-  const cutoff = new Date(now - VIEW_DEDUPLICATION_MS).toISOString();
-  const retention = new Date(now - VIEW_RETENTION_MS).toISOString();
-  const statements = [];
-  if (cleanupDue) {
-    statements.push({
-      sql: 'DELETE FROM "PostView" WHERE "createdAt" < ?',
-      params: [retention],
-    });
-  }
-  statements.push(
-    {
-      sql: 'INSERT INTO "PostView" ("postId", "visitorHash", "createdAt") SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM "Post" WHERE "id" = ? AND "status" = ?) ON CONFLICT ("postId", "visitorHash") DO UPDATE SET "createdAt" = excluded."createdAt" WHERE "PostView"."createdAt" <= ? ',
-      params: [postId, visitorHash, timestamp, postId, "PUBLISHED", cutoff],
-    },
-    {
-      sql: 'UPDATE "Post" SET "viewCount" = "viewCount" + 1, "updatedAt" = ? WHERE "id" = ? AND "status" = ? AND changes() = 1 AND EXISTS (SELECT 1 FROM "PostView" WHERE "postId" = ? AND "visitorHash" = ? AND "createdAt" = ?)',
-      params: [timestamp, postId, "PUBLISHED", postId, visitorHash, timestamp],
-    },
-  );
-  const changes = await runAtomicSqlBatch(statements);
-  if (cleanupDue) lastViewCleanupAt = now;
-  return changes[changes.length - 1] === 1;
 }
 
 export async function getPublishedPostIds(limit = 1000) {

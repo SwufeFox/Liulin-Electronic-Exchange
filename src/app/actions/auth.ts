@@ -14,6 +14,7 @@ import {
 import { sendRegistrationConfirmation } from "@/server/notices";
 import { readNotifyEmailToken } from "@/lib/notice-token";
 import { mailConfigured } from "@/server/mail";
+import { EmailBudgetExceededError } from "@/lib/mail-errors";
 import { normalizeUsername, USERNAME_PATTERN } from "@/lib/slug";
 
 export type AuthState = {
@@ -31,9 +32,16 @@ const REGISTRATION_EMAIL_COOLDOWN_MS = 60 * 1000;
  * 懒清理超过 7 天的未验证普通账户；只有完全没有会话或业务关联的数据才删除。
  * 过期确认令牌只有 24 小时，因此该宽限期不会与有效确认链接竞争。
  */
-async function cleanupExpiredPendingRegistrations() {
+async function cleanupExpiredPendingRegistrations(username: string, email: string) {
+  const candidates = await Promise.all([
+    prisma.user.findUnique({ where: { username }, select: { id: true } }),
+    prisma.user.findUnique({ where: { email }, select: { id: true } }),
+  ]);
+  const ids = [...new Set(candidates.flatMap((user) => user ? [user.id] : []))];
+  if (ids.length === 0) return;
   await prisma.user.deleteMany({
     where: {
+      id: { in: ids },
       role: "USER",
       status: "ACTIVE",
       email: { not: null },
@@ -74,6 +82,7 @@ export async function registerAction(
   _previous: AuthState,
   formData: FormData,
 ): Promise<AuthState> {
+  let createdUserId: string | null = null;
   try {
     if (!env.registrationOpen) return { error: "当前未开放注册，请稍后再试。" };
     if (!mailConfigured()) return { error: "站点邮件服务尚未配置，暂时无法注册。" };
@@ -96,7 +105,7 @@ export async function registerAction(
     const username = normalizeUsername(parsed.data.username);
     const email = parsed.data.email;
     const next = safeNextPath(String(formData.get("next") ?? "/"));
-    await cleanupExpiredPendingRegistrations();
+    await cleanupExpiredPendingRegistrations(username, email);
     const duplicate = await prisma.user.findFirst({
       where: { OR: [{ username }, { email }] },
       select: { username: true },
@@ -114,9 +123,19 @@ export async function registerAction(
       },
       select: { id: true },
     });
+    createdUserId = user.id;
     await sendRegistrationConfirmation(user.id, email, next);
     return { ok: true, message: "确认邮件已发送，请在 24 小时内点击邮件中的链接完成注册。" };
   } catch (error) {
+    // 额度耗尽时确认信发不出去，不能留下无法验证、又占用用户名/邮箱的半成品账户。
+    if (error instanceof EmailBudgetExceededError) {
+      if (createdUserId) {
+        await prisma.user
+          .deleteMany({ where: { id: createdUserId, emailVerifiedAt: null } })
+          .catch(() => undefined);
+      }
+      return { error: error.message };
+    }
     console.error("[registerAction]", error);
     return { error: "注册失败或确认邮件发送失败，请稍后重试。" };
   }
@@ -131,7 +150,7 @@ export async function resendRegistrationConfirmationAction(
   const next = safeNextPath(String(formData.get("next") ?? "/"));
   const successMessage = "如果邮箱对应待验证账户且密码正确，冷却时间结束后会发送确认邮件；未收到可稍后重试。";
 
-  if (!z.string().email().max(120).safeParse(email).success || !password) {
+  if (!z.string().email().max(120).safeParse(email).success || !password || password.length > 72) {
     return { error: "请输入有效邮箱和注册时使用的密码。" };
   }
   if (!mailConfigured()) return { error: "站点邮件服务尚未配置，暂时无法发送确认邮件。" };
@@ -151,6 +170,7 @@ export async function resendRegistrationConfirmationAction(
       const claimed = await prisma.user.updateMany({
         where: {
           id: user.id,
+          email,
           status: "ACTIVE",
           emailVerifiedAt: null,
           updatedAt: { lt: new Date(now.getTime() - REGISTRATION_EMAIL_COOLDOWN_MS) },
@@ -164,6 +184,7 @@ export async function resendRegistrationConfirmationAction(
     }
     return { ok: true, message: successMessage };
   } catch (error) {
+    if (error instanceof EmailBudgetExceededError) return { error: error.message };
     console.error("[resendRegistrationConfirmationAction]", error);
     return { error: "确认邮件发送失败，请稍后重试。" };
   }
@@ -172,9 +193,24 @@ export async function resendRegistrationConfirmationAction(
 export async function confirmRegistrationAction(token: string): Promise<AuthState> {
   const payload = readNotifyEmailToken(token, env.authSecret);
   if (!payload) return { error: "确认链接无效或已过期，请到注册恢复页重新发送确认邮件。" };
-  const user = await prisma.user.findUnique({ where: { id: payload.uid }, select: { email: true } });
+  const user = await prisma.user.findUnique({
+    where: { id: payload.uid }, select: { email: true, emailVerifiedAt: true },
+  });
   if (!user || user.email !== payload.email) return { error: "邮箱信息已变更，请重新注册。" };
-  await prisma.user.update({ where: { id: payload.uid }, data: { emailVerifiedAt: new Date() } });
+  if (!user.emailVerifiedAt) {
+    const result = await prisma.user.updateMany({
+      where: { id: payload.uid, email: payload.email, emailVerifiedAt: null },
+      data: { emailVerifiedAt: new Date() },
+    });
+    if (result.count === 0) {
+      const latest = await prisma.user.findUnique({
+        where: { id: payload.uid }, select: { email: true, emailVerifiedAt: true },
+      });
+      if (!latest || latest.email !== payload.email || !latest.emailVerifiedAt) {
+        return { error: "邮箱信息已变更，请重新注册。" };
+      }
+    }
+  }
   const next = safeNextPath(payload.next);
   return {
     ok: true,
@@ -192,7 +228,7 @@ export async function loginAction(
     const account = String(formData.get("account") ?? "").trim();
     const password = String(formData.get("password") ?? "");
 
-    if (!account || !password) {
+    if (!account || account.length > 120 || !password || password.length > 72) {
       return { error: "请输入用户名 / 邮箱和密码。" };
     }
 

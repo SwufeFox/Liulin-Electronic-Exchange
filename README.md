@@ -74,7 +74,7 @@ npm run db:reset     # 建库 + 灌演示数据
 npm run dev          # http://localhost:3000
 ```
 
-需要 **Node ≥ 22.5**（数据层用的是 Node 内置的 `node:sqlite`，不需要编译原生模块）。
+需要 **Node 24.22.1+（或 26.12.1+）**，版本以 `package.json` 的 `engines` 为准，`.nvmrc` 固定 24.22.1（数据层用的是 Node 内置的 `node:sqlite`，不需要编译原生模块）。
 
 ### 演示账号
 

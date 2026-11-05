@@ -28,16 +28,6 @@ function hashToken(token: string): string {
     .digest("hex");
 }
 
-function hashIp(value: string): string {
-  return createHash("sha256")
-    .update(`${value}:${env.authSecret}`)
-    .digest("hex");
-}
-
-export function hashVisitor(ip: string, userAgent: string): string {
-  return hashIp(`${ip}|${userAgent}`);
-}
-
 export async function createSession(userId: string, userAgent?: string | null) {
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);

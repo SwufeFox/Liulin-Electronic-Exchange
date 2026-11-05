@@ -75,7 +75,8 @@ npm run dev              # http://localhost:3000
 | `npm run db:reset` | `db:init` + `db:seed` — use after any test that wrote to the dev database. |
 | `npm run db:studio` | Prisma Studio. |
 | `npm run build:debug` / `start:debug` | Isolated preview, see below. |
-| `npm run e2e` / `e2e:orders` / `e2e:security` / `e2e:reports` | Node-only acceptance scripts, see Testing & QA. |
+| `npm run e2e` / `e2e:orders` / `e2e:security` / `e2e:reports` / `e2e:statistics` | Node-only acceptance scripts, see Testing & QA. |
+| `npm run test:daily-budget` / `check:read-queries` | Isolated SQLite acceptance for the daily budget and the bounded read queries. |
 | `npm run dev:vinext` / `build:vinext` / `start:vinext` / `deploy:vinext` | Cloudflare Workers path, see Deployment. |
 
 **Debug preview mode** produces a production-like build against separate data, so it never touches the working
@@ -115,7 +116,7 @@ uses throwaway credentials plus `https://preview.invalid` as the metadata origin
 
 ## Runtime/Tooling Preferences
 
-- **Node ≥ 22.5.0 is mandatory at runtime** (`engines` in `package.json`). The data layer uses `node:sqlite`, which is why no native module is needed.
+- **Node 24.22.1+ (or 26.12.1+) is mandatory at runtime** (`engines` in `package.json`; `.nvmrc` pins 24.22.1). The data layer uses `node:sqlite`, which is why no native module is needed.
 - **Bun is only for unit tests.** `bun test` cannot load `node:sqlite`, so anything touching the database — E2E scripts, `db:*`, builds — must run under **Node**.
 - **npm** is the package manager (`package-lock.json` is authoritative). `.npmrc` pins the npmmirror registry and keeps `.npm-cache` inside the repo; `bunfig.toml` sets `ignoreScripts = true` and a local `.bun-cache`.
 - The Cloudflare Workers path is only partly verified: D1 adapter and local migrations are wired, but Prisma D1 ignores transactions, so multi-step writes are not safe yet. See `docs/cloudflare-workers.md`.
@@ -171,5 +172,8 @@ Two tiers, and they do not share a runner:
 | `e2e-orders.mts` | Order lifecycle (create → accept → complete → review → cancel) incl. stock restoration, driving `src/server/orders.ts` directly. |
 | `e2e-security.mts` | Authorization boundaries, downloads, session behaviour. Defaults to port 3211. |
 | `e2e-reports.mts` | Duplicate open-report de-duplication, concurrent moderation, and legacy-data migration. |
+| `e2e-statistics.mts` | Visitor identity trust boundary, bounded JSON bodies, notice idempotency, `/go` counting, view dedupe/cleanup, substitute book/index aggregates and header counts. |
+| `check-daily-budget.mts` | Daily email budget plus the registration/notify-email cooldown paths. |
+| `check-read-queries.mts` | Search candidate window, substitute aggregation, market aggregates and attention counting against the previous implementations. |
 
 Both service-layer scripts **write to the real `prisma/dev.db`** and insert synthetic rows — run `npm run db:reset` afterwards. There is no coverage threshold configured; `npm run verify` (typecheck + lint + test) is the bar a change must clear, and UI changes should additionally be confirmed in a browser in **both** light and dark themes.

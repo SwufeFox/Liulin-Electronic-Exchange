@@ -4,6 +4,12 @@
 -- where the Prisma schema engine cannot spawn a child process.
 PRAGMA foreign_keys = ON;
 
+CREATE TABLE IF NOT EXISTS "DailyBudget" (
+  "key" TEXT NOT NULL PRIMARY KEY,
+  "day" TEXT NOT NULL,
+  "used" INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS "User" (
   "id" TEXT NOT NULL PRIMARY KEY,
   "username" TEXT NOT NULL,
@@ -21,11 +27,13 @@ CREATE TABLE IF NOT EXISTS "User" (
   "status" TEXT NOT NULL DEFAULT 'ACTIVE',
   "banReason" TEXT,
   "contribution" INTEGER NOT NULL DEFAULT 0,
+  "reputation" INTEGER NOT NULL DEFAULT 0,
   "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "lastSeenAt" DATETIME,
   "notifyEmail" TEXT,
   "notifyEmailVerifiedAt" DATETIME,
+  "notifyEmailConfirmationSentAt" DATETIME,
   "notifyBrowser" INTEGER NOT NULL DEFAULT 0,
   "notifyEmailOn" INTEGER NOT NULL DEFAULT 0
 );
@@ -117,6 +125,7 @@ CREATE TABLE IF NOT EXISTS "Post" (
   "subSlotId" TEXT,
   "subDate" TEXT,
   "subPeriods" INTEGER,
+  "direction" TEXT NOT NULL DEFAULT 'SELL',
   "viewCount" INTEGER NOT NULL DEFAULT 0,
   "downloadCount" INTEGER NOT NULL DEFAULT 0,
   "likeCount" INTEGER NOT NULL DEFAULT 0,
@@ -129,7 +138,11 @@ CREATE TABLE IF NOT EXISTS "Post" (
   CONSTRAINT "Post_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "Category"("id") ON DELETE SET NULL ON UPDATE CASCADE
 );
 CREATE UNIQUE INDEX IF NOT EXISTS "Post_slug_key" ON "Post"("slug");
+CREATE UNIQUE INDEX IF NOT EXISTS "Post_seq_key" ON "Post"("seq");
 CREATE INDEX IF NOT EXISTS "Post_status_kind_createdAt_idx" ON "Post"("status", "kind", "createdAt");
+CREATE INDEX IF NOT EXISTS "Post_status_createdAt_id_idx" ON "Post"("status", "createdAt", "id");
+CREATE INDEX IF NOT EXISTS "Post_kind_status_subDate_createdAt_id_idx" ON "Post"("kind", "status", "subDate", "createdAt", "id");
+CREATE INDEX IF NOT EXISTS "Post_status_updatedAt_idx" ON "Post"("status", "updatedAt");
 CREATE INDEX IF NOT EXISTS "Post_status_kind_downloadCount_idx" ON "Post"("status", "kind", "downloadCount");
 CREATE INDEX IF NOT EXISTS "Post_status_kind_likeCount_idx" ON "Post"("status", "kind", "likeCount");
 CREATE INDEX IF NOT EXISTS "Post_authorId_createdAt_idx" ON "Post"("authorId", "createdAt");
@@ -214,6 +227,7 @@ CREATE TABLE IF NOT EXISTS "Download" (
 CREATE INDEX IF NOT EXISTS "Download_postId_createdAt_idx" ON "Download"("postId", "createdAt");
 CREATE INDEX IF NOT EXISTS "Download_userId_createdAt_idx" ON "Download"("userId", "createdAt");
 CREATE INDEX IF NOT EXISTS "Download_visitorHash_idx" ON "Download"("visitorHash");
+CREATE INDEX IF NOT EXISTS "Download_postId_visitorHash_createdAt_idx" ON "Download"("postId", "visitorHash", "createdAt");
 CREATE TABLE IF NOT EXISTS "PostView" (
   "postId" TEXT NOT NULL,
   "visitorHash" TEXT NOT NULL,
@@ -222,6 +236,7 @@ CREATE TABLE IF NOT EXISTS "PostView" (
   CONSTRAINT "PostView_postId_fkey" FOREIGN KEY ("postId") REFERENCES "Post"("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 CREATE INDEX IF NOT EXISTS "PostView_createdAt_idx" ON "PostView"("createdAt");
+CREATE INDEX IF NOT EXISTS "PostView_postId_visitorHash_idx" ON "PostView"("postId", "visitorHash");
 
 
 CREATE TABLE IF NOT EXISTS "Report" (
@@ -248,6 +263,7 @@ CREATE INDEX IF NOT EXISTS "Report_status_createdAt_idx" ON "Report"("status", "
 CREATE INDEX IF NOT EXISTS "Report_targetType_targetId_idx" ON "Report"("targetType", "targetId");
 CREATE INDEX IF NOT EXISTS "Report_postId_idx" ON "Report"("postId");
 CREATE INDEX IF NOT EXISTS "Report_reporterId_targetType_targetId_idx" ON "Report"("reporterId", "targetType", "targetId");
+CREATE UNIQUE INDEX IF NOT EXISTS "Report_openKey_key" ON "Report"("openKey");
 
 CREATE TABLE IF NOT EXISTS "MarketStat" (
   "id" TEXT NOT NULL PRIMARY KEY,
@@ -326,6 +342,37 @@ CREATE UNIQUE INDEX IF NOT EXISTS "Review_orderId_key" ON "Review"("orderId");
 CREATE INDEX IF NOT EXISTS "Review_targetUserId_createdAt_idx" ON "Review"("targetUserId", "createdAt");
 CREATE INDEX IF NOT EXISTS "Review_postId_idx" ON "Review"("postId");
 
+CREATE TABLE IF NOT EXISTS "SubstituteOrder" (
+  "id" TEXT NOT NULL PRIMARY KEY,
+  "sourcePostId" TEXT,
+  "courseId" TEXT,
+  "courseName" TEXT NOT NULL,
+  "campus" TEXT NOT NULL,
+  "location" TEXT NOT NULL,
+  "startsAt" DATETIME NOT NULL,
+  "endsAt" DATETIME NOT NULL,
+  "rewardCents" INTEGER NOT NULL,
+  "note" TEXT,
+  "side" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'OPEN',
+  "publisherId" TEXT NOT NULL,
+  "takerId" TEXT,
+  "deadlineAt" DATETIME NOT NULL,
+  "matchedAt" DATETIME,
+  "completedAt" DATETIME,
+  "cancelledAt" DATETIME,
+  "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "SubstituteOrder_sourcePostId_fkey" FOREIGN KEY ("sourcePostId") REFERENCES "Post"("id") ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT "SubstituteOrder_courseId_fkey" FOREIGN KEY ("courseId") REFERENCES "Course"("id") ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT "SubstituteOrder_publisherId_fkey" FOREIGN KEY ("publisherId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT "SubstituteOrder_takerId_fkey" FOREIGN KEY ("takerId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE
+);
+CREATE INDEX IF NOT EXISTS "SubstituteOrder_status_idx" ON "SubstituteOrder"("status");
+CREATE INDEX IF NOT EXISTS "SubstituteOrder_publisherId_status_idx" ON "SubstituteOrder"("publisherId", "status");
+CREATE INDEX IF NOT EXISTS "SubstituteOrder_takerId_status_idx" ON "SubstituteOrder"("takerId", "status");
+CREATE INDEX IF NOT EXISTS "SubstituteOrder_courseId_idx" ON "SubstituteOrder"("courseId");
+
 CREATE TABLE IF NOT EXISTS "Notice" (
   "id" TEXT NOT NULL PRIMARY KEY,
   "userId" TEXT NOT NULL,
@@ -341,4 +388,5 @@ CREATE TABLE IF NOT EXISTS "Notice" (
   CONSTRAINT "Notice_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 CREATE INDEX IF NOT EXISTS "Notice_userId_pushedAt_idx" ON "Notice"("userId", "pushedAt");
+CREATE INDEX IF NOT EXISTS "Notice_userId_pushedAt_createdAt_idx" ON "Notice"("userId", "pushedAt", "createdAt");
 CREATE INDEX IF NOT EXISTS "Notice_userId_createdAt_idx" ON "Notice"("userId", "createdAt");

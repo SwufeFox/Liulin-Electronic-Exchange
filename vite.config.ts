@@ -3,7 +3,10 @@ import { defineConfig } from "vite";
 import vinext from "vinext";
 import { cloudflare } from "@cloudflare/vite-plugin";
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  define: {
+    __WORKER_GUARD_LOCAL_DEV__: JSON.stringify(command === "serve"),
+  },
   resolve: {
     alias: [
       {
@@ -41,4 +44,4 @@ export default defineConfig({
       },
     }),
   ],
-});
+}));

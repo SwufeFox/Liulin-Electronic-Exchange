@@ -10,6 +10,7 @@
 
 generator client {
   provider        = "prisma-client-js"
+  // 必须与 src/lib/db.cloudflare.ts 的 import 路径一致，且不能落到 node_modules/@prisma/client。
   output          = "../../generated/worker-prisma"
   previewFeatures = ["driverAdapters"]
 }
@@ -21,6 +22,12 @@ datasource db {
 // ---------------------------------------------------------------------------
 // 用户与认证
 // ---------------------------------------------------------------------------
+
+model DailyBudget {
+  key  String @id
+  day  String
+  used Int
+}
 
 model User {
   id           String  @id @default(cuid())
@@ -54,6 +61,7 @@ model User {
   // 提示：浏览器通知与邮件。notifyEmail 是接收地址，可以和登录邮箱不同。
   notifyEmail           String?
   notifyEmailVerifiedAt DateTime?
+  notifyEmailConfirmationSentAt DateTime? // 确认信发送认领时间，账户级 60 秒冷却
   notifyBrowser         Boolean @default(false)
   notifyEmailOn         Boolean @default(false)
 
@@ -237,6 +245,9 @@ model Post {
   views PostView[]
   // 列表页默认排序
   @@index([status, kind, createdAt])
+  @@index([status, createdAt, id])
+  @@index([kind, status, subDate, createdAt, id])
+  @@index([status, updatedAt])
   @@index([status, kind, downloadCount])
   @@index([status, kind, likeCount])
   @@index([authorId, createdAt])
@@ -336,6 +347,7 @@ model Download {
   @@index([postId, createdAt])
   @@index([userId, createdAt])
   @@index([visitorHash])
+  @@index([postId, visitorHash, createdAt])
 }
 
 model PostView {
@@ -346,6 +358,7 @@ model PostView {
 
   @@id([postId, visitorHash])
   @@index([createdAt])
+  @@index([postId, visitorHash])
 }
 
 // ---------------------------------------------------------------------------
@@ -547,4 +560,5 @@ model Notice {
 
   @@index([userId, pushedAt])
   @@index([userId, createdAt])
+  @@index([userId, pushedAt, createdAt])
 }

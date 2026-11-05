@@ -1,68 +1,39 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma, runAtomicSqlBatch } from "@/lib/db";
-import { getCurrentUser, hashVisitor } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
 import { MARKET_PATH, postHref } from "@/lib/post-links";
-import { env } from "@/lib/env";
-
+import { getVisitorIdentity, isPrefetch } from "@/lib/visitor";
 import { canAccessPostResource } from "@/server/orders";
+
 const SIX_HOURS = 6 * 60 * 60 * 1000;
 
 async function recordDownload(input: {
   postId: string;
-  assetId: string | null;
+  externalUrl: string;
   userId: string | null;
-  visitorHash: string | null;
-  ipHash: string | null;
+  visitorHash: string;
+  ipHash: string;
 }) {
-  const existing = await prisma.download.findFirst({
-    where: {
-      postId: input.postId,
-      ...(input.userId
-        ? { userId: input.userId }
-        : input.visitorHash
-          ? { visitorHash: input.visitorHash }
-          : { id: "never" }),
-      createdAt: { gte: new Date(Date.now() - SIX_HOURS) },
-    },
-    select: { id: true },
-  });
-  if (existing) return;
-
   const now = new Date().toISOString();
   const id = randomUUID();
   const dedupeColumn = input.userId ? '"userId"' : '"visitorHash"';
   const dedupeValue = input.userId ?? input.visitorHash;
-  if (!dedupeValue) return;
-
-  const statements = [
+  await runAtomicSqlBatch([
     {
       sql: `INSERT INTO "Download" (
               "id", "postId", "assetId", "userId", "visitorHash", "ipHash", "createdAt"
             )
-            SELECT ?, ?, ?, ?, ?, ?, ?
+            SELECT ?, ?, NULL, ?, ?, ?, ?
             WHERE EXISTS (
-              SELECT 1 FROM "Post" WHERE "id" = ? AND "status" = 'PUBLISHED'
-            ) AND (? IS NULL OR EXISTS (
-              SELECT 1 FROM "Asset" WHERE "id" = ? AND "postId" = ?
-            )) AND NOT EXISTS (
+              SELECT 1 FROM "Post" WHERE "id" = ? AND "status" = 'PUBLISHED' AND "externalUrl" = ?
+            ) AND NOT EXISTS (
               SELECT 1 FROM "Download"
               WHERE "postId" = ? AND ${dedupeColumn} = ? AND "createdAt" >= ?
             )`,
       params: [
-        id,
-        input.postId,
-        input.assetId,
-        input.userId,
-        input.visitorHash,
-        input.ipHash,
-        now,
-        input.postId,
-        input.assetId,
-        input.assetId,
-        input.postId,
-        input.postId,
-        dedupeValue,
+        id, input.postId, input.userId, input.userId ? null : input.visitorHash, input.ipHash, now,
+        input.postId, input.externalUrl, input.postId, dedupeValue,
         new Date(Date.now() - SIX_HOURS).toISOString(),
       ],
     },
@@ -70,25 +41,35 @@ async function recordDownload(input: {
       sql: 'UPDATE "Post" SET "downloadCount" = "downloadCount" + 1, "updatedAt" = ? WHERE "id" = ? AND EXISTS (SELECT 1 FROM "Download" WHERE "id" = ?)',
       params: [now, input.postId, id],
     },
-    ...(input.assetId
-      ? [{
-          sql: 'UPDATE "Asset" SET "downloadCount" = "downloadCount" + 1 WHERE "id" = ? AND EXISTS (SELECT 1 FROM "Download" WHERE "id" = ?)',
-          params: [input.assetId, id],
-        }]
-      : []),
     ...(input.userId
       ? [{
           sql: 'UPDATE "User" SET "contribution" = "contribution" + 3, "updatedAt" = ? WHERE "id" = ? AND EXISTS (SELECT 1 FROM "Download" WHERE "id" = ?)',
           params: [now, input.userId, id],
         }]
       : []),
-  ];
-  await runAtomicSqlBatch(statements);
+  ]);
 }
 
-export async function GET(
+function validExternalUrl(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function privateRedirect(destination: string | URL) {
+  return NextResponse.redirect(destination, { headers: { "Cache-Control": "private, no-store" } });
+}
+
+async function redirectToResource(
   request: Request,
   context: { params: Promise<{ postId: string }> },
+  countDownload: boolean,
 ) {
   const { postId } = await context.params;
   const post = await prisma.post.findUnique({
@@ -105,36 +86,37 @@ export async function GET(
   });
 
   if (!post || post.status !== "PUBLISHED") {
-    return NextResponse.redirect(new URL(MARKET_PATH, request.url));
+    return privateRedirect(new URL(MARKET_PATH, request.url));
   }
-
   const user = await getCurrentUser();
   if (!(await canAccessPostResource(post, user))) {
-    return NextResponse.redirect(new URL(postHref(post), request.url));
-  }
-  const forwardedFor = request.headers.get("x-forwarded-for") ?? "";
-  const ip = forwardedFor.split(",")[0]?.trim() || "local";
-  const userAgent = request.headers.get("user-agent") ?? "unknown";
-  const visitorHash = user ? null : hashVisitor(ip, userAgent);
-  const ipHash = createHash("sha256")
-    .update(`${ip}:${env.authSecret}`)
-    .digest("hex");
-
-  await recordDownload({
-    postId: post.id,
-    assetId: post.assets[0]?.id ?? null,
-    userId: user?.id ?? null,
-    visitorHash,
-    ipHash,
-  });
-
-  if (post.externalUrl) {
-    return NextResponse.redirect(post.externalUrl);
+    return privateRedirect(new URL(postHref(post), request.url));
   }
 
-  if (post.assets[0]) {
-    return NextResponse.redirect(new URL(`/files/${post.assets[0].id}`, request.url));
+  const destination = validExternalUrl(post.externalUrl);
+  if (destination) {
+    if (countDownload && !isPrefetch(request)) {
+      await recordDownload({
+        postId: post.id,
+        externalUrl: post.externalUrl!,
+        userId: user?.id ?? null,
+        ...getVisitorIdentity(request, user),
+      });
+    }
+    return privateRedirect(destination);
   }
+  // 旧附件仍交由 files 路由鉴权并返回 410，不写下载或贡献统计。
+  if (!post.externalUrl && post.assets[0]) {
+    return privateRedirect(new URL(`/files/${post.assets[0].id}`, request.url));
+  }
+  return privateRedirect(new URL(postHref(post), request.url));
+}
 
-  return NextResponse.redirect(new URL(postHref(post), request.url));
+export async function GET(request: Request, context: { params: Promise<{ postId: string }> }) {
+  return redirectToResource(request, context, true);
+}
+
+/** HEAD 与 GET 使用相同权限和 Location，但不写任何统计。 */
+export async function HEAD(request: Request, context: { params: Promise<{ postId: string }> }) {
+  return redirectToResource(request, context, false);
 }

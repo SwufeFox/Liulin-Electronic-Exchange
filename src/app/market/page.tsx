@@ -109,6 +109,11 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
       {/* 紧凑分类与排序工具栏 */}
       <section className="border-y border-border py-2" aria-label="搜索与筛选">
         <MarketFilters query={query} total={result.total} basePath={MARKET_PATH} />
+        {result.searchWindow ? (
+          <p className="mt-2 text-xs text-foreground-subtle">
+            仅搜索最新 {result.searchWindow} 条已发布市集挂牌，结果数量仅对应该范围。支持中文短词、标签和课程匹配。
+          </p>
+        ) : null}
 
         {/* 仅在学习资料板块展示二级分类 */}
         {query.kind === "RESOURCE" ? (

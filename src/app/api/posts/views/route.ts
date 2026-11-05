@@ -1,62 +1,40 @@
-import { getCurrentUser, hashVisitor } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
+import { readBoundedJsonBody } from "@/lib/bounded-json-body";
 import { MAX_VIEW_BATCH_BODY_LENGTH } from "@/lib/view-batch-contract";
 import { parsePostViewBatch } from "@/lib/view-batch";
-import { incrementPostView } from "@/server/posts";
+import { getVisitorIdentity, isPrefetch } from "@/lib/visitor";
+import { prisma } from "@/lib/db";
+import { cleanupPostViews, incrementPostView } from "@/server/view-counter";
 
-async function readBoundedBody(request: Request): Promise<string | null> {
-  if (!request.body) return null;
-
-  const reader = request.body.getReader();
-  const decoder = new TextDecoder();
-  let byteLength = 0;
-  let body = "";
-
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      byteLength += value.byteLength;
-      if (byteLength > MAX_VIEW_BATCH_BODY_LENGTH) {
-        await reader.cancel();
-        return null;
-      }
-      body += decoder.decode(value, { stream: true });
-    }
-  } catch {
-    return null;
-  } finally {
-    reader.releaseLock();
-  }
-
-  return body + decoder.decode();
-}
+const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/** 进程内节流：冷启动最多清理一次，避免每个浏览 beacon 都多一次写事务。 */
+let lastCleanupAt = 0;
 
 export async function POST(request: Request) {
-  if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json") {
-    return Response.json({ ok: false }, { status: 415 });
+  const result = await readBoundedJsonBody(request, MAX_VIEW_BATCH_BODY_LENGTH);
+  if (result.status !== undefined) {
+    return Response.json({ ok: false }, { status: result.status });
   }
-
-  const declaredLength = request.headers.get("content-length");
-  if (declaredLength && Number(declaredLength) > MAX_VIEW_BATCH_BODY_LENGTH) {
-    return Response.json({ ok: false }, { status: 413 });
-  }
-
-  const body = await readBoundedBody(request);
-  if (body === null) return Response.json({ ok: false }, { status: 413 });
-
-  const postIds = parsePostViewBatch(body);
+  const postIds = parsePostViewBatch(result.body);
   if (!postIds) return Response.json({ ok: false }, { status: 400 });
 
-  const user = await getCurrentUser();
-  const forwardedFor = request.headers.get("x-forwarded-for") ?? "";
-  const ip = forwardedFor.split(",")[0]?.trim().slice(0, 128) || "unknown";
-  const userAgent = (request.headers.get("user-agent") ?? "").slice(0, 200);
-  const visitorHash = user
-    ? hashVisitor(user.id, "authenticated")
-    : hashVisitor(ip, userAgent);
-
-  for (const postId of postIds) {
-    await incrementPostView(postId, visitorHash);
+  if (!isPrefetch(request)) {
+    const publishedPosts = await prisma.post.findMany({
+      where: { id: { in: postIds }, status: "PUBLISHED" },
+      select: { id: true },
+    });
+    if (publishedPosts.length > 0) {
+      const now = Date.now();
+      if (now - lastCleanupAt >= CLEANUP_INTERVAL_MS) {
+        lastCleanupAt = now;
+        await cleanupPostViews(publishedPosts[0].id, now);
+      }
+      const user = await getCurrentUser();
+      const { visitorHash } = getVisitorIdentity(request, user);
+      for (const { id } of publishedPosts) {
+        await incrementPostView(id, visitorHash);
+      }
+    }
   }
 
   return Response.json({ ok: true });

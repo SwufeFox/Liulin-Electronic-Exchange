@@ -3,6 +3,7 @@
  */
 import path from "node:path";
 import { IS_PRODUCTION, readRuntimeEnv } from "@/lib/runtime-env";
+import { parseDailyEmailLimit } from "@/lib/daily-budget";
 
 function required(name: string, fallback?: string): string {
   const value = readRuntimeEnv(name) ?? fallback;
@@ -63,7 +64,7 @@ function readSmtp(): SmtpConfig | null {
   const host = readRuntimeEnv("SMTP_HOST");
   const user = readRuntimeEnv("SMTP_USER");
   const pass = readRuntimeEnv("SMTP_PASS");
-  const from = readRuntimeEnv("SMTP_FROM");
+  const from = readRuntimeEnv("SMTP_FROM")?.trim();
   if (!host || !user || !pass || !from) return null;
   const port = Number(readRuntimeEnv("SMTP_PORT") ?? 465);
   if (!Number.isInteger(port) || port <= 0) return null;
@@ -106,7 +107,10 @@ export const env = {
   },
 
   /** Worker send_email binding 的已验证发件地址。 */
-  mailFrom: readRuntimeEnv("SMTP_FROM"),
+  mailFrom: readRuntimeEnv("SMTP_FROM")?.trim(),
+
+  /** UTC 每日邮件额度；非法配置或 0 关闭发送。 */
+  dailyEmailLimit: parseDailyEmailLimit(readRuntimeEnv("DAILY_EMAIL_LIMIT")),
 
   /** 发信配置。未配置时邮件提示只能保存地址，不能真正发出。 */
   smtp: readSmtp(),

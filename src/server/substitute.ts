@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { prisma, runAtomicSqlBatch } from "../lib/db";
 import { shortId, slugify } from "../lib/slug";
@@ -144,10 +145,16 @@ function toQuote(row: RawQuote): SubstituteQuote | null {
   };
 }
 
+export const SUBSTITUTE_CARD_LIMIT = 100;
+
 async function loadQuotes(date: string): Promise<SubstituteQuote[]> {
   const rows = await prisma.post.findMany({
-    where: { kind: SUBSTITUTE_KIND, status: "PUBLISHED", subDate: date },
-    orderBy: { createdAt: "desc" },
+    where: {
+      kind: SUBSTITUTE_KIND, status: "PUBLISHED", subDate: date,
+      subSlotId: { in: getSubstituteSlots().map((slot) => slot.id) },
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: SUBSTITUTE_CARD_LIMIT,
     select: quoteSelect,
   });
   return rows.map(toQuote).filter((quote): quote is SubstituteQuote => quote !== null);
@@ -157,88 +164,96 @@ function emptySide(): SubstituteSideBook {
   return { best: null, count: 0, volume: 0, open: 0, quotes: [] };
 }
 
-function buildSide(quotes: SubstituteQuote[], side: SubSide): SubstituteSideBook {
-  const side_quotes = quotes.filter((quote) => quote.side === side);
-  if (side_quotes.length === 0) return emptySide();
-  const prices = side_quotes.map((quote) => quote.priceCents);
-  return {
-    best: side === "SEEK" ? Math.max(...prices) : Math.min(...prices),
-    count: side_quotes.length,
-    volume: side_quotes.reduce((sum, quote) => sum + quote.salesCount, 0),
-    open: side_quotes.reduce((sum, quote) => sum + quote.stock, 0),
-    quotes: side_quotes,
-  };
-}
-
-/** 把当日报价整理成行情盘：每个时段一行，左侧求代课、右侧接代课。 */
+/** 统计覆盖当日全部有效报价；卡片只展示最新的一批，不能用于推算行情。 */
 export async function getSubstituteBook(date: string): Promise<SubstituteBook> {
-  const quotes = await loadQuotes(date);
-
-  const rows: SubstituteBookRow[] = getSubstituteSlots().map((slot) => {
-    const slotQuotes = quotes.filter((quote) => quote.slot.id === slot.id);
-    const seek = buildSide(slotQuotes, "SEEK");
-    const take = buildSide(slotQuotes, "TAKE");
-    const spreadCents = substituteSpreadCents(seek.best, take.best);
-    const lastCents = slotQuotes.find((quote) => quote.salesCount > 0)?.priceCents ?? null;
+  const slots = getSubstituteSlots();
+  const where = {
+    kind: SUBSTITUTE_KIND, status: "PUBLISHED", subDate: date,
+    subSlotId: { in: slots.map((slot) => slot.id) },
+  };
+  const [quotes, groups, lastTrades] = await Promise.all([
+    loadQuotes(date),
+    prisma.post.groupBy({
+      by: ["subSlotId", "subSide"], where,
+      _count: { _all: true },
+      _sum: { stock: true, salesCount: true },
+      _min: { priceCents: true }, _max: { priceCents: true },
+    }),
+    // 每个时段取最近一条有成交的报价价格；窗口函数一次查完，避免 15 次 D1 往返。
+    prisma.$queryRaw<Array<{ subSlotId: string; priceCents: number | bigint }>>`
+      SELECT "subSlotId", "priceCents" FROM (
+        SELECT "subSlotId", "priceCents",
+          ROW_NUMBER() OVER (PARTITION BY "subSlotId" ORDER BY "createdAt" DESC, "id" DESC) AS rn
+        FROM "Post"
+        WHERE kind = ${SUBSTITUTE_KIND} AND status = 'PUBLISHED' AND "subDate" = ${date}
+          AND "salesCount" > 0 AND "subSlotId" IN (${Prisma.join(slots.map((slot) => slot.id))})
+      ) WHERE rn = 1
+    `,
+  ]);
+  const lastPrices = new Map(lastTrades.map((trade) => [trade.subSlotId, Number(trade.priceCents)]));
+  const rows: SubstituteBookRow[] = slots.map((slot) => {
+    const seek = emptySide();
+    const take = emptySide();
+    for (const group of groups) {
+      if (group.subSlotId !== slot.id) continue;
+      const side = group.subSide === "TAKE" ? take : seek;
+      const price = group.subSide === "TAKE" ? group._min.priceCents : group._max.priceCents;
+      if (price !== null) {
+        side.best = side.best === null ? price
+          : group.subSide === "TAKE" ? Math.min(side.best, price) : Math.max(side.best, price);
+      }
+      side.count += group._count._all;
+      side.volume += group._sum.salesCount ?? 0;
+      side.open += group._sum.stock ?? 0;
+    }
+    seek.quotes = quotes.filter((quote) => quote.slot.id === slot.id && quote.side === "SEEK");
+    take.quotes = quotes.filter((quote) => quote.slot.id === slot.id && quote.side === "TAKE");
     return {
-      slot,
-      seek,
-      take,
-      spreadCents,
-      midCents:
-        seek.best !== null && take.best !== null
-          ? Math.round((seek.best + take.best) / 2)
-          : null,
-      lastCents,
+      slot, seek, take,
+      spreadCents: substituteSpreadCents(seek.best, take.best),
+      midCents: seek.best !== null && take.best !== null ? Math.round((seek.best + take.best) / 2) : null,
+      lastCents: lastPrices.get(slot.id) ?? null,
     };
   });
-
-  const seek = buildSide(quotes, "SEEK");
-  const take = buildSide(quotes, "TAKE");
-
   return {
-    date,
-    rows,
+    date, rows,
     totals: {
-      seek: seek.count,
-      take: take.count,
-      volume: quotes.reduce((sum, quote) => sum + quote.salesCount, 0),
+      seek: rows.reduce((sum, row) => sum + row.seek.count, 0),
+      take: rows.reduce((sum, row) => sum + row.take.count, 0),
+      volume: rows.reduce((sum, row) => sum + row.seek.volume + row.take.volume, 0),
       tradable: rows.filter((row) => row.spreadCents !== null && row.spreadCents >= 0).length,
       quotedSlots: rows.filter((row) => row.seek.count + row.take.count > 0).length,
     },
   };
 }
 
-/**
- * 代课指数：当日所有报价的成交加权每节报酬（没有成交时退回挂单均价）。
- * 同时给出与前一日相比的变化，供行情盘顶部展示。
- */
+/** 代课指数按全部有效报价聚合，成交优先加权，无成交时使用挂单均价。 */
 export async function getSubstituteIndex(date: string) {
-  const [current, previous] = await Promise.all([
-    loadQuotes(date),
-    loadQuotes(addSubstituteDays(date, -1)),
-  ]);
-
-  const weighted = (quotes: SubstituteQuote[]) => {
-    const traded = quotes.filter((quote) => quote.salesCount > 0);
-    const pool = traded.length > 0 ? traded : quotes;
-    const weight = pool.reduce((sum, quote) => sum + Math.max(1, quote.salesCount), 0);
-    if (weight === 0) return null;
-    const total = pool.reduce(
-      (sum, quote) => sum + quote.priceCents * Math.max(1, quote.salesCount),
-      0,
-    );
-    return Math.round(total / weight);
+  const rows = await prisma.$queryRaw<Array<{
+    subDate: string; sample: number | bigint; tradedWeight: number | bigint;
+    tradedTotal: number | bigint; priceTotal: number | bigint;
+  }>>`
+    SELECT "subDate", COUNT(*) AS sample,
+      SUM(CASE WHEN "salesCount" > 0 THEN "salesCount" ELSE 0 END) AS tradedWeight,
+      SUM(CASE WHEN "salesCount" > 0 THEN "priceCents" * "salesCount" ELSE 0 END) AS tradedTotal,
+      SUM("priceCents") AS priceTotal
+    FROM "Post"
+    WHERE kind = ${SUBSTITUTE_KIND} AND status = 'PUBLISHED'
+      AND "subDate" IN (${date}, ${addSubstituteDays(date, -1)})
+      AND "subSlotId" IN (${Prisma.join(getSubstituteSlots().map((slot) => slot.id))})
+    GROUP BY "subDate"
+  `;
+  const weighted = (day: string) => {
+    const row = rows.find((item) => item.subDate === day);
+    if (!row) return null;
+    const weight = Number(row.tradedWeight);
+    return Math.round(weight > 0 ? Number(row.tradedTotal) / weight : Number(row.priceTotal) / Number(row.sample));
   };
-
-  const value = weighted(current);
-  const base = weighted(previous);
-  const changePct =
-    value !== null && base !== null && base > 0
-      ? Number((((value - base) / base) * 100).toFixed(2))
-      : null;
-
-  return { value, changePct, sample: current.length };
+  const value = weighted(date);
+  const base = weighted(addSubstituteDays(date, -1));
+  const changePct = value !== null && base !== null && base > 0
+    ? Number((((value - base) / base) * 100).toFixed(2)) : null;
+  return { value, changePct, sample: Number(rows.find((row) => row.subDate === date)?.sample ?? 0) };
 }
 
 export type SubstituteQuoteInput = {

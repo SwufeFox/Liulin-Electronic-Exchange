@@ -25,6 +25,7 @@ import {
 } from "@/lib/substitute";
 import {
   getSubstituteBook,
+  SUBSTITUTE_CARD_LIMIT,
   getSubstituteIndex,
   listSubstituteQuotesByAuthor,
 } from "@/server/substitute";
@@ -301,7 +302,7 @@ export default async function SubstitutePage({
                         : "当日挂单"}
                     </h2>
                     <p className="mt-0.5 text-xs text-foreground-subtle">
-                      {selectedSlot ? "点击其他时段或另一侧报价即可切换筛选。" : `${activeDayLabel} 的全部报价，按发布时间倒序。`}
+                      {activeDayLabel}：仅展示当日最新 {SUBSTITUTE_CARD_LIMIT} 条报价中的匹配项，行情和指数统计全部报价。
                     </p>
                   </div>
                   <span className="text-xs tabular text-foreground-subtle">共 {visibleQuotes.length} 笔</span>
@@ -309,7 +310,7 @@ export default async function SubstitutePage({
 
                 {visibleQuotes.length === 0 ? (
                   <p className="rounded-xl border border-border bg-background-subtle px-4 py-8 text-center text-sm text-foreground-subtle">
-                    暂无{filterSide ? SUB_SIDE_META[filterSide].label : ""}挂单。
+                    最新报价范围内暂无{filterSide ? SUB_SIDE_META[filterSide].label : ""}匹配挂单。
                   </p>
                 ) : (
                   <div className="divide-y divide-border rounded-xl border border-border bg-background-subtle overflow-hidden">

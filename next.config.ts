@@ -30,7 +30,8 @@ const nextConfig: NextConfig = {
     // 受限环境无法 fork 子进程时，构建脚本会打开 worker threads。
     ...(useBuildWorkerThreads ? { workerThreads: true } : {}),
     serverActions: {
-      bodySizeLimit: "26mb",
+      // 目前只接收文本和外链；为最长正文及 multipart 元数据保留余量。
+      bodySizeLimit: "128kb",
     },
   },
   async headers() {
