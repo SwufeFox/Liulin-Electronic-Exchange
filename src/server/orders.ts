@@ -35,7 +35,6 @@ const orderInclude = {
       kind: true,
       title: true,
       externalUrl: true,
-      assets: { select: { id: true, fileName: true } },
     },
   },
   messages: {
@@ -48,6 +47,21 @@ const orderInclude = {
 } satisfies Prisma.OrderInclude;
 
 export type OrderDetail = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
+
+/** 列表只需要最后一条留言的发送者，不必把整段对话和附件都读出来。 */
+const orderListInclude = {
+  buyer: { select: partySelect },
+  seller: { select: partySelect },
+  post: { select: { id: true, slug: true, kind: true, title: true } },
+  messages: {
+    orderBy: { createdAt: "desc" as const },
+    take: 1,
+    select: { senderId: true },
+  },
+  review: { select: { id: true } },
+} satisfies Prisma.OrderInclude;
+
+export type OrderListEntry = Prisma.OrderGetPayload<{ include: typeof orderListInclude }>;
 
 export type TradeResult =
   | { ok: true; orderId?: string; orderNo?: string }
@@ -64,12 +78,15 @@ export async function getOrderById(orderId: string) {
   });
 }
 
-export async function listOrdersForUser(userId: string, role: "buyer" | "seller" = "buyer") {
+export async function listOrdersForUser(
+  userId: string,
+  role: "buyer" | "seller" = "buyer",
+): Promise<OrderListEntry[]> {
   return prisma.order.findMany({
     where: role === "buyer" ? { buyerId: userId } : { sellerId: userId },
     orderBy: { createdAt: "desc" },
     take: 50,
-    include: orderInclude,
+    include: orderListInclude,
   });
 }
 

@@ -46,18 +46,6 @@ export const postCardSelect = {
   },
   course: { select: { id: true, name: true, slug: true, code: true } },
   category: { select: { id: true, name: true, slug: true, icon: true } },
-  tags: {
-    select: { tag: { select: { id: true, name: true, slug: true } } },
-  },
-  assets: {
-    select: {
-      id: true,
-      fileName: true,
-      mimeType: true,
-      sizeBytes: true,
-    },
-    take: 1,
-  },
 } satisfies Prisma.PostSelect;
 
 export type PostCardData = Prisma.PostGetPayload<{
@@ -70,6 +58,9 @@ export const postDetailSelect = {
   contact: true,
   moderationNote: true,
   hiddenAt: true,
+  tags: {
+    select: { tag: { select: { id: true, name: true, slug: true } } },
+  },
   author: {
     select: {
       id: true,

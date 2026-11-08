@@ -12,11 +12,28 @@ export type HeaderAttention = {
 /**
  * 汇总当前用户真正可以处理的事项。
  * 对方正在等待的状态不计入，避免出现永远消不掉的提示点。
+ *
+ * 四个计数合并为一条语句：顶栏在每次服务端渲染都会调用，省下的
+ * D1 往返比本地 SQLite 更值钱。
  */
 export async function getHeaderAttention(userId: string, staff: boolean): Promise<HeaderAttention> {
-  const [orders, substitutes, moderation] = await Promise.all([
-    // 与 orderAttentionFor 的 needsAction || awaitingReply 等价，只返回聚合值。
-    prisma.$queryRaw<Array<{ orders: number | bigint; substitutes: number | bigint }>>`
+  const rows = await prisma.$queryRaw<Array<{
+    orders: number | bigint;
+    substituteOrders: number | bigint;
+    matched: number | bigint;
+    moderation: number | bigint;
+  }>>`
+    SELECT
+      attention.orders,
+      attention.substitutes AS substituteOrders,
+      (
+        SELECT COUNT(*) FROM "SubstituteOrder"
+        WHERE status = 'MATCHED' AND ("publisherId" = ${userId} OR "takerId" = ${userId})
+      ) AS matched,
+      (
+        SELECT COUNT(*) FROM "Report" WHERE status = 'OPEN' AND ${staff ? 1 : 0} = 1
+      ) AS moderation
+    FROM (
       SELECT COUNT(*) AS orders,
              COALESCE(SUM(CASE WHEN o.kind = 'SUBSTITUTE' THEN 1 ELSE 0 END), 0) AS substitutes
       FROM "Order" o
@@ -31,19 +48,13 @@ export async function getHeaderAttention(userId: string, staff: boolean): Promis
               ORDER BY m."createdAt" DESC LIMIT 1
           ) <> ${userId})
         )
-    `,
-    prisma.substituteOrder.count({
-      where: {
-        status: "MATCHED",
-        OR: [{ publisherId: userId }, { takerId: userId }],
-      },
-    }),
-    staff ? prisma.report.count({ where: { status: "OPEN" } }) : Promise.resolve(0),
-  ]);
+    ) AS attention
+  `;
 
+  const row = rows[0];
   return {
-    orders: Number(orders[0]?.orders ?? 0),
-    substitutes: substitutes + Number(orders[0]?.substitutes ?? 0),
-    moderation,
+    orders: Number(row?.orders ?? 0),
+    substitutes: Number(row?.matched ?? 0) + Number(row?.substituteOrders ?? 0),
+    moderation: Number(row?.moderation ?? 0),
   };
 }

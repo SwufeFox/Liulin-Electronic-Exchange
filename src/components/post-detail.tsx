@@ -6,7 +6,6 @@ import { buttonVariants } from "@appica/ui-react/button";
 import { Card, CardDescription, CardMedia } from "@appica/ui-react/card";
 import { Separator } from "@appica/ui-react/separator";
 import { cn } from "@/lib/cn";
-import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 import { getCurrentUser } from "@/lib/auth";
 import { formatBytes, formatCount, formatDateTime, formatPostNo, formatPrice } from "@/lib/format";
@@ -27,7 +26,7 @@ import { makerTier } from "@/lib/market";
 import { decodeParam } from "@/lib/slug";
 import { MARKET_PATH, postHref } from "@/lib/post-links";
 import { toSearchString } from "@/lib/market-query";
-import { getCommentThread, getPostBySlug, getRelatedPosts } from "@/server/posts";
+import { getCommentThread, getPostBySlug, getRelatedPosts, getViewerPostState } from "@/server/posts";
 import { canAccessPostResource } from "@/server/orders";
 import { Markdown } from "./markdown";
 import { PostCard } from "./post-card";
@@ -65,24 +64,10 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
 
   if (!post || !canView) notFound();
 
-  let liked = false;
-  let favorited = false;
-  if (viewer) {
-    const [likeRecord, favoriteRecord] = await Promise.all([
-      prisma.like.findUnique({
-        where: { postId_userId: { postId: post.id, userId: viewer.id } },
-        select: { id: true },
-      }),
-      prisma.favorite.findUnique({
-        where: { postId_userId: { postId: post.id, userId: viewer.id } },
-        select: { id: true },
-      }),
-    ]);
-    liked = Boolean(likeRecord);
-    favorited = Boolean(favoriteRecord);
-  }
-
-  const [comments, related] = await Promise.all([
+  const [{ liked, favorited }, comments, related] = await Promise.all([
+    viewer
+      ? getViewerPostState(post.id, viewer.id)
+      : Promise.resolve({ liked: false, favorited: false }),
     getCommentThread(post.id),
     getRelatedPosts(post, 4, viewer?.id),
   ]);

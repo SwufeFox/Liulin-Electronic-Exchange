@@ -343,3 +343,19 @@ export async function listSubstituteQuotesByAuthor(authorId: string, date: strin
   });
   return rows.map(toQuote).filter((quote): quote is SubstituteQuote => quote !== null);
 }
+
+/** 首页/动态流只需要最近几条报价，不必跑整盘统计。 */
+export async function listRecentSubstituteQuotes(date: string, limit = 16) {
+  const rows = await prisma.post.findMany({
+    where: {
+      kind: SUBSTITUTE_KIND,
+      status: "PUBLISHED",
+      subDate: date,
+      subSlotId: { in: getSubstituteSlots().map((slot) => slot.id) },
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: Math.max(1, Math.min(limit, SUBSTITUTE_CARD_LIMIT)),
+    select: quoteSelect,
+  });
+  return rows.map(toQuote).filter((quote): quote is SubstituteQuote => quote !== null);
+}

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/db";
 import { SUBSTITUTE_KIND } from "../lib/substitute";
@@ -167,11 +168,26 @@ export async function listPosts(filters: PostFilters) {
   };
 }
 
-export async function getPostBySlug(slug: string): Promise<PostDetailData | null> {
+/** generateMetadata 与页面渲染共用一次查询；React cache 按请求去重，脚本里退化为普通调用。 */
+export const getPostBySlug = cache(async (slug: string): Promise<PostDetailData | null> => {
   return prisma.post.findUnique({
     where: { slug },
     select: postDetailSelect,
   });
+});
+
+/** 详情页的点赞/收藏状态一次取回，避免两个独立查询。 */
+export async function getViewerPostState(postId: string, userId: string) {
+  const rows = await prisma.$queryRaw<Array<{ liked: number | bigint; favorited: number | bigint }>>`
+    SELECT
+      EXISTS (SELECT 1 FROM "Like" WHERE "postId" = ${postId} AND "userId" = ${userId}) AS liked,
+      EXISTS (SELECT 1 FROM "Favorite" WHERE "postId" = ${postId} AND "userId" = ${userId}) AS favorited
+  `;
+  const row = rows[0];
+  return {
+    liked: Number(row?.liked ?? 0) === 1,
+    favorited: Number(row?.favorited ?? 0) === 1,
+  };
 }
 
 export async function getPostById(id: string): Promise<PostDetailData | null> {
@@ -243,7 +259,11 @@ export async function getRelatedPosts(
     where,
     orderBy,
     take: Math.max(40, limit * 10),
-    select: postCardSelect,
+    // 相关度排序要用标签 id，但卡片本身不渲染标签，所以只取 id 而不是完整标签。
+    select: {
+      ...postCardSelect,
+      tags: { select: { tag: { select: { id: true } } } },
+    },
   });
   const currentTagIds = new Set(postTagIds);
   const ranked = candidates.map((candidate, index) => {

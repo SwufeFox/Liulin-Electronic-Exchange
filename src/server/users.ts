@@ -9,10 +9,11 @@ export async function getUserByUsername(username: string) {
 }
 
 export async function getUserProfileStats(userId: string) {
-  const posts = await prisma.post.findMany({
+  // 只取聚合结果，避免把该用户的每条挂牌都搬进内存再求和。
+  const stats = await prisma.post.aggregate({
     where: { authorId: userId, status: "PUBLISHED" },
-    select: {
-      id: true,
+    _count: { _all: true },
+    _sum: {
       downloadCount: true,
       likeCount: true,
       favoriteCount: true,
@@ -22,12 +23,32 @@ export async function getUserProfileStats(userId: string) {
   });
 
   return {
-    postCount: posts.length,
-    downloads: posts.reduce((sum, post) => sum + post.downloadCount, 0),
-    likes: posts.reduce((sum, post) => sum + post.likeCount, 0),
-    favorites: posts.reduce((sum, post) => sum + post.favoriteCount, 0),
-    views: posts.reduce((sum, post) => sum + post.viewCount, 0),
-    comments: posts.reduce((sum, post) => sum + post.commentCount, 0),
+    postCount: stats._count._all,
+    downloads: stats._sum.downloadCount ?? 0,
+    likes: stats._sum.likeCount ?? 0,
+    favorites: stats._sum.favoriteCount ?? 0,
+    views: stats._sum.viewCount ?? 0,
+    comments: stats._sum.commentCount ?? 0,
+  };
+}
+
+/** 个人主页 Tab 徽标只需要数量；比加载整份列表（每条 4 个关系查询）便宜得多。 */
+export async function getUserCollectionCounts(userId: string) {
+  const [favorites, downloads, likes] = await Promise.all([
+    prisma.favorite.count({ where: { userId, post: { status: "PUBLISHED" } } }),
+    prisma.$queryRaw<Array<{ count: number | bigint }>>`
+      SELECT COUNT(DISTINCT d."postId") AS count
+      FROM "Download" d
+      JOIN "Post" p ON p.id = d."postId"
+      WHERE d."userId" = ${userId} AND p.status = 'PUBLISHED'
+    `,
+    prisma.like.count({ where: { userId, post: { status: "PUBLISHED" } } }),
+  ]);
+
+  return {
+    favorites,
+    downloads: Number(downloads[0]?.count ?? 0),
+    likes,
   };
 }
 

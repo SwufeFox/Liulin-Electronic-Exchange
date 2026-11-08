@@ -70,7 +70,8 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
   ) as Record<string, string>;
   const [result, categories] = await Promise.all([
     listPosts({ q: query.q, kind: query.kind, category: query.category, course: query.course, tag: query.tag, sort: query.sort, page: query.page, pageSize: PAGE_SIZE }),
-    getCategoriesWithCounts(),
+    // 分类条只在学习资料视图渲染，其他视图不必承担计数查询。
+    query.kind === "RESOURCE" ? getCategoriesWithCounts() : Promise.resolve([]),
   ]);
   const hasQuery = Boolean(query.q || query.kind || query.category || query.course || query.tag);
   const pinnedPost = result.posts.find((p) => p.pinned);

@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/empty-state";
 import { SUB_SIDE_META, todaySubstituteDate } from "@/lib/substitute";
 import { PriceFigure } from "@/components/price-figure";
 import { listPosts } from "@/server/posts";
-import { getSubstituteBook, type SubstituteQuote } from "@/server/substitute";
+import { listRecentSubstituteQuotes, type SubstituteQuote } from "@/server/substitute";
 import { cn } from "@/lib/cn";
 import { ArrowRightIcon } from "@appica/icons-react";
 
@@ -91,7 +91,7 @@ export default async function HomePage({
   const rawTab = params.tab;
   const activeTab = Array.isArray(rawTab) ? rawTab[0] : rawTab ?? "all";
 
-  const [postsResult, substituteBook] = await Promise.all([
+  const [postsResult, substituteQuotes] = await Promise.all([
     activeTab === "substitute"
       ? Promise.resolve({ posts: [], total: 0 })
       : listPosts({
@@ -100,16 +100,9 @@ export default async function HomePage({
           sort: "latest",
         }),
     activeTab === "goods" || activeTab === "resource"
-      ? Promise.resolve(null)
-      : getSubstituteBook(todaySubstituteDate()),
+      ? Promise.resolve([] as SubstituteQuote[])
+      : listRecentSubstituteQuotes(todaySubstituteDate(), activeTab === "substitute" ? 16 : 4),
   ]);
-
-  const substituteQuotes = substituteBook
-    ? substituteBook.rows
-        .flatMap((r) => [...r.seek.quotes, ...r.take.quotes])
-        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-        .slice(0, activeTab === "substitute" ? 16 : 4)
-  : [];
 
   const posts = postsResult.posts;
   const hasContent = posts.length > 0 || substituteQuotes.length > 0;

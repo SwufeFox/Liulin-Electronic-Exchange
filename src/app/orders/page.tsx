@@ -149,7 +149,7 @@ export default async function OrdersPage({
                 sellerId: order.sellerId,
                 status: order.status,
                 hasReview: Boolean(order.review),
-                lastMessageSenderId: order.messages[order.messages.length - 1]?.senderId ?? null,
+                lastMessageSenderId: order.messages[0]?.senderId ?? null,
               },
               user.id,
             );

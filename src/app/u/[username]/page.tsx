@@ -11,6 +11,7 @@ import { PostOwnerControls } from "@/components/post-owner-controls";
 import { cn } from "@/lib/cn";
 import {
   getUserByUsername,
+  getUserCollectionCounts,
   getUserDownloads,
   getUserFavorites,
   getUserPosts,
@@ -51,21 +52,28 @@ export default async function UserPage({
   const viewer = await getCurrentUser();
   const isOwner = viewer?.id === user.id;
   const allowedTab = isOwner && ["favorites", "downloads", "likes"].includes(tab) ? tab : "posts";
-  const [stats, posts, favorites, downloads, likes] = await Promise.all([
+  const activeList =
+    !isOwner || allowedTab === "posts"
+      ? Promise.resolve(null)
+      : allowedTab === "favorites"
+        ? getUserFavorites(user.id, 30)
+        : allowedTab === "downloads"
+          ? getUserDownloads(user.id, 30)
+          : getLikedPosts(user.id, 30);
+  const [stats, posts, collectionCounts, tabList] = await Promise.all([
     getUserProfileStats(user.id),
     getUserPosts(user.id, 30, isOwner),
-    isOwner ? getUserFavorites(user.id, 30) : Promise.resolve([]),
-    isOwner ? getUserDownloads(user.id, 30) : Promise.resolve([]),
-    isOwner ? getLikedPosts(user.id, 30) : Promise.resolve([]),
+    isOwner ? getUserCollectionCounts(user.id) : Promise.resolve(null),
+    activeList,
   ]);
-  const listed = allowedTab === "favorites" ? favorites : allowedTab === "downloads" ? downloads : allowedTab === "likes" ? likes : posts;
+  const listed = tabList ?? posts;
   const tabs = [
     { key: "posts", label: isOwner ? "我的发布" : "TA 的发布", count: stats.postCount },
-    ...(isOwner
+    ...(isOwner && collectionCounts
       ? [
-          { key: "favorites", label: "收藏", count: favorites.length },
-          { key: "downloads", label: "下载", count: downloads.length },
-          { key: "likes", label: "点赞", count: likes.length },
+          { key: "favorites", label: "收藏", count: collectionCounts.favorites },
+          { key: "downloads", label: "下载", count: collectionCounts.downloads },
+          { key: "likes", label: "点赞", count: collectionCounts.likes },
         ]
       : []),
   ];

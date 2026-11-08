@@ -4,7 +4,7 @@ import { MAX_VIEW_BATCH_BODY_LENGTH } from "@/lib/view-batch-contract";
 import { parsePostViewBatch } from "@/lib/view-batch";
 import { getVisitorIdentity, isPrefetch } from "@/lib/visitor";
 import { prisma } from "@/lib/db";
-import { cleanupPostViews, incrementPostView } from "@/server/view-counter";
+import { cleanupPostViews, incrementPostViews } from "@/server/view-counter";
 
 const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 /** 进程内节流：冷启动最多清理一次，避免每个浏览 beacon 都多一次写事务。 */
@@ -31,9 +31,9 @@ export async function POST(request: Request) {
       }
       const user = await getCurrentUser();
       const { visitorHash } = getVisitorIdentity(request, user);
-      for (const { id } of publishedPosts) {
-        await incrementPostView(id, visitorHash);
-      }
+      await incrementPostViews(
+        publishedPosts.map(({ id }) => ({ postId: id, visitorHash })),
+      );
     }
   }
 
