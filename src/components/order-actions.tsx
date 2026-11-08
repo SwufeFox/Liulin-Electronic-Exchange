@@ -131,20 +131,22 @@ export function OrderActions({
         </Card>
       ) : null}
 
-      <Card contentProps={{ className: "gap-3" }}>
-        <Form action={formAction} className="space-y-3">
-          <input type="hidden" name="intent" value="message" />
-          <input type="hidden" name="orderId" value={orderId} />
-          <Field name="body" validate={(value) => (String(value).trim() ? null : "留言不能为空")}>
-            <FieldLabel>站内留言</FieldLabel>
-            <Textarea name="body" rows={2} placeholder="和对方约定时间、地点或其他细节" />
-            <FieldError />
-          </Field>
-          <Button type="submit" size="sm" variant="outline" disabled={pending}>
-            发送留言
-          </Button>
-        </Form>
-      </Card>
+      {status !== "CANCELLED" ? (
+        <Card contentProps={{ className: "gap-3" }}>
+          <Form action={formAction} className="space-y-3">
+            <input type="hidden" name="intent" value="message" />
+            <input type="hidden" name="orderId" value={orderId} />
+            <Field name="body" validate={(value) => (String(value).trim() ? null : "留言不能为空")}>
+              <FieldLabel>站内留言</FieldLabel>
+              <Textarea name="body" rows={2} placeholder="和对方约定时间、地点或其他细节" />
+              <FieldError />
+            </Field>
+            <Button type="submit" size="sm" variant="outline" disabled={pending}>
+              发送留言
+            </Button>
+          </Form>
+        </Card>
+      ) : null}
     </div>
   );
 }

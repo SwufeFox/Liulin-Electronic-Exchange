@@ -97,7 +97,7 @@ export async function getCurrentSession(): Promise<{ id: string; userId: string 
 
   const session = await prisma.session.findUnique({
     where: { token: hashToken(token) },
-    select: { id: true, userId: true, expiresAt: true },
+    select: { id: true, userId: true, expiresAt: true, user: { select: { status: true } } },
   });
 
   if (!session) return null;
@@ -105,6 +105,8 @@ export async function getCurrentSession(): Promise<{ id: string; userId: string 
     await prisma.session.delete({ where: { id: session.id } }).catch(() => {});
     return null;
   }
+  // 与 getCurrentUser 保持一致：受限账号的存量会话不能继续调用账户类 action。
+  if (session.user.status !== "ACTIVE") return null;
   return { id: session.id, userId: session.userId };
 }
 

@@ -76,6 +76,13 @@ try {
   assert.equal(first.posts.length, 6);
   assert.equal(second.posts.length, 6);
   assert.equal(new Set([...first.posts, ...second.posts].map((p) => p.id)).size, 12);
+  // 越界 page 收敛到末页，而不是返回空列表。
+  const overflowSearch = await listPosts({ q: "中文", pageSize: 6, page: 9999 });
+  assert.equal(overflowSearch.page, overflowSearch.pageCount);
+  assert.ok(overflowSearch.posts.length > 0);
+  const overflowPlain = await listPosts({ pageSize: 12, page: 9999 });
+  assert.equal(overflowPlain.page, overflowPlain.pageCount);
+  assert.ok(overflowPlain.posts.length > 0);
   const searchQuery = queries.find((q) => q.query.includes("WITH candidates AS MATERIALIZED"))!;
   const plan = sqlite.prepare(`EXPLAIN QUERY PLAN ${searchQuery.query}`).all(...JSON.parse(searchQuery.params));
   assert(plan.some((row) => String(row.detail).includes("MATERIALIZE candidates")));

@@ -410,10 +410,13 @@ export async function sendOrderMessage(
 
   const order = await prisma.order.findUnique({
     where: { id: orderId },
-    select: { id: true, buyerId: true, sellerId: true, title: true, kind: true },
+    select: { id: true, buyerId: true, sellerId: true, title: true, kind: true, status: true },
   });
   if (!order || (order.buyerId !== senderId && order.sellerId !== senderId)) {
     return { ok: false, error: "订单不存在或无权留言。" };
+  }
+  if (order.status === "CANCELLED") {
+    return { ok: false, error: "订单已取消，无法继续留言。" };
   }
 
   await prisma.orderMessage.create({
@@ -465,38 +468,45 @@ export async function submitReview(
   }
 
   const now = new Date().toISOString();
-  const reviewChanges = await runAtomicSqlBatch([
-    {
-      sql: `INSERT INTO "Review" (
-              "id", "orderId", "postId", "authorId", "targetUserId", "rating", "body", "createdAt"
-            )
-            SELECT ?, ?, ?, ?, ?, ?, ?, ?
-            WHERE EXISTS (
-              SELECT 1 FROM "Order"
-              WHERE "id" = ? AND "buyerId" = ? AND "sellerId" = ? AND "status" = 'COMPLETED'
-            ) AND NOT EXISTS (
-              SELECT 1 FROM "Review" WHERE "orderId" = ?
-            )`,
-      params: [
-        globalThis.crypto.randomUUID(),
-        order.id,
-        order.postId,
-        authorId,
-        order.sellerId,
-        safeRating,
-        body?.trim().slice(0, 500) || null,
-        now,
-        order.id,
-        authorId,
-        order.sellerId,
-        order.id,
-      ],
-    },
-    {
-      sql: 'UPDATE "User" SET "reputation" = "reputation" + ?, "updatedAt" = ? WHERE "id" = ? AND changes() = 1',
-      params: [safeRating, now, order.sellerId],
-    },
-  ]);
+  let reviewChanges: number[];
+  try {
+    reviewChanges = await runAtomicSqlBatch([
+      {
+        sql: `INSERT INTO "Review" (
+                "id", "orderId", "postId", "authorId", "targetUserId", "rating", "body", "createdAt"
+              )
+              SELECT ?, ?, ?, ?, ?, ?, ?, ?
+              WHERE EXISTS (
+                SELECT 1 FROM "Order"
+                WHERE "id" = ? AND "buyerId" = ? AND "sellerId" = ? AND "status" = 'COMPLETED'
+              ) AND NOT EXISTS (
+                SELECT 1 FROM "Review" WHERE "orderId" = ?
+              )`,
+        params: [
+          globalThis.crypto.randomUUID(),
+          order.id,
+          order.postId,
+          authorId,
+          order.sellerId,
+          safeRating,
+          body?.trim().slice(0, 500) || null,
+          now,
+          order.id,
+          authorId,
+          order.sellerId,
+          order.id,
+        ],
+      },
+      {
+        sql: 'UPDATE "User" SET "reputation" = "reputation" + ?, "updatedAt" = ? WHERE "id" = ? AND changes() = 1',
+        params: [safeRating, now, order.sellerId],
+      },
+    ]);
+  } catch (error) {
+    // 并发双击会撞 Review.orderId 唯一约束；单靠 NOT EXISTS 不能覆盖这种竞态。
+    console.error("[submitReview]", error);
+    return { ok: false, error: "订单状态已变化或已经评价过，请刷新后重试。" };
+  }
   if (reviewChanges[0] !== 1) {
     return { ok: false, error: "订单状态已变化或已经评价过，请刷新后重试。" };
   }

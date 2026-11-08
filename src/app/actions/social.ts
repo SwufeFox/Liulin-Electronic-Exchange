@@ -185,11 +185,16 @@ export async function createCommentAction(
 
   const commentId = crypto.randomUUID();
   const now = new Date().toISOString();
-  await runAtomicSqlBatch([
+  const results = await runAtomicSqlBatch([
     { sql: 'INSERT INTO "Comment" ("id", "postId", "authorId", "body", "status", "createdAt", "updatedAt") SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM "Post" WHERE "id" = ? AND "status" = ?)', params: [commentId, post.id, user.id, parsed.data.body, "VISIBLE", now, now, post.id, "PUBLISHED"] },
     { sql: 'UPDATE "Post" SET "commentCount" = "commentCount" + 1, "updatedAt" = ? WHERE "id" = ? AND "status" = ? AND changes() = 1 AND EXISTS (SELECT 1 FROM "Comment" WHERE "id" = ?)', params: [now, post.id, "PUBLISHED", commentId] },
     { sql: 'UPDATE "User" SET "contribution" = "contribution" + 1, "updatedAt" = ? WHERE "id" = ? AND changes() = 1 AND EXISTS (SELECT 1 FROM "Comment" WHERE "id" = ?)', params: [now, user.id, commentId] },
   ]);
+
+  // 帖子在查询与写入之间被下架时，条件插入会写 0 行；此时不能回报成功。
+  if (results[0] !== 1) {
+    return { error: "这篇帖子暂时无法评论。" };
+  }
 
   revalidatePost(post);
   return { ok: true };

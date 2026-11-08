@@ -319,6 +319,10 @@ const stockAfterOrder = (await prisma.post.findUniqueOrThrow({ where: { id: canc
 check("买家取消成功", (await cancelOrder(cancelOrderId, buyer.id, "验收：取消")).ok);
 check("状态变为已取消", (await getOrderById(cancelOrderId))?.status === "CANCELLED");
 check(
+  "已取消订单不能继续留言",
+  !(await sendOrderMessage(cancelOrderId, buyer.id, "还在吗")).ok,
+);
+check(
   "取消后库存回补",
   (await prisma.post.findUniqueOrThrow({ where: { id: cancelPost.id } })).stock === stockAfterOrder + 1,
 );

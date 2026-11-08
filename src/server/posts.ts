@@ -117,33 +117,45 @@ async function searchPostIds(filters: PostFilters): Promise<string[]> {
 }
 
 export async function listPosts(filters: PostFilters) {
-  const page = Number.isFinite(filters.page) ? Math.max(1, Math.trunc(filters.page!)) : 1;
+  const requestedPage = Number.isFinite(filters.page) ? Math.max(1, Math.trunc(filters.page!)) : 1;
   const pageSize = Number.isFinite(filters.pageSize)
     ? Math.min(48, Math.max(6, Math.trunc(filters.pageSize!))) : 12;
   const searchWindow = filters.q?.trim() ? SEARCH_CANDIDATE_LIMIT : null;
   if (searchWindow) {
     const ids = await searchPostIds(filters);
+    const pageCount = Math.max(1, Math.ceil(ids.length / pageSize));
+    // 超出末页的链接收敛到末页，避免「有结果却显示空列表」。
+    const page = Math.min(requestedPage, pageCount);
     const pageIds = ids.slice((page - 1) * pageSize, page * pageSize);
     const posts = pageIds.length ? await prisma.post.findMany({
       where: { id: { in: pageIds } }, select: postCardSelect,
     }) : [];
     const positions = new Map(pageIds.map((id, index) => [id, index]));
     posts.sort((a, b) => positions.get(a.id)! - positions.get(b.id)!);
-    return { posts, total: ids.length, searchWindow, page, pageSize,
-      pageCount: Math.max(1, Math.ceil(ids.length / pageSize)) };
+    return { posts, total: ids.length, searchWindow, page, pageSize, pageCount };
   }
   const where = buildWhere(filters);
 
-  const [total, posts] = await Promise.all([
+  const [total, requestedPosts] = await Promise.all([
     prisma.post.count({ where }),
     prisma.post.findMany({
       where,
       orderBy: orderByFor(filters.sort),
-      skip: (page - 1) * pageSize,
+      skip: (requestedPage - 1) * pageSize,
       take: pageSize,
       select: postCardSelect,
     }),
   ]);
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  // 超出末页的链接收敛到末页，避免「有结果却显示空列表」。
+  const page = Math.min(requestedPage, pageCount);
+  const posts = page === requestedPage ? requestedPosts : await prisma.post.findMany({
+    where,
+    orderBy: orderByFor(filters.sort),
+    skip: (page - 1) * pageSize,
+    take: pageSize,
+    select: postCardSelect,
+  });
 
   return {
     posts,
@@ -151,7 +163,7 @@ export async function listPosts(filters: PostFilters) {
     searchWindow,
     page,
     pageSize,
-    pageCount: Math.max(1, Math.ceil(total / pageSize)),
+    pageCount,
   };
 }
 
