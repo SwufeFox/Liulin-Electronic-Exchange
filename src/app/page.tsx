@@ -6,7 +6,7 @@ import { SearchForm } from "@/components/search-form";
 import { EmptyState } from "@/components/empty-state";
 import { SUB_SIDE_META, todaySubstituteDate } from "@/lib/substitute";
 import { PriceFigure } from "@/components/price-figure";
-import { listPosts } from "@/server/posts";
+import { listFeedPosts } from "@/server/posts";
 import { listRecentSubstituteQuotes, type SubstituteQuote } from "@/server/substitute";
 import { cn } from "@/lib/cn";
 import { ArrowRightIcon } from "@appica/icons-react";
@@ -91,12 +91,12 @@ export default async function HomePage({
   const rawTab = params.tab;
   const activeTab = Array.isArray(rawTab) ? rawTab[0] : rawTab ?? "all";
 
-  const [postsResult, substituteQuotes] = await Promise.all([
+  const [posts, substituteQuotes] = await Promise.all([
     activeTab === "substitute"
-      ? Promise.resolve({ posts: [], total: 0 })
-      : listPosts({
+      ? Promise.resolve([])
+      : listFeedPosts({
           kind: activeTab === "goods" ? "GOODS" : activeTab === "resource" ? "RESOURCE" : undefined,
-          pageSize: activeTab === "all" ? 10 : 16,
+          limit: activeTab === "all" ? 10 : 16,
           sort: "latest",
         }),
     activeTab === "goods" || activeTab === "resource"
@@ -104,7 +104,6 @@ export default async function HomePage({
       : listRecentSubstituteQuotes(todaySubstituteDate(), activeTab === "substitute" ? 16 : 4),
   ]);
 
-  const posts = postsResult.posts;
   const hasContent = posts.length > 0 || substituteQuotes.length > 0;
 
   return (

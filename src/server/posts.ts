@@ -168,6 +168,18 @@ export async function listPosts(filters: PostFilters) {
   };
 }
 
+/** 首页动态流只需要最新 N 条，不需要总数与分页，省掉一次 count。 */
+export async function listFeedPosts(
+  filters: Omit<PostFilters, "page" | "pageSize"> & { limit: number },
+): Promise<PostCardData[]> {
+  return prisma.post.findMany({
+    where: buildWhere(filters),
+    orderBy: orderByFor(filters.sort ?? "latest"),
+    take: Math.min(48, Math.max(1, Math.trunc(filters.limit))),
+    select: postCardSelect,
+  });
+}
+
 /** generateMetadata 与页面渲染共用一次查询；React cache 按请求去重，脚本里退化为普通调用。 */
 export const getPostBySlug = cache(async (slug: string): Promise<PostDetailData | null> => {
   return prisma.post.findUnique({

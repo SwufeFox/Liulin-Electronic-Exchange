@@ -93,17 +93,6 @@ async function uniqueCategorySlug(name: string): Promise<string> {
   return `${base}-${shortId(8)}`;
 }
 
-async function uniqueTagSlug(name: string): Promise<string> {
-  const base = slugify(name, 32) || `tag-${shortId(4)}`;
-  let candidate = base;
-  for (let i = 0; i < 5; i += 1) {
-    const exists = await prisma.tag.findUnique({ where: { slug: candidate } });
-    if (!exists) return candidate;
-    candidate = `${base}-${shortId(4)}`;
-  }
-  return `${base}-${shortId(8)}`;
-}
-
 async function uniquePostSlug(title: string): Promise<string> {
   for (let i = 0; i < 6; i += 1) {
     const candidate = buildSlug(title);
@@ -156,17 +145,36 @@ function normalizeResourceType(value: string | undefined): string | undefined {
 }
 
 async function findOrCreateTags(names: string[]) {
-  const ids: string[] = [];
+  if (names.length === 0) return [];
+
+  // 常见情况是标签已存在：一次 IN 查询替代逐个 findUnique。
+  const existing = await prisma.tag.findMany({
+    where: { name: { in: names } },
+    select: { id: true, name: true },
+  });
+  const byName = new Map(existing.map((tag) => [tag.name, tag.id]));
+
   for (const name of names) {
-    let tag = await prisma.tag.findUnique({ where: { name } });
-    if (!tag) {
-      tag = await prisma.tag.create({
-        data: { name, slug: await uniqueTagSlug(name) },
+    if (byName.has(name)) continue;
+    // 新标签直接写基础 slug；只有 slug 冲突时才探测/加随机后缀，省掉一次预查询。
+    const base = slugify(name, 32) || `tag-${shortId(4)}`;
+    try {
+      const created = await prisma.tag.create({ data: { name, slug: base } });
+      byName.set(name, created.id);
+    } catch {
+      const fallback = await prisma.tag.findUnique({ where: { name } });
+      if (fallback) {
+        byName.set(name, fallback.id);
+        continue;
+      }
+      const created = await prisma.tag.create({
+        data: { name, slug: `${base}-${shortId(8)}` },
       });
+      byName.set(name, created.id);
     }
-    ids.push(tag.id);
   }
-  return ids;
+
+  return names.map((name) => byName.get(name)!);
 }
 
 function isUploadedFile(value: FormDataEntryValue | null): value is File {
@@ -310,11 +318,14 @@ export async function createPostAction(
   }
 
 
-  const category = await findOrCreateCategory(data.categoryName);
-  const course = await findOrCreateCourse(data.courseName);
+  // 课程、分类、标签、slug 互不依赖，一次并发把写入前的往返压到一轮。
   const tags = splitTags(data.tags);
-  const tagIds = await findOrCreateTags(tags);
-  const slug = await uniquePostSlug(data.title);
+  const [category, course, tagIds, slug] = await Promise.all([
+    findOrCreateCategory(data.categoryName),
+    findOrCreateCourse(data.courseName),
+    findOrCreateTags(tags),
+    uniquePostSlug(data.title),
+  ]);
 
   const postId = randomUUID();
   const now = new Date().toISOString();
