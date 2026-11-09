@@ -213,7 +213,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
               <CardMedia>
                 {/* 封面是用户填的任意外链，next/image 需要预先白名单 remotePatterns，这里保持原生 img。 */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={post.coverImageUrl} alt="" className="aspect-16/9 w-full object-cover" />
+                <img src={post.coverImageUrl} alt="" decoding="async" className="aspect-16/9 w-full object-cover" />
               </CardMedia>
             </Card>
           ) : (

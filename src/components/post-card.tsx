@@ -135,6 +135,8 @@ export function PostCard({
             <img
               src={post.coverImageUrl}
               alt={post.title}
+              loading="lazy"
+              decoding="async"
               className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
             />
             {soldOut ? (

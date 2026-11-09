@@ -328,7 +328,14 @@ export async function getCommentThread(postId: string): Promise<CommentThread[]>
   return roots;
 }
 
-export async function getPublishedPostIds(limit = 1000) {
+export type PublishedPostRef = {
+  id: string;
+  slug: string;
+  kind: string;
+  updatedAt: Date;
+};
+
+export async function getPublishedPostIds(limit = 1000): Promise<PublishedPostRef[]> {
   const posts = await prisma.post.findMany({
     where: { status: "PUBLISHED", kind: { not: SUBSTITUTE_KIND } },
     orderBy: { updatedAt: "desc" },
