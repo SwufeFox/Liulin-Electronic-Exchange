@@ -244,6 +244,21 @@ export async function submitReportAction(
       })
     : null;
 
+  // 举报目标是客户端传的；POST 必须就是所附挂牌，COMMENT 必须属于该挂牌，
+  // 否则审核页会显示与目标不一致的内容。
+  if (data.targetType === "POST" && (!post || post.id !== data.targetId)) {
+    return { error: "举报目标无效，请刷新页面后重试。" };
+  }
+  if (data.targetType === "COMMENT") {
+    const comment = await prisma.comment.findUnique({
+      where: { id: data.targetId },
+      select: { postId: true },
+    });
+    if (!comment || (post && comment.postId !== post.id)) {
+      return { error: "举报目标无效，请刷新页面后重试。" };
+    }
+  }
+
   const created = await createOpenReport({
     targetType: data.targetType,
     targetId: data.targetId,

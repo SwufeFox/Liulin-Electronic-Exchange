@@ -110,13 +110,27 @@ async function findOrCreateCourse(name: string | undefined) {
   const existing = await prisma.course.findUnique({ where: { name: trimmed } });
   if (existing) return existing;
 
-  return prisma.course.create({
-    data: {
-      name: trimmed,
-      slug: await uniqueCourseSlug(trimmed),
-      summary: `${trimmed} 的课程资料与学习经验`,
-    },
-  });
+  try {
+    return await prisma.course.create({
+      data: {
+        name: trimmed,
+        slug: await uniqueCourseSlug(trimmed),
+        summary: `${trimmed} 的课程资料与学习经验`,
+      },
+    });
+  } catch {
+    // 并发发布同一门课时，另一个请求可能刚创建成功；先复用，再退化为随机 slug。
+    const concurrent = await prisma.course.findUnique({ where: { name: trimmed } });
+    if (concurrent) return concurrent;
+    const base = slugify(trimmed, 60) || "course";
+    return prisma.course.create({
+      data: {
+        name: trimmed,
+        slug: `${base}-${shortId(8)}`,
+        summary: `${trimmed} 的课程资料与学习经验`,
+      },
+    });
+  }
 }
 
 async function findOrCreateCategory(name: string | undefined) {
@@ -402,16 +416,21 @@ export async function ownerTogglePostTakedownAction(postId: string) {
   });
 
   if (!post) return { error: "挂牌不存在" };
-  if (post.authorId !== user.id && user.role !== "ADMIN") {
+  if (post.authorId !== user.id) {
     return { error: "无权操作此挂牌" };
   }
 
-  const isOwner = post.authorId === user.id && user.role !== "ADMIN";
+  // 只允许作者在「公开」与「自己下架」之间切换；管理员下架、已删除的挂牌不走这个入口。
+  const where = ownerTakedownUpdateWhere(post, user.id);
+  if (!where) {
+    return {
+      error:
+        post.status === "REMOVED"
+          ? "已删除的挂牌不能重新上架"
+          : "此挂牌由管理员下架，请联系管理员处理",
+    };
+  }
   const nextStatus = post.status === "PUBLISHED" ? "HIDDEN" : "PUBLISHED";
-  const where = isOwner
-    ? ownerTakedownUpdateWhere(post, user.id)
-    : { id: postId, status: post.status };
-  if (!where) return { error: "此挂牌当前状态不可由所有者恢复" };
 
   const updated = await prisma.post.updateMany({
     where,
