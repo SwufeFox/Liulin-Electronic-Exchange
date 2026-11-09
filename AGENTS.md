@@ -1,6 +1,6 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -28,13 +28,13 @@ Client form            ─►  src/app/actions/*  ─►  zod  ─►  src/serve
 route.ts               ─►  access check  ─►  stream / redirect
 ```
 
-- **Reads** live in async Server Components calling `src/server/*`. Most database-backed pages export `const dynamic = "force-dynamic"`; the home feed relies on request-time session reads instead, so check the page you touch rather than adding it blindly.
+- **Reads** live in async Server Components calling `src/server/*`. Database-backed pages export `const dynamic = "force-dynamic"` (home, market, post detail, orders, settings, sitemap); keep the export when you touch them.
 - **Mutations** start in `src/app/actions/*` (`"use server"`) or the two beacon routes. Some actions delegate to `src/server/*`; others (`social`, `notices`, post creation) run their SQL batches inline.
 - **Route handlers** exist only where a form cannot: `/api/notices` (browser push polling + ack), `/api/posts/views` (batched view beacons), `/go/[postId]` (`GET` counts then redirects; `HEAD` skips counting), `/files/[assetId]` (authorizes, then returns 410 — only external-link resources are supported). `robots.ts` / `sitemap.ts` are metadata routes, not handlers.
 - **Two runtimes, one source tree.** Vite aliases (`vite.config.ts`) swap four module families for the Cloudflare Worker build: `db`→`db.cloudflare`, `runtime-env`→`runtime-env.cloudflare`, `server/mail`→`mail.cloudflare`, `lib/object-storage`→`object-storage.cloudflare`. Keep both sides in sync when changing those interfaces.
 - **Transactional writes go through `runAtomicSqlBatch`** (`src/lib/db.ts`, `src/lib/db.cloudflare.ts`). Node runs it inside `prisma.$transaction`; the D1 client is proxied to throw on `$transaction` and uses D1 `batch()` instead. **Never call `prisma.$transaction` directly** — the Worker build fails closed. Order, stock, counter, report and quote mutations are expressed as single statements or batches.
 - **`Post` is one table, two markets.** `SUBSTITUTE` is deliberately absent from `POST_KINDS`; the constant lives in `src/lib/substitute.ts`. Every marketplace query must exclude it (`posts.ts buildWhere`, the search SQL, related posts, `getPublishedPostIds`, sitemap) and every substitute query must filter to it.
-- **Pagination is clamped.** `listPosts` normalises page/page size and maps out-of-range pages to the last page, returning the effective `page`; render pagination from the returned values.
+- **Pagination is clamped.** `listPosts` normalises page/page size and maps out-of-range pages to the last page, returning the effective `page`; render pagination from the returned values. `listFeedPosts` is the count-free variant used by the home feed — add filters to `buildWhere` so both paths stay consistent.
 - **Search** is a `MATERIALIZED` candidate window of the latest `SEARCH_CANDIDATE_LIMIT` (1000) published non-substitute posts, matched by `LIKE` on title/summary/body/tag/course code/author. Totals are matches *within the window* — do not describe them as global counts.
 - **Denormalised counters** (`Post.viewCount/downloadCount/likeCount/favoriteCount/commentCount/salesCount`, `Tag.useCount`, `Post.seq`) are incremented with atomic SQL, never read-modify-write. `Post.seq` (displayed `№ 00024`) is allocated inside the create transaction. View counting is a client batch → `/api/posts/views` → per-visitor 30-minute dedupe, applied as **one atomic batch per beacon** (up to 25 ids) in `src/server/view-counter.ts`.
 - **Orders** are `PENDING → ACCEPTED → COMPLETED`; only `PENDING` can become `CANCELLED` (both parties). Stocked listings (`GOODS`, `SUBSTITUTE`) decrement `Post.stock` on create and restore it on cancel. `CANCELLED` orders reject new messages. Paid downloads unlock only after the seller accepts (`canAccessPostResource` in `src/server/orders.ts`). One review per completed order raises the seller's `reputation`; duplicate-review races are caught and returned as an error.
@@ -68,13 +68,13 @@ npm run dev             # http://localhost:3000
 
 | Command | Behaviour |
 |---|---|
-| `npm run dev` | `next dev` (Turbopack). |
+| `npm run dev` | `next dev`. |
 | `npm run typecheck` | `next typegen && tsc --noEmit` — the real type gate (`next build` ignores TS errors). |
 | `npm test` / `npm run lint` / `npm run verify` | `bun test`; ESLint (unused vars are errors except `^_`); typecheck + lint + test. |
 | `npm run build` / `start` | `scripts/build.mjs` forces worker threads, then `next start`. Production build needs `SITE_URL`. |
 | `npm run build:debug` / `start:debug` | Resets `prisma/debug.db`, builds to `.next-debug` with `storage-debug/`; start binds `127.0.0.1`. Never expose it. |
 | `npm run db:init` | Applies `prisma/schema.sql` to SQLite, generates the client, runs the rerunnable report-key migration. |
-| `npm run db:push` | `prisma db push` + generate + the same migration — the staging/production schema path. |
+| `npm run db:push` | `prisma db push` + generate + the same migration — the schema path used for deployed databases (no target guard; point `DATABASE_URL` deliberately). |
 | `npm run db:seed` / `db:reset` / `db:studio` | Demo fixtures (8 accounts), init + seed, Prisma Studio. |
 | `npm run db:admin -- --target local --db prisma/dev.db users list` | Account/post maintenance CLI; remote mode only prints SQL. |
 | `npm run db:generate` / `db:check:worker` / `db:generate:worker` | Client generation; Worker schema parity check; D1 client generation. |
@@ -94,7 +94,7 @@ npm run dev             # http://localhost:3000
 - **Authorization** — check identity in the action (`getCurrentUser`, `getCurrentSession`, `requireUser`, `requireStaff`) **and** re-verify ownership in `src/server/*` with an `updateMany({ where: { id, ownerId, status } })` + `count === 0` guard so races fail closed. Admin pages call `requireStaff` themselves.
 - **Mutation hygiene** — call `revalidatePath` for the routes a write actually changes (typical: `/market`, `/`, `/orders`, `/orders/<id>`, `/substitute`, `/post/<slug>`, `/u/<username>`, `/admin/reports`). Copy the nearest action rather than inventing a fixed list.
 - **Money is integer cents** — `priceCents`, `shippingFeeCents`, `totalCents`, `rewardCents`; use `PRICE_FREE` / `PRICE_MIN_CENTS` / `PRICE_MAX_CENTS` from `src/lib/domain.ts` and the formatters in `src/lib/format.ts`. No floats.
-- **Caching** — reuse `getCurrentUser` (React `cache()`) instead of re-querying the session; dedupe other per-request reads the same way.
+- **Caching** — reuse `getCurrentUser` (React `cache()`) instead of re-querying the session; dedupe other per-request reads the same way. `getPostBySlug` is wrapped in `cache()` so `generateMetadata` and the page render share one detail read.
 - **Links** — every internal `<Link>` sets `prefetch={false}`. This is deliberate (no viewport prefetching); keep it.
 - **Imports** — `@/*` → `./src/*`; use it in new code. Some `src/server` / `src/lib` files still use relative imports.
 - **Styling** — Tailwind v4 utilities plus the CSS variables in `src/app/globals.css`; use `@appica/ui-react` components and `cn()` instead of raw class assembly. Verify UI changes in **both** light and dark themes.
@@ -122,20 +122,22 @@ npm run dev             # http://localhost:3000
 ## Runtime/Tooling Preferences
 
 - **Node `^24.22.1 || >=26.12.1` is mandatory** (`.nvmrc` pins 24.22.1). The data layer uses built-in `node:sqlite`; `bcryptjs` keeps everything JavaScript-only. No native build step.
-- **Bun is only the unit-test runner** (`bun test`; `bunfig.toml` sets the test root and also disables install scripts / repo-local cache). Anything touching `node:sqlite` — builds, `db:*`, E2E — must run under **Node** with `--experimental-strip-types --import ./scripts/register-ts.mjs`.
+- **Bun is only the unit-test runner** (`bun test`; `bunfig.toml` sets the test root and also disables install scripts / repo-local cache). Scripts that execute project TypeScript outside Next (`db:*`, acceptance drivers) run under **Node** with `--experimental-strip-types --import ./scripts/register-ts.mjs`; `next build`/`start`, Prisma CLI and Wrangler run normally.
 - **npm** is the package manager (`package-lock.json` authoritative, `.npmrc` pins the npmmirror registry and repo-local caches).
-- **Configuration** — application code reads config through `src/lib/env.ts` / `runtime-env*.ts`; scripts, `next.config.ts` and `prisma/init-db.ts` read `process.env` directly. Production refuses to boot on a missing, example, or <32-char `AUTH_SECRET`, or a non-HTTPS / localhost `SITE_URL`. SMTP is all-or-nothing (`SMTP_HOST/USER/PASS/FROM`, optional `PORT`/`SECURE`); incomplete config yields `env.smtp === null` and registration confirmation fails. AdSense and build/debug vars are not in `.env.example`.
+- **Configuration** — application code reads config through `src/lib/env.ts` / `runtime-env*.ts` (exceptions: `db.ts` reads `NODE_ENV`, `object-storage.ts` reads `STORAGE_DIR`); scripts, `next.config.ts`, `prisma/init-db.ts` and `prisma/seed.ts` read `process.env` directly. Production refuses to boot on a missing, example, or <32-char `AUTH_SECRET`, or a non-HTTPS / localhost `SITE_URL`. SMTP is all-or-nothing (`SMTP_HOST/USER/PASS/FROM`, optional `PORT`/`SECURE`); incomplete config yields `env.smtp === null`. AdSense and build/debug vars are not in `.env.example`.
 - **Database URLs** — `file:./dev.db` is resolved relative to `prisma/` by `resolveDatabasePath()`; the runtime adapter would otherwise resolve against cwd. The `dev.db` in the repo root is unused.
 - **Type gate** — `next.config.ts` sets `typescript.ignoreBuildErrors: true`, so `npm run typecheck` (part of `verify`) is the only real check.
 - **Generated output is gitignored**: `.next/`, `.next-debug/`, `generated/`, `dist/`, `.vinext/`, `.wrangler/`, `storage*/`, `*.db`, caches. Never commit them.
 - **Deployment** — only the Node path is supported: single instance with SQLite + uploads on durable storage, `npm ci && npm run db:push && npm run build && npm run start`. Never run `db:reset` / `db:seed` against staging. The Cloudflare Worker path (D1, `EMAIL`, R2 pending) is **not** deployable for full business writes.
 - **Gotchas**
-  - `src/lib/db.ts` reads `process.env.NODE_ENV` directly — the one sanctioned exception to env centralisation in app code.
-  - A production build needs `SITE_URL`; `src/lib/env.ts` throws at import time otherwise.
+  - `src/lib/db.ts` reads `process.env.NODE_ENV` and `src/lib/object-storage.ts` reads `STORAGE_DIR` directly — the sanctioned exceptions to env centralisation in app code.
+  - A normal production build needs `SITE_URL`; `src/lib/env.ts` throws at import time otherwise (the debug wrapper supplies `DEBUG_SITE_URL` / `https://preview.invalid`).
   - `tsconfig.json` includes `.next-debug/types/**`; a stale debug build can break `typecheck` after routes are deleted — remove the directory (or rerun `build:debug`).
   - `npm run db:generate` writes into shared `node_modules/@prisma/client`, affecting every git worktree.
   - `docs/cloudflare-adapters.md` still claims a Hyperdrive/PostgreSQL backend; the implemented path is D1 (`wrangler.jsonc`, `src/lib/db.cloudflare.ts`). `README.md`'s list of fail-closed Worker writes and `docs/email-service.md`'s "Node only" mail claim are also stale. Trust the code.
   - D1 migration `0003_notify_email_cooldown.sql` is a plain `ALTER TABLE`; rely on Wrangler's migration bookkeeping rather than rerunning SQL by hand. Node schema/report migrations are written to be rerunnable.
+  - `prisma/postgresql-migrations/` is leftover PostgreSQL metadata; the implemented backends are SQLite (Node) and D1 (Worker). Ignore it when changing the schema.
+  - A local `prisma/dev.db` created before a schema column was added makes auth queries 500 with `no such column`; run `npm run db:init` (rerunnable) to backfill compatibility columns.
   - The `prisma/schema.prisma` header references a non-existent `src/server/counters.ts`; counters are updated inline via `runAtomicSqlBatch`.
 
 ## Testing & QA

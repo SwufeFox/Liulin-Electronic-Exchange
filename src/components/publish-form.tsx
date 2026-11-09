@@ -62,7 +62,7 @@ export function PublishForm({
   const [priceMode, setPriceMode] = useState<"free" | "paid">(
     defaultKind === "GOODS" ? "paid" : "free",
   );
-  const [state, formAction] = useActionState<PublishState, FormData>(createPostAction, {});
+  const [state, formAction, pending] = useActionState<PublishState, FormData>(createPostAction, {});
 
   const isResource = kind === "RESOURCE";
   const isGoods = kind === "GOODS";
@@ -333,7 +333,7 @@ export function PublishForm({
               </Field>
               <Field name="contact">
                 <FieldLabel>联系方式</FieldLabel>
-                <Input name="contact" placeholder="微信号 / 手机号，仅交易双方可见" />
+                <Input name="contact" placeholder="微信号 / 手机号，登录用户可见" />
               </Field>
             </div>
           ) : null}
@@ -377,8 +377,8 @@ export function PublishForm({
         <p className="text-xs leading-4 text-foreground-subtle">
           发布即表示你拥有这份内容的权利，或已获得作者授权。
         </p>
-        <Button type="submit" size="lg" className="sm:min-w-40">
-          发布
+        <Button type="submit" size="lg" disabled={pending} className="sm:min-w-40">
+          {pending ? "正在发布……" : "发布"}
         </Button>
       </div>
     </Form>

@@ -11,7 +11,7 @@ import {
   safeNextPath,
   verifyPassword,
 } from "@/lib/auth";
-import { sendRegistrationConfirmation } from "@/server/notices";
+import { sendPasswordReset, sendRegistrationConfirmation } from "@/server/notices";
 import { readNotifyEmailToken } from "@/lib/notice-token";
 import { mailConfigured } from "@/server/mail";
 import { EmailBudgetExceededError } from "@/lib/daily-budget";
@@ -192,7 +192,9 @@ export async function resendRegistrationConfirmationAction(
 
 export async function confirmRegistrationAction(token: string): Promise<AuthState> {
   const payload = readNotifyEmailToken(token, env.authSecret);
-  if (!payload) return { error: "确认链接无效或已过期，请到注册恢复页重新发送确认邮件。" };
+  if (!payload || payload.purpose !== "register") {
+    return { error: "确认链接无效或已过期，请到注册恢复页重新发送确认邮件。" };
+  }
   const user = await prisma.user.findUnique({
     where: { id: payload.uid }, select: { email: true, emailVerifiedAt: true },
   });
@@ -268,4 +270,117 @@ export async function loginAction(
 export async function logoutAction() {
   await destroySession();
   redirect("/");
+}
+
+const resetRequestSchema = z.object({
+  email: z.string().trim().email("邮箱格式不正确").max(120, "邮箱太长了"),
+});
+
+const resetPasswordSchema = z
+  .object({
+    token: z.string().min(1, "重置链接无效"),
+    password: z.string().min(8, "密码至少 8 位").max(72, "密码最多 72 位"),
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "两次输入的密码不一致",
+    path: ["confirmPassword"],
+  });
+
+/** 进程内冷却，避免同一邮箱被反复触发发信；邮件预算仍由全局额度兜底。 */
+const resetRequestAt = new Map<string, number>();
+
+/** 请求重置密码：无论邮箱是否存在都返回同一提示，避免暴露注册状态。 */
+export async function requestPasswordResetAction(
+  _previous: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const parsed = resetRequestSchema.safeParse({
+    email: String(formData.get("email") ?? "").trim().toLowerCase(),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "邮箱格式不正确。" };
+  }
+  if (!mailConfigured()) {
+    return { error: "站点邮件服务尚未配置，暂时无法发送重置邮件，请联系管理员。" };
+  }
+
+  const now = Date.now();
+  if (now - (resetRequestAt.get(parsed.data.email) ?? 0) < 60_000) {
+    return {
+      ok: true,
+      message: "如果该邮箱已注册，重置链接会在几分钟内送达；刚申请过的话请稍后再试。",
+    };
+  }
+  if (resetRequestAt.size > 1_000) resetRequestAt.clear();
+  resetRequestAt.set(parsed.data.email, now);
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { email: parsed.data.email },
+      select: { id: true, email: true, emailVerifiedAt: true, status: true },
+    });
+    if (user?.email && user.emailVerifiedAt && user.status === "ACTIVE") {
+      await sendPasswordReset(user.id, user.email);
+    }
+    return {
+      ok: true,
+      message: "如果该邮箱已注册，重置链接会在几分钟内送达；请检查收件箱与垃圾邮件。",
+    };
+  } catch (error) {
+    if (error instanceof EmailBudgetExceededError) return { error: error.message };
+    console.error("[requestPasswordResetAction]", error);
+    return { error: "发送失败，请稍后再试。" };
+  }
+}
+
+/** 用邮件里的令牌设置新密码，并让所有已登录设备失效。 */
+export async function resetPasswordAction(
+  _previous: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const parsed = resetPasswordSchema.safeParse({
+    token: formData.get("token"),
+    password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    return {
+      fieldErrors: {
+        [String(issue?.path[0] ?? "form")]: issue?.message ?? "输入有误。",
+      },
+    };
+  }
+
+  const payload = readNotifyEmailToken(parsed.data.token, env.authSecret);
+  if (!payload || payload.purpose !== "reset") {
+    return { error: "重置链接无效或已过期，请重新申请。" };
+  }
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: payload.uid },
+      select: { email: true, emailVerifiedAt: true, status: true },
+    });
+    if (!user || user.email !== payload.email || !user.emailVerifiedAt || user.status !== "ACTIVE") {
+      return { error: "重置链接无效或已过期，请重新申请。" };
+    }
+
+    const updated = await prisma.user.updateMany({
+      where: { id: payload.uid, email: payload.email, status: "ACTIVE" },
+      data: { passwordHash: await hashPassword(parsed.data.password) },
+    });
+    if (updated.count !== 1) return { error: "重置失败，请重新申请。" };
+
+    await prisma.session.deleteMany({ where: { userId: payload.uid } });
+    return {
+      ok: true,
+      message: "密码已重置，其他设备已退出登录。现在可以用新密码登录。",
+      redirectTo: "/login",
+    };
+  } catch (error) {
+    console.error("[resetPasswordAction]", error);
+    return { error: "重置失败，请稍后再试。" };
+  }
 }

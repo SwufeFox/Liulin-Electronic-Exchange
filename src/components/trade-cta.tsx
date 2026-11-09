@@ -143,6 +143,15 @@ export function TradeCta({
         <p className="text-xs leading-4 text-foreground-subtle">
           作者确认订单后即可下载文件；站内不收款，请双方线下结算。
         </p>
+        {isLoggedIn && contact ? (
+          <div className="rounded-lg border border-border bg-background-subtle/70 p-3">
+            <p className="text-[11px] font-semibold text-foreground-strong">卖家联系方式</p>
+            <p className="mt-1 break-all text-xs leading-5 text-foreground-muted">{contact}</p>
+            <p className="mt-1 text-[11px] leading-4 text-foreground-subtle">
+              仅登录用户可见；建议先在订单留言中确认交付细节。
+            </p>
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -169,7 +178,7 @@ export function TradeCta({
     );
   }
 
-  if (!isLoggedIn && !contact) {
+  if (!isLoggedIn) {
     return (
       <Link
         href={`/login?next=${encodeURIComponent(detailHref)}`}

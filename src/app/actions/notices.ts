@@ -190,7 +190,7 @@ export async function setNotifyBrowserAction(enabled: boolean): Promise<NoticeSe
 
 export async function confirmNotifyEmailAction(token: string): Promise<NoticeSettingsState> {
   const payload = readNotifyEmailToken(token, env.authSecret);
-  if (!payload) return { error: "确认链接无效或已过期。回到设置页再发一次。" };
+  if (!payload || payload.purpose !== "notify") return { error: "确认链接无效或已过期。回到设置页再发一次。" };
 
   const user = await prisma.user.findUnique({
     where: { id: payload.uid },

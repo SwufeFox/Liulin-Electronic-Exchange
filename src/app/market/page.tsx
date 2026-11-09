@@ -183,8 +183,15 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
           <div className="py-12">
             <EmptyState
               title={hasQuery ? "未找到匹配结果" : "暂无内容"}
-              description={hasQuery ? "建议缩减关键词，或尝试搜索课程名（如 计量经济学、高等数学）。" : "成为第一个在此发布的同学。"}
-              actions={BROWSE_ACTIONS}
+              description={hasQuery ? "建议缩减关键词，或尝试搜索课程名（如 计量经济学、高等数学）。也可以直接清除筛选。" : "成为第一个在此发布的同学。"}
+              actions={
+                hasQuery
+                  ? [
+                      { href: MARKET_PATH, label: "清除筛选", variant: "primary" as const },
+                      { href: "/publish", label: "发布" },
+                    ]
+                  : BROWSE_ACTIONS
+              }
             />
           </div>
         ) : (

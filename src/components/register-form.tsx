@@ -43,10 +43,20 @@ export function RegisterForm({ next }: { next: string }) {
 
       <Field
         name="displayName"
-        validate={(value) => (String(value).trim() ? null : "请输入昵称")}
+        validate={(value) => {
+          const name = String(value).trim();
+          if (!name) return "请输入昵称";
+          if (name.length > 24) return "昵称最多 24 个字";
+          return null;
+        }}
       >
         <FieldLabel>昵称</FieldLabel>
-        <Input name="displayName" autoComplete="nickname" placeholder="同学们怎么称呼你" />
+        <Input
+          name="displayName"
+          autoComplete="nickname"
+          maxLength={24}
+          placeholder="同学们怎么称呼你"
+        />
         <FieldError />
       </Field>
 

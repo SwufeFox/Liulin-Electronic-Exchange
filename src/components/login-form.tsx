@@ -53,6 +53,11 @@ export function LoginForm({ next }: { next: string }) {
         </Link>
       </p>
       <p className="text-center text-xs text-foreground-subtle">
+        <Link href="/reset-password" prefetch={false} className="font-medium text-primary">
+          忘记密码？
+        </Link>
+      </p>
+      <p className="text-center text-xs text-foreground-subtle">
         还没有账号？{" "}
         <Link
           href={`/register?next=${encodeURIComponent(next)}`}

@@ -227,7 +227,11 @@ try {
     const target = await createUser(`confirm_${addressKey}`, `${addressKey}@example.invalid`, {
       notifyEmail: `${addressKey}@example.invalid`,
     });
-    const token = signNotifyEmailToken({ uid: target.id, email: `${addressKey}@example.invalid` }, env.authSecret);
+    const purpose = addressKey === "email" ? "register" : "notify";
+    const token = signNotifyEmailToken(
+      { uid: target.id, email: `${addressKey}@example.invalid`, purpose },
+      env.authSecret,
+    );
     resetAudit();
     const confirmations = await Promise.all(Array.from({ length: 8 }, () => confirm(token)));
     assert(confirmations.every((result) => result.ok));
@@ -334,7 +338,7 @@ try {
       assert.equal((await resendRegistrationConfirmationAction({}, data)).error, "请输入有效邮箱和注册时使用的密码。");
     }
     await assert.rejects(saveNotifyEmailAction({}, notifyForm("dbdown@example.invalid")));
-    await assert.rejects(confirmRegistrationAction(signNotifyEmailToken({ uid: notifyUser.id, email: notifyUser.email! }, env.authSecret)));
+    await assert.rejects(confirmRegistrationAction(signNotifyEmailToken({ uid: notifyUser.id, email: notifyUser.email!, purpose: "register" }, env.authSecret)));
     assert.equal(state.smtp + state.cloudflare, beforeUnavailable);
   } finally {
     sqlite.exec('ALTER TABLE "UnavailableUser" RENAME TO "User"');

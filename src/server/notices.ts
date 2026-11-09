@@ -81,7 +81,7 @@ export async function notifyCounterparty(
 
 export async function sendNotifyEmailConfirmation(userId: string, email: string): Promise<boolean> {
   if (!mailConfigured()) return false;
-  const token = signNotifyEmailToken({ uid: userId, email }, env.authSecret);
+  const token = signNotifyEmailToken({ uid: userId, email, purpose: "notify" }, env.authSecret);
   const link = `${env.siteUrl}/settings/notices/confirm?token=${encodeURIComponent(token)}`;
   await sendTextMail({
     to: email,
@@ -92,11 +92,24 @@ export async function sendNotifyEmailConfirmation(userId: string, email: string)
 }
 
 export async function sendRegistrationConfirmation(userId: string, email: string, next?: string): Promise<void> {
-  const token = signNotifyEmailToken({ uid: userId, email, ...(next ? { next } : {}) }, env.authSecret);
+  const token = signNotifyEmailToken(
+    { uid: userId, email, ...(next ? { next } : {}), purpose: "register" },
+    env.authSecret,
+  );
   const link = `${env.siteUrl}/register/confirm?token=${encodeURIComponent(token)}`;
   await sendTextMail({
     to: email,
     subject: "完成 LLeeX 注册邮箱验证",
     text: `请在 24 小时内打开以下链接验证邮箱并完成注册：\n${link}\n\n如果不是你发起的注册，请忽略此邮件。`,
+  });
+}
+
+export async function sendPasswordReset(userId: string, email: string): Promise<void> {
+  const token = signNotifyEmailToken({ uid: userId, email, purpose: "reset" }, env.authSecret);
+  const link = `${env.siteUrl}/reset-password?token=${encodeURIComponent(token)}`;
+  await sendTextMail({
+    to: email,
+    subject: "重置 LLeeX 账户密码",
+    text: `有人请求重置这个邮箱对应的 LLeeX 账户密码。\n\n如果是你，打开下面的链接设置新密码（1 小时内有效）：\n${link}\n\n如果不是你，忽略这封邮件即可，原密码仍然有效。重置成功后其他设备会自动退出登录。`,
   });
 }
