@@ -7,6 +7,7 @@ export function SearchForm({
   defaultValue = "",
   placeholder = "搜索资料、闲置、需求",
   scope,
+  hiddenParams,
   action = "/search",
   size = "md",
   minimal = false,
@@ -16,6 +17,7 @@ export function SearchForm({
   defaultValue?: string;
   placeholder?: string;
   scope?: string;
+  hiddenParams?: Record<string, string>;
   action?: string;
   size?: "sm" | "md" | "lg";
   minimal?: boolean;
@@ -23,6 +25,11 @@ export function SearchForm({
   className?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const hiddenInputs = hiddenParams
+    ? Object.entries(hiddenParams)
+        .filter(([name, value]) => name !== "q" && name !== "page" && name !== "scope" && value)
+        .map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)
+    : null;
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -45,6 +52,7 @@ export function SearchForm({
         className={`relative flex w-full items-center rounded-[4px] border border-border bg-background-subtle transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary ${className}`}
       >
         {scope ? <input type="hidden" name="scope" value={scope} /> : null}
+        {hiddenInputs}
         <input
           ref={inputRef}
           name="q"
@@ -83,6 +91,7 @@ export function SearchForm({
       } ${className}`}
     >
       {scope ? <input type="hidden" name="scope" value={scope} /> : null}
+      {hiddenInputs}
       <div className={`flex w-full items-center gap-2.5 ${heightClass}`}>
         <SearchIcon
           className="size-4 shrink-0 text-foreground-subtle/60 transition-colors group-focus-within:text-primary"

@@ -58,6 +58,7 @@ export function CheckoutForm({
 
   const [deliveryType, setDeliveryType] = useState(defaultMethod);
   const [quantity, setQuantity] = useState("1");
+  const [address, setAddress] = useState("");
   const [state, formAction] = useActionState<TradeState, FormData>(createOrderAction, {});
 
   useEffect(() => {
@@ -93,8 +94,8 @@ export function CheckoutForm({
         </div>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between text-foreground-muted">
-            <span>挂牌参考单价</span>
-            <span className="tabular">{formatPrice(priceCents)}</span>
+            <span>挂牌参考单价 × 数量</span>
+            <span className="tabular">{formatPrice(priceCents)} × {isStocked ? qty : 1}</span>
           </div>
           {isGoods ? (
             <div className="flex justify-between text-foreground-muted">
@@ -113,6 +114,13 @@ export function CheckoutForm({
             <span className="tabular text-primary">{formatPrice(total)}</span>
           </div>
         </div>
+        {isGoods && deliveryType === "EXPRESS" ? (
+          <p className="text-xs leading-5 text-foreground-muted" aria-live="polite">
+            {address.trim()
+              ? "已填写收货地址，提交后挂牌方可立即查看；地址仅交易双方可见。"
+              : "收货地址待约定：可以先提交意向，之后通过订单留言补充地址，再约定发货；地址与留言仅交易双方可见。"}
+          </p>
+        ) : null}
 
         <p className="text-xs leading-4 text-foreground-subtle">
           {total === 0
@@ -166,10 +174,16 @@ export function CheckoutForm({
 
           {isGoods && deliveryType === "EXPRESS" ? (
             <Field name="address">
-              <FieldLabel>收货地址</FieldLabel>
-              <Textarea name="address" rows={2} placeholder="请输入收货地址" />
+              <FieldLabel>收货地址（可稍后约定）</FieldLabel>
+              <Textarea
+                name="address"
+                rows={2}
+                value={address}
+                onChange={(event) => setAddress(event.target.value)}
+                placeholder="可留空，下单后通过订单留言补充"
+              />
               <FieldDescription>
-                提交订单后，挂牌方可立即在订单详情中看到此地址；订单仅买卖双方可见。
+                地址可稍后通过订单留言补充。填写并提交后，挂牌方可立即在订单详情中看到此地址；地址与留言仅交易双方可见。
               </FieldDescription>
             </Field>
           ) : null}

@@ -1,6 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import type { ComponentProps } from "react";
+import { substituteHref, type SubstituteQuery } from "@/lib/substitute-query";
+import { postHref } from "@/lib/post-links";
 import { cn } from "@/lib/cn";
 import { ArrowRightIcon, ChevronLeftIcon } from "@appica/icons-react";
 
@@ -15,7 +19,14 @@ export function SubstituteViewSwitcher({
   myQuotesCount: number;
   selectedSlotLabel?: string;
 }) {
-  const [activeTab, setActiveTab] = useState<"matrix" | "order">("matrix");
+  const searchParams = useSearchParams();
+  const activeTab = searchParams.get("view") === "order" ? "order" : "matrix";
+  function setActiveTab(view: "matrix" | "order") {
+    if (view === activeTab) return;
+    window.history.pushState(null, "", substituteHref(Object.fromEntries(searchParams), {
+      view: view === "order" ? "order" : undefined,
+    }));
+  }
 
   return (
     <div>
@@ -102,4 +113,27 @@ export function SubstituteViewSwitcher({
       </div>
     </div>
   );
+}
+
+/** 从当前浏览器 URL 合并，保留原生 history 切换后的面板状态。 */
+export function SubstituteQueryLink({
+  query,
+  patch,
+  ...props
+}: Omit<ComponentProps<typeof Link>, "href" | "prefetch"> & {
+  query: SubstituteQuery;
+  patch: Partial<SubstituteQuery>;
+}) {
+  const searchParams = useSearchParams();
+  const currentQuery = { ...query, ...Object.fromEntries(searchParams), view: searchParams.get("view") ?? undefined };
+  return <Link {...props} href={substituteHref(currentQuery, patch)} prefetch={false} />;
+}
+
+export function SubstitutePostLink({
+  slug,
+  ...props
+}: Omit<ComponentProps<typeof Link>, "href" | "prefetch"> & { slug: string }) {
+  const searchParams = useSearchParams();
+  const returnTo = substituteHref(Object.fromEntries(searchParams));
+  return <Link {...props} href={`${postHref({ slug })}?${new URLSearchParams({ next: returnTo })}`} prefetch={false} />;
 }

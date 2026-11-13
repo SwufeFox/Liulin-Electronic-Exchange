@@ -41,6 +41,8 @@ export default async function PublishPage({
 
       <div className="mt-8">
         <PublishForm
+          key={user.id}
+          userId={user.id}
           categories={categories.map((category) => ({
             slug: category.slug,
             name: category.name,

@@ -1,7 +1,16 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@appica/ui-react/alert";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@appica/ui-react/alert-dialog";
 import { Button } from "@appica/ui-react/button";
 import { Card } from "@appica/ui-react/card";
 import { Field, FieldError, FieldLabel } from "@appica/ui-react/field";
@@ -26,6 +35,7 @@ const RATING_LABEL: Record<number, string> = {
  */
 export function OrderActions({
   orderId,
+  title,
   status,
   isBuyer,
   isSeller,
@@ -34,6 +44,7 @@ export function OrderActions({
   sellerCompleted,
 }: {
   orderId: string;
+  title: string;
   status: string;
   isBuyer: boolean;
   isSeller: boolean;
@@ -41,7 +52,22 @@ export function OrderActions({
   buyerCompleted: boolean;
   sellerCompleted: boolean;
 }) {
-  const [state, formAction, pending] = useActionState<TradeState, FormData>(orderAction, {});
+  const [state, formAction, actionPending] = useActionState<TradeState, FormData>(orderAction, {});
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const cancelSubmitted = useRef(false);
+  const [cancelState, cancelAction, cancelPending] = useActionState<TradeState, FormData>(
+    async (previous, formData) => {
+      try {
+        const result = await orderAction(previous, formData);
+        if (result.ok) setCancelOpen(false);
+        return result;
+      } finally {
+        cancelSubmitted.current = false;
+      }
+    },
+    {},
+  );
+  const pending = actionPending || cancelPending;
   const [rating, setRating] = useState(5);
 
   const hasConfirmedCompletion = isBuyer ? buyerCompleted : sellerCompleted;
@@ -104,13 +130,51 @@ export function OrderActions({
           ) : null}
 
           {canCancel ? (
-            <form action={formAction}>
-              <input type="hidden" name="intent" value="cancel" />
-              <input type="hidden" name="orderId" value={orderId} />
-              <Button type="submit" variant="outline" disabled={pending}>
+            <AlertDialog
+              open={cancelOpen}
+              onOpenChange={(open) => {
+                if (!cancelSubmitted.current) setCancelOpen(open);
+              }}
+            >
+              <AlertDialogTrigger render={<Button type="button" variant="outline" disabled={pending} />}>
                 {isSeller ? "拒绝这笔订单" : "取消订单"}
-              </Button>
-            </form>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{isSeller ? "确认拒绝订单？" : "确认取消订单？"}</AlertDialogTitle>
+                  <AlertDialogDescription className="break-words">
+                    {isSeller ? "拒绝" : "取消"}「{title}」后，这笔订单将结束，无法恢复，也不能继续留言。
+                    如仍需交易，买家需要重新下单。
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <form
+                  action={cancelAction}
+                  onSubmit={(event) => {
+                    if (pending || cancelSubmitted.current) {
+                      event.preventDefault();
+                      return;
+                    }
+                    cancelSubmitted.current = true;
+                  }}
+                >
+                  <input type="hidden" name="intent" value="cancel" />
+                  <input type="hidden" name="orderId" value={orderId} />
+                  {cancelState.error ? (
+                    <Alert variant="error" layout="inline" className="mx-6 p-3">
+                      <AlertDescription role="alert" className="text-xs">{cancelState.error}</AlertDescription>
+                    </Alert>
+                  ) : null}
+                  <AlertDialogFooter>
+                    <Button type="button" variant="outline" disabled={pending} onClick={() => setCancelOpen(false)}>
+                      返回订单
+                    </Button>
+                    <Button type="submit" disabled={pending}>
+                      {cancelPending ? "正在取消……" : isSeller ? "确认拒绝" : "确认取消"}
+                    </Button>
+                  </AlertDialogFooter>
+                </form>
+              </AlertDialogContent>
+            </AlertDialog>
           ) : null}
         </div>
       ) : null}

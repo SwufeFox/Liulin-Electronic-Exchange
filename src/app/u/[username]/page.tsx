@@ -78,6 +78,14 @@ export default async function UserPage({
       : []),
   ];
 
+  const emptyState = allowedTab === "favorites"
+    ? { title: "还没有收藏", description: "在帖子详情点击收藏，感兴趣的内容就会保存在这里。", href: MARKET_PATH, action: "去发现值得收藏的内容" }
+    : allowedTab === "downloads"
+      ? { title: "还没有下载记录", description: "在资料详情获取资料后，可在这里找到已获取的内容。", href: `${MARKET_PATH}?kind=RESOURCE`, action: "发现课程资料" }
+      : allowedTab === "likes"
+        ? { title: "还没有点赞", description: "在帖子详情为喜欢的内容点赞，以后可以在这里再次找到。", href: MARKET_PATH, action: "去发现喜欢的内容" }
+        : { title: "暂无挂牌记录", description: "分享课程复习资料、校园闲置或学习经验，让需要的同学找到你。", href: "/publish", action: "发布挂牌" };
+
   return (
     <main className="mx-auto max-w-5xl px-4 pb-20 pt-8 sm:px-6">
       {/* 个人档案头卡：自然排版，去大外框 */}
@@ -156,22 +164,23 @@ export default async function UserPage({
           {listed.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border p-8 text-center">
               <p className="text-sm font-medium text-foreground-muted">
-                {allowedTab === "posts" ? "暂无挂牌记录" : "暂无相关内容"}
+                {emptyState.title}
               </p>
               <p className="mt-1 text-xs text-foreground-subtle">
                 {isOwner
-                  ? "发布你的第一份课程复习资料或校园闲置，开始积累校园信用。"
-                  : "该用户尚未在此板块发布公开资产。"}
+                  ? emptyState.description
+                  : "这位同学还没有发布公开内容。"}
               </p>
               {isOwner ? (
                 <div className="mt-4 flex justify-center gap-3">
                   <Link
-                    href="/publish"
+                    href={emptyState.href}
                     prefetch={false}
                     className="rounded-md bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
                   >
-                    发布挂牌
+                    {emptyState.action}
                   </Link>
+                  {allowedTab === "posts" ? (
                   <Link
                     href={MARKET_PATH}
                     prefetch={false}
@@ -179,6 +188,7 @@ export default async function UserPage({
                   >
                     逛逛市集
                   </Link>
+                  ) : null}
                 </div>
               ) : null}
             </div>

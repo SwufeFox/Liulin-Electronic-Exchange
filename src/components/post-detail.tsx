@@ -26,6 +26,7 @@ import { makerTier } from "@/lib/market";
 import { decodeParam } from "@/lib/slug";
 import { MARKET_PATH, postHref } from "@/lib/post-links";
 import { toSearchString } from "@/lib/market-query";
+import { SUBSTITUTE_KIND } from "@/lib/substitute";
 import { getCommentThread, getPostBySlug, getRelatedPosts, getViewerPostState } from "@/server/posts";
 import { canAccessPostResource } from "@/server/orders";
 import { Markdown } from "./markdown";
@@ -37,9 +38,10 @@ import { ReportDialog } from "./report-dialog";
 import { FavoriteButton, LikeButton } from "./action-buttons";
 import { PriceFigure } from "./price-figure";
 import { TradeCta } from "./trade-cta";
+import { SubstitutePostDetail } from "./substitute-post-detail";
 import { ArrowRightIcon, ExternalLinkIcon, MessageCircleIcon } from "@appica/icons-react";
 
-/** 所有类型的挂牌共用同一个详情视图，canonical 由 /post/[slug] 的路由决定。 */
+/** 共用详情读取，市集挂牌与代课报价分别展示。 */
 export async function loadPostForDetail(rawSlug: string) {
   return getPostBySlug(decodeParam(rawSlug));
 }
@@ -51,7 +53,13 @@ const KIND_BADGE: Record<PostKind, "primary" | "success" | "warning" | "info"> =
   EXPERIENCE: "info",
 };
 
-export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
+export async function PostDetailView({
+  slug: rawSlug,
+  substituteReturnTo,
+}: {
+  slug: string;
+  substituteReturnTo?: string;
+}) {
   const slug = decodeParam(rawSlug);
   const post = await loadPostForDetail(slug);
   const viewer = await getCurrentUser();
@@ -63,6 +71,10 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
       isStaffRole(viewer?.role));
 
   if (!post || !canView) notFound();
+
+  if (post.kind === SUBSTITUTE_KIND) {
+    return <SubstitutePostDetail post={post} viewer={viewer} returnTo={substituteReturnTo} />;
+  }
 
   const [{ liked, favorited }, comments, related] = await Promise.all([
     viewer
@@ -92,6 +104,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
       )),
   );
   const isGoods = post.kind === "GOODS";
+  const isWanted = post.kind === "WANTED";
   const marketKindHref = `${MARKET_PATH}${toSearchString({ kind: post.kind })}`;
 
   const goodsSpecs = isGoods
@@ -128,7 +141,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
 
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
-    "@type": isGoods ? "Product" : "LearningResource",
+    "@type": isGoods ? "Product" : isWanted ? "DiscussionForumPosting" : "LearningResource",
     name: post.title,
     description: post.summary,
     dateCreated: post.createdAt.toISOString(),
@@ -147,7 +160,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
             areaServed: post.location ?? "西南财经大学柳林校区",
           },
         }
-      : {
+      : isWanted ? { articleBody: post.body ?? post.summary } : {
           learningResourceType: typeLabel ?? kindMeta.label,
           educationalLevel: "西南财经大学",
           about: post.course?.name,
@@ -161,8 +174,8 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
     interactionStatistic: [
       {
         "@type": "InteractionCounter",
-        interactionType: "https://schema.org/DownloadAction",
-        userInteractionCount: post.downloadCount,
+        interactionType: isWanted ? "https://schema.org/CommentAction" : "https://schema.org/DownloadAction",
+        userInteractionCount: isWanted ? post.commentCount : post.downloadCount,
       },
       {
         "@type": "InteractionCounter",
@@ -170,8 +183,8 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
         userInteractionCount: post.likeCount,
       },
     ],
-    license: post.license,
-    isAccessibleForFree: isFree,
+    license: isWanted ? undefined : post.license,
+    isAccessibleForFree: isWanted ? undefined : isFree,
   }).replace(/</g, "\\u003c");
 
   return (
@@ -267,7 +280,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
             ) : null}
           </div>
 
-          <h1 className="mt-4 text-3xl font-black leading-tight tracking-[-0.04em] text-foreground-intense sm:text-4xl">
+          <h1 className="mt-4 text-balance break-words text-3xl font-black leading-tight tracking-[-0.04em] text-foreground-intense sm:text-4xl">
             {post.title}
           </h1>
           <p className="mt-4 text-sm leading-7 text-foreground-muted">{post.summary}</p>
@@ -348,7 +361,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
             </div>
           ) : null}
 
-          {isGoods ? null : (
+          {isGoods || isWanted ? null : (
             <Card className="mt-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -419,8 +432,11 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
           <Card className="[--card-radius:var(--radius-xl)]" contentProps={{ className: "gap-0 p-4" }}>
             <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background-muted/60 px-4 py-3.5">
               <div className="shrink-0">
+                {isWanted ? <p className="mb-1 text-xs text-foreground-subtle">参考预算</p> : null}
                 {isFree ? (
-                  <p className="text-2xl font-bold tracking-tight text-success-emphasis dark:text-success">免费</p>
+                  <p className={cn("text-2xl font-bold tracking-tight", isWanted ? "text-foreground-intense" : "text-success-emphasis dark:text-success")}>
+                    {isWanted ? "面议" : "免费"}
+                  </p>
                 ) : (
                   <PriceFigure cents={post.priceCents} size="detail" />
                 )}
@@ -434,7 +450,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
 
             <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-y border-border-muted py-3 text-xs">
               <p className="text-foreground-subtle"><span className="font-mono font-semibold text-foreground-strong">{formatCount(post.viewCount)}</span> 次浏览</p>
-              <p className="text-foreground-subtle"><span className="font-mono font-semibold text-foreground-strong">{formatCount(isGoods ? post.salesCount : post.downloadCount)}</span> 次{isGoods ? "成交" : "下载"}</p>
+              <p className="text-foreground-subtle"><span className="font-mono font-semibold text-foreground-strong">{formatCount(isGoods ? post.salesCount : isWanted ? post.commentCount : post.downloadCount)}</span> 次{isGoods ? "成交" : isWanted ? "回应" : "下载"}</p>
               <p className="text-foreground-subtle"><span className="font-mono font-semibold text-foreground-strong">{formatCount(post.favoriteCount)}</span> 收藏</p>
               <p className="text-foreground-subtle"><span className="font-mono font-semibold text-foreground-strong">{formatCount(post.likeCount)}</span> 点赞</p>
             </div>
@@ -538,7 +554,9 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
             <p className="mt-3 text-xs leading-5 text-foreground-subtle">
               {isGoods
                 ? "LLeeX 只登记意向挂牌与交易进度，不经手款项：建议优先校内线下自提面交，当面核实成色。"
-                : "LLeeX 倡导课程笔记与真题互通，请勿上传未授权收费课程或侵权材料。"}
+                : isWanted
+                  ? "请写清需求、预算与时间，先在评论区沟通，交付与结算由双方自行约定。"
+                  : "LLeeX 倡导课程笔记与真题互通，请勿上传未授权收费课程或侵权材料。"}
             </p>
             <p className="mt-2 text-xs leading-4 text-foreground-subtle">
               同类型挂牌：

@@ -61,7 +61,14 @@ export default async function OrderDetailPage({
     { label: "买家", value: order.buyer.displayName, href: `/u/${order.buyer.username}` },
     { label: "卖家", value: order.seller.displayName, href: `/u/${order.seller.username}` },
     { label: "联系方式", value: order.contact ?? "未填写" },
-    { label: "地址 / 交付信息", value: order.address ?? "待约定" },
+    {
+      label: "地址 / 交付信息（仅交易双方可见）",
+      value: order.address ?? (order.deliveryType === "EXPRESS"
+        ? order.status === "CANCELLED"
+          ? "未提供收货地址；订单已取消"
+          : "收货地址待约定，请通过订单留言补充后再约定发货"
+        : "待约定"),
+    },
     { label: "下单时间", value: formatDateTime(order.createdAt) },
     { label: "备注", value: order.remark ?? "无" },
   ];
@@ -98,17 +105,25 @@ export default async function OrderDetailPage({
                   数量 {order.quantity} · {deliveryLabel}
                 </p>
               </div>
-              <div className="shrink-0 text-right">
-                <p className="text-xs text-foreground-subtle">
-                  {order.totalCents === 0 ? "订单金额（免费）" : "订单挂牌参考金额"}
-                </p>
-                <p className="mt-1 text-lg font-semibold tabular text-primary">
-                  {formatPrice(order.totalCents)}
-                </p>
-              </div>
             </div>
+            <dl className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
+              <div className="flex flex-wrap justify-between gap-2 text-foreground-muted">
+                <dt>下单时挂牌单价 × 数量</dt>
+                <dd className="tabular">{formatPrice(order.unitPriceCents)} × {order.quantity}</dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2 text-foreground-muted">
+                <dt>运费</dt>
+                <dd className="tabular">{formatPrice(order.shippingFeeCents)}</dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-2 font-semibold text-foreground-intense">
+                <dt>{order.totalCents === 0 ? "参考合计（免费）" : "挂牌参考合计"}</dt>
+                <dd className="tabular text-primary">{formatPrice(order.totalCents)}</dd>
+              </div>
+            </dl>
             <p className="mt-2 text-xs leading-5 text-foreground-muted">{order.totalCents === 0
-              ? "这是免费挂牌的领取意向；请通过订单留言确认交付。平台不代收款或担保交易。"
+              ? order.status === "CANCELLED"
+                ? "这是免费挂牌的领取意向，订单已取消。平台不代收款或担保交易。"
+                : "这是免费挂牌的领取意向；请通过订单留言确认交付。平台不代收款或担保交易。"
               : PAYMENT_DISABLED_NOTE}</p>
 
             <div className="mt-4 grid gap-3 border-t border-border pt-4 text-xs sm:grid-cols-2">
@@ -129,6 +144,7 @@ export default async function OrderDetailPage({
 
           <OrderActions
             orderId={order.id}
+            title={order.title}
             status={order.status}
             isBuyer={isBuyer}
             isSeller={isSeller}
@@ -141,7 +157,9 @@ export default async function OrderDetailPage({
             <h2 className="text-sm font-semibold text-foreground-intense">交易留言</h2>
             {order.messages.length === 0 ? (
               <p className="mt-3 text-xs text-foreground-subtle">
-                还没有留言，可以在这里协商最终金额，并约定面交或交付细节。
+                {order.status === "CANCELLED"
+                  ? "这笔订单没有留言。订单已取消，留言区仅供查看，不能新增留言。"
+                  : "还没有留言，可以在这里协商最终金额，并约定面交或交付细节。"}
               </p>
             ) : (
               <div className="mt-4 space-y-4">

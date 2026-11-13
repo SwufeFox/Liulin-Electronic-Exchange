@@ -21,6 +21,7 @@ export function TradeCta({
   contact,
   inStock = true,
   href,
+  quoteBookHref = "/substitute",
 }: {
   postId: string;
   slug: string;
@@ -33,6 +34,7 @@ export function TradeCta({
   contact: string | null;
   inStock?: boolean;
   href?: string;
+  quoteBookHref?: string;
 }) {
   const detailHref = href ?? postHref({ slug });
 
@@ -40,7 +42,13 @@ export function TradeCta({
     return (
       <Alert variant="default" layout="inline" className="p-3">
         <AlertDescription className="text-xs leading-5 text-foreground-subtle">
-          这是你发布的挂牌，不能购买自己的商品。
+          {kind === "SUBSTITUTE"
+            ? "这是你发布的代课报价，可在挂单面板管理。"
+            : kind === "WANTED"
+              ? "这是你发布的需求，可以在评论区与同学沟通。"
+              : kind === "EXPERIENCE"
+                ? "这是你发布的经验帖。"
+                : "这是你发布的挂牌，不能购买自己的商品。"}
         </AlertDescription>
       </Alert>
     );
@@ -91,11 +99,11 @@ export function TradeCta({
           站内只登记代课意向，双方确认后自行约定到课与结算。
         </p>
         <Link
-          href="/substitute"
+          href={quoteBookHref}
           prefetch={false}
           className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-full")}
         >
-          回到代课行情盘
+          返回代课市场
         </Link>
       </div>
     );

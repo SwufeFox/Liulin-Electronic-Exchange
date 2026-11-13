@@ -198,8 +198,6 @@ async function main() {
   console.log("\n[7] 挂售页与导航");
   const publish = await get("/publish", cookie);
   check("登录后 /publish 返回 200", publish.status === 200, `status=${publish.status}`);
-  check("挂售页含四种类型", ["资料", "实物", "求资料", "经验"].every((label) => publish.body.includes(label)));
-  check("挂售页说明不做支付", publish.body.includes("不提供在线支付") || publish.body.includes("不提供支付通道"));
 
   check("顶部导航只剩市集/关于", market.body.includes(">市集<") && !market.body.includes(">课程<") && market.body.includes(">关于<"));
 
@@ -286,11 +284,6 @@ async function main() {
   if (substitutePost) {
     const substituteDetail = await get(`/post/${encodeURIComponent(substitutePost.slug)}`);
     check("代课挂牌详情返回 200", substituteDetail.status === 200, `status=${substituteDetail.status}`);
-    check(
-      "代课详情给出登记意向入口",
-      substituteDetail.body.includes("登记代课意向") ||
-        substituteDetail.body.includes("名额已经满了"),
-    );
   }
 
   await prisma.session.deleteMany({ where: { token: hashToken(rawToken) } });

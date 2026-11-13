@@ -6,7 +6,7 @@ import { z } from "zod";
 import { prisma, runAtomicSqlBatch } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { buildSlug, shortId, slugify } from "@/lib/slug";
-import { MARKET_PATH } from "@/lib/post-links";
+import { MARKET_PATH, postHref } from "@/lib/post-links";
 import { ownerTakedownUpdateWhere } from "@/lib/post-takedown";
 import {
   GOODS_CONDITIONS,
@@ -347,6 +347,7 @@ export async function createPostAction(
     postId,
     slug,
     data.kind,
+    data.kind === "WANTED" ? "WANT" : "SELL",
     data.title,
     data.summary,
     data.body?.trim() || null,
@@ -370,12 +371,12 @@ export async function createPostAction(
   const statements = [
     {
       sql: `INSERT INTO "Post" (
-              "id", "slug", "seq", "kind", "title", "summary", "body", "authorId",
+              "id", "slug", "seq", "kind", "direction", "title", "summary", "body", "authorId",
               "courseId", "categoryId", "resourceType", "license", "priceCents", "contact",
               "externalUrl", "coverImageUrl", "goodsCondition", "location", "tradeMethod",
               "stock", "shippingFeeCents", "createdAt", "updatedAt"
             )
-            SELECT ?, ?, COALESCE(MAX("seq"), 0) + 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+            SELECT ?, ?, COALESCE(MAX("seq"), 0) + 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
             FROM "Post"`,
       params: postParams,
     },
@@ -443,6 +444,6 @@ export async function ownerTogglePostTakedownAction(postId: string) {
 
   revalidatePath(MARKET_PATH);
   revalidatePath(`/u/${user.username}`);
-  revalidatePath(`/post/${post.slug}`);
+  revalidatePath(postHref(post));
   return { ok: true, status: nextStatus };
 }

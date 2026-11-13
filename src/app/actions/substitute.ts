@@ -14,6 +14,12 @@ export type SubstituteState = {
 
 const PRICE_MAX_CENTS = 100_000; // ¥1000 / 节
 
+const priceYuanSchema = z.string().trim()
+  .min(1, "请输入每节报酬，0 元也可以。")
+  .refine((value) => !value.startsWith("-"), "每节报酬不能为负数，请输入 0–1000 的整数。")
+  .regex(/^\d+$/, "每节报酬只接受整数元，不支持小数，请输入 0–1000 的整数。")
+  .refine((value) => Number(value) <= PRICE_MAX_CENTS / 100, "每节报酬不能超过 1000 元。")
+  .transform((value) => Number(value) * 100);
 const quoteSchema = z.object({
   side: z.enum(SUB_SIDES),
   slotId: z.string().trim().min(1, "请选择一个代课时段"),
@@ -40,12 +46,14 @@ export async function createSubstituteAction(
 ): Promise<SubstituteState> {
   const user = await getCurrentUser();
   if (!user) return { error: "请先登录后再发布代课报价。" };
+  const price = priceYuanSchema.safeParse(formData.get("priceYuan") ?? "");
+  if (!price.success) return { error: price.error.issues[0]?.message ?? "请填写有效的整数报价。" };
 
   const parsed = quoteSchema.safeParse({
     side: String(formData.get("side") ?? "SEEK"),
     slotId: String(formData.get("slotId") ?? ""),
     date: String(formData.get("date") ?? ""),
-    priceCents: formData.get("priceCents") ?? 0,
+    priceCents: price.data,
     stock: formData.get("stock") ?? 1,
     title: formData.get("title") ? String(formData.get("title")) : undefined,
     summary: formData.get("summary") ? String(formData.get("summary")) : undefined,

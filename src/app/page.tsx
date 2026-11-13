@@ -9,6 +9,7 @@ import { PriceFigure } from "@/components/price-figure";
 import { listFeedPosts } from "@/server/posts";
 import { listRecentSubstituteQuotes, type SubstituteQuote } from "@/server/substitute";
 import { cn } from "@/lib/cn";
+import { postHref } from "@/lib/post-links";
 import { ArrowRightIcon } from "@appica/icons-react";
 
 export const dynamic = "force-dynamic";
@@ -39,12 +40,12 @@ const FEED_TABS = [
 
 function SubstituteQuoteCard({ quote }: { quote: SubstituteQuote }) {
   return (
-    <article className="lee-card group relative flex flex-col justify-between p-5 hover:-translate-y-[1px] animate-fade-in">
+    <article className="lee-card group relative flex min-w-0 flex-col justify-between p-5 hover:-translate-y-[1px] animate-fade-in">
       <div>
         <div className="flex items-start justify-between gap-4">
-          <h3 className="min-w-0 flex-1 text-[16px] sm:text-[17px] font-bold leading-[1.35] tracking-tight text-foreground-intense transition-colors group-hover:text-primary">
+          <h3 className="min-w-0 flex-1 break-words text-[16px] sm:text-[17px] font-bold leading-[1.35] tracking-tight text-foreground-intense transition-colors group-hover:text-primary">
             <Link
-              href={`/post/${quote.slug}`}
+              href={postHref(quote)}
               prefetch={false}
               className="focus-visible:outline-none after:absolute after:inset-0 after:rounded-xl"
             >
@@ -67,14 +68,15 @@ function SubstituteQuoteCard({ quote }: { quote: SubstituteQuote }) {
         ) : null}
       </div>
 
-      <div className="mt-5 flex items-center justify-between text-[12px] text-foreground-subtle pt-3 border-t border-border-muted">
-        <div className="flex min-w-0 items-center gap-2">
-          <UserAvatar user={quote.author} size="sm" />
-          <span className="truncate font-medium text-foreground-muted">{quote.author.displayName}</span>
-          <span className="text-border-emphasis">·</span>
-          <span className="truncate font-mono text-[11px]">
+      <div className="mt-5 flex min-w-0 flex-wrap items-end justify-between gap-3 border-t border-border-muted pt-3 text-[12px] text-foreground-subtle">
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <UserAvatar user={quote.author} size="sm" />
+            <span className="truncate font-medium text-foreground-muted">{quote.author.displayName}</span>
+          </div>
+          <p className="mt-2 break-words font-mono text-[11px] leading-5">
             {SUB_SIDE_META[quote.side].label} · {quote.date} · {quote.slot.sessionLabel}第{quote.slot.ticker}节
-          </span>
+          </p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-foreground-muted group-hover:text-primary transition-colors">
           时段挂单 <ArrowRightIcon className="size-3" />
@@ -228,8 +230,8 @@ export default async function HomePage({
           </div>
         ) : (
           <div className="mt-5 space-y-6">
-            {/* 全部视图下的代课速览 */}
-            {activeTab === "all" && substituteQuotes.length > 0 ? (
+            {/* 全部与代课视图共用当日报价。 */}
+            {substituteQuotes.length > 0 ? (
               <div>
                 <div className="mb-3 flex items-center justify-between">
                   <span className="text-xs font-bold tracking-wider uppercase text-foreground-subtle font-mono">
@@ -243,7 +245,7 @@ export default async function HomePage({
                     打开完整时段行情盘 →
                   </Link>
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2 sm:gap-4.5">
+                <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-4.5">
                   {substituteQuotes.map((quote) => (
                     <SubstituteQuoteCard key={quote.id} quote={quote} />
                   ))}

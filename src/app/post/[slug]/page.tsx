@@ -4,6 +4,7 @@ import { env } from "@/lib/env";
 import { PostDetailView, loadPostForDetail } from "@/components/post-detail";
 import { POST_KIND_META, isStaff as isStaffRole, type PostKind } from "@/lib/domain";
 import { postHref } from "@/lib/post-links";
+import { SUBSTITUTE_KIND } from "@/lib/substitute";
 
 export const dynamic = "force-dynamic";
 
@@ -25,11 +26,13 @@ export async function generateMetadata({
     return { title: "挂牌不存在", robots: { index: false } };
   }
 
-  const kindMeta = POST_KIND_META[post.kind as PostKind] ?? POST_KIND_META.RESOURCE;
+  const kindLabel = post.kind === SUBSTITUTE_KIND
+    ? "代课报价"
+    : (POST_KIND_META[post.kind as PostKind] ?? POST_KIND_META.RESOURCE).label;
   const canonical = postHref(post);
 
   return {
-    title: `${post.title} · ${kindMeta.label}`,
+    title: `${post.title} · ${kindLabel}`,
     description: post.summary,
     alternates: { canonical },
     openGraph: {
@@ -46,9 +49,11 @@ export async function generateMetadata({
 
 export default async function PostDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { slug } = await params;
-  return <PostDetailView slug={slug} />;
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  return <PostDetailView slug={slug} substituteReturnTo={typeof query.next === "string" ? query.next : undefined} />;
 }

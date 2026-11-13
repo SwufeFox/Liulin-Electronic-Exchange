@@ -22,7 +22,7 @@ export const POST_KIND_META: Record<
     label: "资料挂牌",
     short: "资料",
     verb: "挂牌",
-    description: "上传或链接一份可下载、可查阅的学习资料",
+    description: "填写外部链接，分享可下载、可查阅的学习资料",
   },
   WANTED: {
     label: "求资料",

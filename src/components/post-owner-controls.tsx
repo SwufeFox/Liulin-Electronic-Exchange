@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ownerTogglePostTakedownAction } from "@/app/actions/posts";
+import { postHref } from "@/lib/post-links";
 
 export function PostOwnerControls({
   postId,
@@ -51,7 +52,7 @@ export function PostOwnerControls({
 
         <div className="flex items-center gap-2">
           <Link
-            href={`/post/${postSlug}`}
+            href={postHref({ slug: postSlug })}
             prefetch={false}
             className="text-[11px] text-foreground-muted hover:text-foreground-intense transition-colors"
           >

@@ -1,9 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { TableCell, TableRow } from "@appica/ui-react/table";
 import { cn } from "@/lib/cn";
 import { formatSubstitutePrice, type SubSide } from "@/lib/substitute";
+import { substituteHref } from "@/lib/substitute-query";
 
 type SideSummary = {
   best: number | null;
@@ -17,11 +18,6 @@ type SlotSummary = {
   periods: number;
 };
 
-function hrefFor(date: string, side: SubSide, slot: string, filterSide?: SubSide) {
-  const params = new URLSearchParams({ date, side, slot });
-  if (filterSide) params.set("filterSide", filterSide);
-  return `/substitute?${params.toString()}`;
-}
 
 export function SubstituteMarketRow({
   date,
@@ -45,8 +41,12 @@ export function SubstituteMarketRow({
   maxTakeDepth: number;
 }) {
   const router = useRouter();
-  const selectSlot = () => router.push(hrefFor(date, side, slot.id));
-  const selectSide = (nextSide: SubSide) => router.push(hrefFor(date, nextSide, slot.id, nextSide));
+  const searchParams = useSearchParams();
+  const query = { date, side, ...Object.fromEntries(searchParams) };
+  const selectSlot = () => router.push(substituteHref(query, { slot: slot.id }));
+  const selectSide = (nextSide: SubSide) => router.push(substituteHref(query, {
+    side: nextSide, slot: slot.id, filterSide: nextSide,
+  }));
   const empty = seek.count + take.count === 0;
   const isTradable = seek.best !== null && take.best !== null && seek.best >= take.best;
   const isNearMatch = !isTradable && seek.best !== null && take.best !== null && (take.best - seek.best <= 500);
@@ -58,7 +58,7 @@ export function SubstituteMarketRow({
       aria-label={`筛选${slot.sessionLabel}第 ${slot.ticker} 节挂单`}
       onClick={selectSlot}
       onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
+        if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
           event.preventDefault();
           selectSlot();
         }

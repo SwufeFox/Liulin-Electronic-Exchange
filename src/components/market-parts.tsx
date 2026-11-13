@@ -33,10 +33,12 @@ const KIND_DISPLAY_NAMES: Record<string, string> = {
 /** 当前生效的筛选条件，用一个可否决的 Badge 展示。 */
 export function ActiveFilters({
   query,
+  categoryName,
   basePath = MARKET_PATH,
   ignoreKind = true,
 }: {
   query: { q?: string; kind?: string; category?: string; course?: string; tag?: string };
+  categoryName?: string;
   basePath?: string;
   ignoreKind?: boolean;
 }) {
@@ -44,7 +46,7 @@ export function ActiveFilters({
   const without = (key: string) => {
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(query)) {
-      if (k !== key && v) params.set(k, String(v));
+      if (k !== key && k !== "page" && v) params.set(k, String(v));
     }
     const search = params.toString();
     return search ? `${basePath}?${search}` : basePath;
@@ -52,7 +54,7 @@ export function ActiveFilters({
 
   if (query.q) items.push({ label: `搜索：${query.q}`, href: without("q") });
   if (!ignoreKind && query.kind) items.push({ label: `类型：${KIND_DISPLAY_NAMES[query.kind] ?? query.kind}`, href: without("kind") });
-  if (query.category) items.push({ label: `分类：${query.category}`, href: without("category") });
+  if (query.category) items.push({ label: `分类：${categoryName ?? "已选分类"}`, href: without("category") });
   if (query.course) items.push({ label: `课程：${query.course}`, href: without("course") });
   if (query.tag) items.push({ label: `标签：${query.tag}`, href: without("tag") });
 

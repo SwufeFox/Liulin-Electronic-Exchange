@@ -51,15 +51,6 @@ export function PostCard({
   const substituteSlot = isSubstitute ? findSubstituteSlot(post.subSlotId) : null;
   const substituteSide = post.subSide === "TAKE" ? "TAKE" : "SEEK";
 
-  const directionLabel =
-    post.direction === "BUY"
-      ? "求购"
-      : post.direction === "WANT"
-        ? "需求"
-        : post.direction === "OFFER"
-          ? "提供"
-          : "出售";
-
   const soldOut = (isGoods || isSubstitute) && post.stock <= 0;
 
   const courseTicker = getCourseTicker(post.course?.name);
@@ -81,7 +72,7 @@ export function PostCard({
   const kindLabel = isSubstitute
     ? "代课"
     : isWanted
-      ? directionLabel
+      ? post.direction === "BUY" ? "求购" : "需求"
       : isGoods
         ? "闲置"
         : isResource

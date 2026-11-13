@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma, runAtomicSqlBatch } from "@/lib/db";
 import { contributionDelta } from "@/lib/social-contribution";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, safeNextPath } from "@/lib/auth";
 import { postHref, MARKET_PATH } from "@/lib/post-links";
 import { REPORT_REASONS, type ReportReason } from "@/lib/domain";
 import { createOpenReport } from "@/server/reports";
@@ -13,7 +13,7 @@ import { createOpenReport } from "@/server/reports";
 function internalPath(value: FormDataEntryValue | null, fallback: string): string {
   const path = String(value ?? "").trim();
   if (!path.startsWith("/") || path.startsWith("//")) return fallback;
-  return path;
+  return safeNextPath(path);
 }
 
 /** 互动后只需要刷新市集列表和这条详情页。 */

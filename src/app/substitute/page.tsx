@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Fragment } from "react";
 import {
   Table,
@@ -13,6 +12,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { formatRelativeTime } from "@/lib/format";
 import { rawSearchParams, type RawSearchParams } from "@/lib/search-params";
 import { cn } from "@/lib/cn";
+import { type SubstituteQuery } from "@/lib/substitute-query";
 import {
   SUB_SIDE_META,
   findSubstituteSlot,
@@ -30,7 +30,7 @@ import {
 } from "@/server/substitute";
 import { SubstituteMarketRow } from "@/components/substitute-market-row";
 import { SubstituteOrderPanel } from "@/components/substitute-order-panel";
-import { SubstituteViewSwitcher } from "@/components/substitute-view-switcher";
+import { SubstitutePostLink, SubstituteQueryLink, SubstituteViewSwitcher } from "@/components/substitute-view-switcher";
 
 export const dynamic = "force-dynamic";
 
@@ -73,13 +73,14 @@ export default async function SubstitutePage({
   const onlyQuoted = query.onlyQuoted === "1";
 
   const user = await getCurrentUser();
-  const loginReturnTo = `/substitute?${new URLSearchParams({
+  const activeQuery: SubstituteQuery = {
     date,
     side,
-    ...(selectedSlot ? { slot: selectedSlot.id } : {}),
-    ...(filterSide ? { filterSide } : {}),
-    ...(onlyQuoted ? { onlyQuoted: "1" } : {}),
-  }).toString()}`;
+    slot: selectedSlot?.id,
+    filterSide,
+    onlyQuoted: onlyQuoted ? "1" : undefined,
+    view: query.view === "order" ? "order" : undefined,
+  };
   const [book, index, myQuotes] = await Promise.all([
     getSubstituteBook(date),
     getSubstituteIndex(date),
@@ -162,17 +163,11 @@ export default async function SubstitutePage({
         >
           {tradingDays.map((day) => {
             const active = day.key === date;
-            const dayUrl = `/substitute?${new URLSearchParams({
-              date: day.key,
-              side,
-              ...(selectedSlot ? { slot: selectedSlot.id } : {}),
-              ...(onlyQuoted ? { onlyQuoted: "1" } : {}),
-            }).toString()}`;
             return (
-              <Link
+              <SubstituteQueryLink
                 key={day.key}
-                href={dayUrl}
-                prefetch={false}
+                query={activeQuery}
+                patch={{ date: day.key }}
                 className={cn(
                   "flex h-7.5 shrink-0 items-center rounded-md px-3 text-xs font-medium tabular transition-colors",
                   active
@@ -181,7 +176,7 @@ export default async function SubstitutePage({
                 )}
               >
                 {day.label}
-              </Link>
+              </SubstituteQueryLink>
             );
           })}
         </section>
@@ -199,14 +194,9 @@ export default async function SubstitutePage({
                   <div className="flex items-center gap-2">
                     <span>{activeDayLabel}</span>
                     <span>·</span>
-                    <Link
-                      href={`/substitute?${new URLSearchParams({
-                        date,
-                        side,
-                        ...(selectedSlot ? { slot: selectedSlot.id } : {}),
-                        ...(onlyQuoted ? {} : { onlyQuoted: "1" }),
-                      }).toString()}`}
-                      prefetch={false}
+                    <SubstituteQueryLink
+                      query={activeQuery}
+                      patch={{ onlyQuoted: onlyQuoted ? undefined : "1" }}
                       className={cn(
                         "rounded px-2 py-0.5 text-xs transition-colors",
                         onlyQuoted
@@ -215,12 +205,12 @@ export default async function SubstitutePage({
                       )}
                     >
                       {onlyQuoted ? "显示全部时段" : "仅看有报价"}
-                    </Link>
+                    </SubstituteQueryLink>
                   </div>
                   <span className="shrink-0 font-mono text-[11px]">元／节</span>
                 </div>
                 <div className="overflow-x-auto rounded-xl border border-border/70 bg-background-subtle shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-                  <Table size="sm" hoverableRows className="w-full min-w-full sm:min-w-[620px]">
+                  <Table size="sm" hoverableRows className="w-full min-w-full">
                     <TableHeader>
                       <TableRow className="h-9.5 bg-background-muted/40 border-b border-border/60">
                         {/* 移动端 3 列表头 */}
@@ -317,9 +307,9 @@ export default async function SubstitutePage({
                     {visibleQuotes.map((quote) => (
                       <article key={quote.id} className="flex min-h-16 flex-col justify-between gap-2.5 p-3.5 hover:bg-background-muted/60 sm:flex-row sm:items-center">
                         <div className="min-w-0">
-                          <Link href={`/post/${quote.slug}`} prefetch={false} className="font-semibold text-sm text-foreground-strong hover:text-primary hover:underline">
+                          <SubstitutePostLink slug={quote.slug} className="font-semibold text-sm text-foreground-strong hover:text-primary hover:underline">
                             {quote.slot.sessionLabel}第 {quote.slot.start}-{quote.slot.end} 节
-                          </Link>
+                          </SubstitutePostLink>
                           <p className="mt-1 text-xs text-foreground-subtle">
                             {SUB_SIDE_META[quote.side].label} · 共 {quote.periods} 节 · {formatRelativeTime(quote.createdAt)}
                             <span className="ms-2">发布人 {quote.author.displayName}</span>
@@ -330,13 +320,12 @@ export default async function SubstitutePage({
                             {formatSubstitutePrice(quote.priceCents)}
                             <span className="ms-1 text-xs font-normal text-foreground-subtle">/ 节</span>
                           </p>
-                          <Link
-                            href={`/post/${quote.slug}`}
-                            prefetch={false}
+                          <SubstitutePostLink
+                            slug={quote.slug}
                             className="text-xs font-medium text-primary hover:underline sm:hidden"
                           >
                             查看详情 →
-                          </Link>
+                          </SubstitutePostLink>
                         </div>
                       </article>
                     ))}
@@ -352,7 +341,6 @@ export default async function SubstitutePage({
               initialSide={side}
               initialSlotId={selectedSlot?.id}
               myQuotes={myQuotes}
-              loginReturnTo={loginReturnTo}
               bookDepth={bookDepth}
             />
           }

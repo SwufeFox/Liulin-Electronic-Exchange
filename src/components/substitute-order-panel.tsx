@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useActionState, useMemo, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@appica/ui-react/alert";
 import { Badge } from "@appica/ui-react/badge";
@@ -37,6 +37,15 @@ import {
 } from "@/lib/substitute";
 import type { SubstituteQuote } from "@/server/substitute";
 import { cn } from "@/lib/cn";
+import { postHref } from "@/lib/post-links";
+import { substituteHref } from "@/lib/substitute-query";
+
+function priceError(value: string): string | undefined {
+  if (!value.trim()) return "请输入每节报酬，0 元也可以。";
+  if (value.trim().startsWith("-")) return "每节报酬不能为负数，请输入 0–1000 的整数。";
+  if (!/^\d+$/.test(value.trim())) return "每节报酬只接受整数元，不支持小数，请输入 0–1000 的整数。";
+  if (Number(value) > 1000) return "每节报酬不能超过 1000 元。";
+}
 
 type PanelUser = {
   id: string;
@@ -83,7 +92,6 @@ export function SubstituteOrderPanel({
   initialSlotId,
   myQuotes = [],
   bookDepth = {},
-  loginReturnTo,
 }: {
   user: PanelUser;
   date: string;
@@ -91,50 +99,23 @@ export function SubstituteOrderPanel({
   initialSlotId?: string;
   myQuotes?: SubstituteQuote[];
   bookDepth?: SubstituteBookDepth;
-  loginReturnTo: string;
 }) {
   const router = useRouter();
-  const [side, setSide] = useState<SubSide>(initialSide);
-  const [slotId, setSlotId] = useState<string>(
-    SLOTS.some((slot) => slot.id === initialSlotId) ? (initialSlotId as string) : (SLOTS[0]?.id ?? ""),
-  );
-  const [priceYuan, setPriceYuan] = useState<number>(0);
-
-  // 服务端数据（选中时段/方向）通过 props 传入；当同一组件实例的这些
-  // props 变化时（切换交易日或盘口筛选），在 render 期间直接调整
-  // state —— React 官方推荐的 props→state 同步方式，等价于旧版
-  // getDerivedStateFromProps，不会触发「effect 内 setState」告警。
-  const [prevInitialSlotId, setPrevInitialSlotId] = useState(initialSlotId);
-  if (prevInitialSlotId !== initialSlotId) {
-    setPrevInitialSlotId(initialSlotId);
-    if (initialSlotId && SLOTS.some((slot) => slot.id === initialSlotId)) {
-      setSlotId(initialSlotId);
-    }
-  }
-
-  const [prevInitialSide, setPrevInitialSide] = useState(initialSide);
-  if (prevInitialSide !== initialSide) {
-    setPrevInitialSide(initialSide);
-    setSide(initialSide);
-  }
-
-  const [state, formAction, pending] = useActionState<SubstituteState, FormData>(
-    async (_state, formData) => {
-      const result = await createSubstituteAction({}, formData);
-      if (result.ok) {
-        router.refresh();
-      }
-      return result;
-    },
-    {},
-  );
-
-  const priceCents = useMemo(
-    () => Math.max(0, Math.round((Number(priceYuan) || 0) * 100)),
-    [priceYuan],
-  );
+  const searchParams = useSearchParams();
+  const query = { date, ...Object.fromEntries(searchParams) };
+  const currentSide = searchParams.get("side") ?? initialSide;
+  const side: SubSide = currentSide === "TAKE" ? "TAKE" : "SEEK";
+  const currentSlotId = searchParams.get("slot") ?? initialSlotId;
+  const slotId = SLOTS.find((slot) => slot.id === currentSlotId)?.id ?? SLOTS[0]?.id ?? "";
+  const [priceYuan, setPriceYuan] = useState("0");
+  const [priceTouched, setPriceTouched] = useState(false);
+  const invalidPrice = priceError(priceYuan);
+  const [state, formAction, pending] = useActionState<SubstituteState, FormData>(createSubstituteAction, {});
+  const [withdrawState, withdrawAction, withdrawing] = useActionState<SubstituteState, FormData>(withdrawSubstituteAction, {});
+  const priceCents = invalidPrice ? null : Number(priceYuan) * 100;
   const selectedSlot = SLOTS.find((slot) => slot.id === slotId);
-  const totalYuan = (Number(priceYuan) || 0) * (selectedSlot?.periods ?? 0);
+  const totalYuan = priceCents === null ? null : priceCents / 100 * (selectedSlot?.periods ?? 0);
+  const loginReturnTo = substituteHref(query, { side, slot: slotId, view: "order" });
   const meta = SUB_SIDE_META[side];
   const sideTone = side === "SEEK" ? "text-info" : "text-warning";
 
@@ -144,7 +125,7 @@ export function SubstituteOrderPanel({
   const opposingCount = opposingSide?.count ?? 0;
 
   const canTakeOrder = useMemo(() => {
-    if (opposingBest === null || opposingCount <= 0) return false;
+    if (priceCents === null || opposingBest === null || opposingCount <= 0) return false;
     return canTakeSubstituteOrder(side, priceCents, opposingBest);
   }, [side, priceCents, opposingBest, opposingCount]);
 
@@ -201,7 +182,9 @@ export function SubstituteOrderPanel({
           value={[side]}
           onValueChange={(value) => {
             const next = value[0];
-            if (next === "SEEK" || next === "TAKE") setSide(next);
+            if (next === "SEEK" || next === "TAKE") {
+              router.push(substituteHref(query, { side: next }), { scroll: false });
+            }
           }}
           className="mt-4 grid w-full grid-cols-2 rounded-lg border border-border bg-background-muted p-1"
         >
@@ -219,14 +202,25 @@ export function SubstituteOrderPanel({
           ))}
         </ToggleGroup>
  
-        <Form action={formAction} className="mt-4 space-y-4">
+        <Form
+          action={formAction}
+          className="mt-4 space-y-4"
+          onSubmit={(event) => {
+            setPriceTouched(true);
+            if (invalidPrice) {
+              event.preventDefault();
+              event.currentTarget.querySelector<HTMLInputElement>('input[name="priceYuan"]')?.focus();
+            }
+          }}
+        >
           <input type="hidden" name="side" value={side} />
           <input type="hidden" name="date" value={date} />
-          <input type="hidden" name="priceCents" value={String(priceCents)} />
 
           <Field name="slotId">
             <FieldLabel>代课时段</FieldLabel>
-            <Select items={SLOT_ITEMS} value={slotId} onValueChange={(value) => setSlotId(String(value))}>
+            <Select items={SLOT_ITEMS} value={slotId} onValueChange={(value) => {
+              if (value) router.push(substituteHref(query, { slot: String(value) }), { scroll: false });
+            }}>
               <SelectTrigger className="h-10">
                 <SelectValue />
               </SelectTrigger>
@@ -250,15 +244,19 @@ export function SubstituteOrderPanel({
                   className="h-10 min-w-0"
                   inputProps={{
                     name: "priceYuan",
-                    type: "number",
-                    min: 0,
-                    step: 1,
-                    value: String(priceYuan),
-                    onChange: (event) => setPriceYuan(Number(event.target.value)),
+                    type: "text",
+                    inputMode: "decimal",
+                    value: priceYuan,
+                    "aria-invalid": priceTouched && Boolean(invalidPrice),
+                    "aria-describedby": "substitute-price-rule substitute-price-error",
+                    onChange: (event) => setPriceYuan(event.target.value),
+                    onBlur: () => setPriceTouched(true),
                   }}
                 />
                 <span className="flex h-10 shrink-0 items-center rounded-lg border border-border bg-background-muted px-3 text-xs text-foreground-muted">元／节</span>
               </div>
+              <FieldDescription id="substitute-price-rule" className="text-[11px]">只接受 0–1000 的整数元，允许 0 元。</FieldDescription>
+              <p id="substitute-price-error" role="alert" className="text-xs text-error">{priceTouched ? invalidPrice : undefined}</p>
             </Field>
 
             <Field name="stock">
@@ -269,8 +267,8 @@ export function SubstituteOrderPanel({
 
           <div className="space-y-2">
             <div className="rounded-lg bg-background-muted px-3 py-2 text-xs text-foreground-muted">
-              {selectedSlot ? `${selectedSlot.periods} 节 × ${priceYuan || 0} 元／节` : "请选择时段"}
-              <span className="float-right font-semibold tabular text-foreground-strong">总报酬 ¥{totalYuan}</span>
+              {selectedSlot && totalYuan !== null ? `${selectedSlot.periods} 节 × ${priceYuan} 元／节` : "请输入有效的整数报价"}
+              <span className="float-right font-semibold tabular text-foreground-strong">总报酬 {totalYuan === null ? "—" : `¥${totalYuan}`}</span>
             </div>
 
             {canTakeOrder && opposingSummary ? (
@@ -316,7 +314,7 @@ export function SubstituteOrderPanel({
             <Alert variant="success" className="p-3">
               <AlertTitle className="text-xs">报价已登记</AlertTitle>
               <AlertDescription className="text-xs">
-                <Link href={`/post/${state.slug}`} prefetch={false} className="font-medium text-primary underline">查看挂牌</Link>
+                <Link href={`${postHref({ slug: state.slug })}?${new URLSearchParams({ next: loginReturnTo })}`} prefetch={false} className="font-medium text-primary underline">查看挂牌</Link>
               </AlertDescription>
             </Alert>
           ) : null}
@@ -328,12 +326,22 @@ export function SubstituteOrderPanel({
         </Form>
       </section>
 
-      {myQuotes.length > 0 ? (
-        <section className="border-y border-border bg-background-subtle px-3 py-3">
+      <section className="border-y border-border bg-background-subtle px-3 py-3" aria-label="我的当日挂单">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-foreground-strong">我的当日挂单</h3>
             <span className="text-xs tabular text-foreground-subtle">{myQuotes.length} 笔</span>
           </div>
+          {withdrawState.ok ? (
+            <Alert variant="success" layout="inline" className="mt-3 p-3" role="status">
+              <AlertDescription className="text-xs">报价已下架，已从我的当日挂单移除。</AlertDescription>
+            </Alert>
+          ) : null}
+          {withdrawState.error ? (
+            <Alert variant="error" layout="inline" className="mt-3 p-3" role="alert">
+              <AlertDescription className="text-xs">{withdrawState.error}</AlertDescription>
+            </Alert>
+          ) : null}
+          {myQuotes.length === 0 ? <p className="mt-3 text-xs text-foreground-subtle">当日暂无在场挂单。</p> : null}
           <ul className="mt-2 divide-y divide-border">
             {myQuotes.map((quote) => (
               <li key={quote.id} className="py-2">
@@ -341,33 +349,25 @@ export function SubstituteOrderPanel({
                   <span>{SUB_SIDE_META[quote.side].label} · {quote.slot.sessionLabel}{quote.slot.start}-{quote.slot.end} 节</span>
                   <span className="font-semibold tabular">{formatSubstitutePrice(quote.priceCents)} / 节</span>
                 </div>
-                <WithdrawForm postId={quote.id} />
+                <Form
+                  action={withdrawAction}
+                  className="mt-2"
+                  onSubmit={(event) => {
+                    if (!window.confirm(`确认下架这条${SUB_SIDE_META[quote.side].label}报价？\n${quote.slot.sessionLabel}第 ${quote.slot.start}-${quote.slot.end} 节 · ${formatSubstitutePrice(quote.priceCents)} / 节`)) {
+                      event.preventDefault();
+                    }
+                  }}
+                >
+                  <input type="hidden" name="postId" value={quote.id} />
+                  <Button type="submit" variant="ghost" size="sm" disabled={withdrawing}>
+                    {withdrawing ? "下架中…" : "下架这条报价"}
+                  </Button>
+                </Form>
               </li>
             ))}
           </ul>
         </section>
-      ) : null}
     </div>
   );
 }
 
-function WithdrawForm({ postId }: { postId: string }) {
-  const [state, formAction, pending] = useActionState<SubstituteState, FormData>(
-    withdrawSubstituteAction,
-    {},
-  );
-
-  if (state.ok) {
-    return <p className="mt-2 text-[11px] text-success">已下架。</p>;
-  }
-
-  return (
-    <Form action={formAction} className="mt-2 flex items-center gap-2">
-      <input type="hidden" name="postId" value={postId} />
-      <Button type="submit" variant="ghost" size="sm" disabled={pending}>
-        {pending ? "下架中…" : "下架这条报价"}
-      </Button>
-      {state.error ? <span className="text-[11px] text-error">{state.error}</span> : null}
-    </Form>
-  );
-}

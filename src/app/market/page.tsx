@@ -74,6 +74,8 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
     query.kind === "RESOURCE" ? getCategoriesWithCounts() : Promise.resolve([]),
   ]);
   const hasQuery = Boolean(query.q || query.kind || query.category || query.course || query.tag);
+  const categoryName = categories.find((category) => category.slug === query.category)?.name
+    ?? result.posts.find((post) => post.category?.slug === query.category)?.category?.name;
   const pinnedPost = result.posts.find((p) => p.pinned);
   const regularPosts = result.posts
     .filter((p) => !p.pinned)
@@ -101,6 +103,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
           <SearchForm
             action={MARKET_PATH}
             defaultValue={query.q}
+            hiddenParams={params}
             placeholder="搜索资料、闲置、需求"
             minimal
           />
@@ -144,7 +147,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
       {/* 活跃过滤条件（如果有） */}
       {hasQuery ? (
         <div className="pt-2.5">
-          <ActiveFilters query={query} basePath={MARKET_PATH} />
+          <ActiveFilters query={query} categoryName={categoryName} basePath={MARKET_PATH} />
         </div>
       ) : null}
 
