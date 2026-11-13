@@ -45,4 +45,11 @@ describe("draftCounterpartyNotice", () => {
     expect(reply?.userId).toBe("buyer");
     expect(reply?.body).toContain("明天下午图书馆见面");
   });
+
+  test("a completion confirmation does not claim the order is already complete", () => {
+    const notice = draftCounterpartyNotice({ ...base, event: "completion-confirmed" });
+    expect(notice?.kind).toBe("ORDER_COMPLETION_CONFIRMED");
+    expect(notice?.title).toBe("对方确认了交易完成");
+    expect(notice?.body).toContain("双方确认状态");
+  });
 });

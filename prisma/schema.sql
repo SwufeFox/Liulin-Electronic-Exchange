@@ -299,6 +299,8 @@ CREATE TABLE IF NOT EXISTS "Order" (
   "remark" TEXT,
   "cancelReason" TEXT,
   "acceptedAt" DATETIME,
+  "buyerCompletedAt" DATETIME,
+  "sellerCompletedAt" DATETIME,
   "completedAt" DATETIME,
   "cancelledAt" DATETIME,
   "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

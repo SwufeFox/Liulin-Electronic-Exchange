@@ -448,7 +448,7 @@ model Order {
   shippingFeeCents Int @default(0)
   totalCents      Int
 
-  // PENDING 待卖家确认 | ACCEPTED 交易中 | COMPLETED 已完成 | CANCELLED 已取消
+  // PENDING 待卖家确认 | ACCEPTED 交易中 | COMPLETED 买卖双方分别确认后完成 | CANCELLED 已取消
   status       String @default("PENDING")
   deliveryType String? // DOWNLOAD | MEETUP | EXPRESS | ONLINE
   contact      String?
@@ -456,9 +456,11 @@ model Order {
   remark       String?
   cancelReason String?
 
-  acceptedAt  DateTime?
-  completedAt DateTime?
-  cancelledAt DateTime?
+  acceptedAt         DateTime?
+  buyerCompletedAt   DateTime?
+  sellerCompletedAt  DateTime?
+  completedAt        DateTime?
+  cancelledAt        DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

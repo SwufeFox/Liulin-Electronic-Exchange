@@ -7,7 +7,7 @@ export const NOTICE_KINDS = [
   "SUBSTITUTE_TAKEN",
   "ORDER_PLACED",
   "ORDER_ACCEPTED",
-  "ORDER_COMPLETED",
+  "ORDER_COMPLETION_CONFIRMED",
   "ORDER_CANCELLED",
   "ORDER_MESSAGE",
   "ORDER_REVIEW",
@@ -15,7 +15,13 @@ export const NOTICE_KINDS = [
 
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
-export type NoticeEvent = "placed" | "accepted" | "completed" | "cancelled" | "message" | "review";
+export type NoticeEvent =
+  | "placed"
+  | "accepted"
+  | "completion-confirmed"
+  | "cancelled"
+  | "message"
+  | "review";
 
 export type NoticeDraft = {
   userId: string;
@@ -73,12 +79,12 @@ export function draftCounterpartyNotice(input: CounterpartyNoticeInput): NoticeD
         body: `${actor} 确认了「${title}」，可以按约定交付了。`,
         href,
       };
-    case "completed":
+    case "completion-confirmed":
       return {
         userId: input.recipientId,
-        kind: "ORDER_COMPLETED",
-        title: "对方标记完成",
-        body: `${actor} 把「${title}」标成已完成。`,
+        kind: "ORDER_COMPLETION_CONFIRMED",
+        title: "对方确认了交易完成",
+        body: `${actor} 已确认「${title}」交易完成，请查看订单页的双方确认状态。`,
         href,
       };
     case "cancelled": {

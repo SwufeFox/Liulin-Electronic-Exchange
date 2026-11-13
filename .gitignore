@@ -6,6 +6,7 @@
 # next.js
 /.next/
 /.next-debug/
+/.next-ux-temp/
 /out/
 next-env.d.ts
 

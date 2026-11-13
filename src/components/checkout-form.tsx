@@ -6,7 +6,7 @@ import { Alert, AlertDescription } from "@appica/ui-react/alert";
 import { Button } from "@appica/ui-react/button";
 import { Card } from "@appica/ui-react/card";
 import { Form } from "@appica/ui-react/form";
-import { Field, FieldLabel } from "@appica/ui-react/field";
+import { Field, FieldDescription, FieldLabel } from "@appica/ui-react/field";
 import { Input } from "@appica/ui-react/input";
 import {
   Select,
@@ -168,6 +168,9 @@ export function CheckoutForm({
             <Field name="address">
               <FieldLabel>收货地址</FieldLabel>
               <Textarea name="address" rows={2} placeholder="请输入收货地址" />
+              <FieldDescription>
+                提交订单后，挂牌方可立即在订单详情中看到此地址；订单仅买卖双方可见。
+              </FieldDescription>
             </Field>
           ) : null}
         </Card>

@@ -64,7 +64,7 @@ const orderListInclude = {
 export type OrderListEntry = Prisma.OrderGetPayload<{ include: typeof orderListInclude }>;
 
 export type TradeResult =
-  | { ok: true; orderId?: string; orderNo?: string }
+  | { ok: true; orderId?: string; orderNo?: string; message?: string }
   | { ok: false; error: string };
 
 function makeOrderNo() {
@@ -296,7 +296,7 @@ export async function acceptOrderForSeller(
   return { ok: true, orderId: order.id, orderNo: order.orderNo };
 }
 
-/** 完成交易：交易中的订单，买卖双方都可以标记完成。 */
+/** 只有买家与卖家都确认后，订单才进入已完成。 */
 export async function completeOrder(orderId: string, userId: string): Promise<TradeResult> {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
@@ -305,6 +305,8 @@ export async function completeOrder(orderId: string, userId: string): Promise<Tr
       orderNo: true,
       buyerId: true,
       sellerId: true,
+      buyerCompletedAt: true,
+      sellerCompletedAt: true,
       postId: true,
       status: true,
       title: true,
@@ -316,28 +318,56 @@ export async function completeOrder(orderId: string, userId: string): Promise<Tr
     return { ok: false, error: "订单不存在或无权操作。" };
   }
   if (order.status !== "ACCEPTED") {
-    return { ok: false, error: "只有交易中的订单可以标记完成。" };
+    return { ok: false, error: "只有交易中的订单可以确认完成。" };
+  }
+  if (
+    (order.buyerId === userId && order.buyerCompletedAt) ||
+    (order.sellerId === userId && order.sellerCompletedAt)
+  ) {
+    return { ok: false, error: "你已确认完成，请等待对方确认。" };
   }
 
   const now = new Date().toISOString();
   const statements = [
     {
-      sql: `UPDATE "Order" SET "status" = 'COMPLETED', "completedAt" = ?, "updatedAt" = ?
+      sql: `UPDATE "Order" SET
+              "buyerCompletedAt" = CASE WHEN "buyerId" = ? THEN ? ELSE "buyerCompletedAt" END,
+              "sellerCompletedAt" = CASE WHEN "sellerId" = ? THEN ? ELSE "sellerCompletedAt" END,
+              "status" = CASE
+                WHEN ("buyerId" = ? AND "sellerCompletedAt" IS NOT NULL)
+                  OR ("sellerId" = ? AND "buyerCompletedAt" IS NOT NULL)
+                THEN 'COMPLETED' ELSE "status" END,
+              "completedAt" = CASE
+                WHEN ("buyerId" = ? AND "sellerCompletedAt" IS NOT NULL)
+                  OR ("sellerId" = ? AND "buyerCompletedAt" IS NOT NULL)
+                THEN ? ELSE "completedAt" END,
+              "updatedAt" = ?
             WHERE "id" = ? AND "status" = 'ACCEPTED'
-              AND ("buyerId" = ? OR "sellerId" = ?)` ,
-      params: [now, now, order.id, userId, userId],
+              AND (("buyerId" = ? AND "buyerCompletedAt" IS NULL)
+                OR ("sellerId" = ? AND "sellerCompletedAt" IS NULL))`,
+      params: [
+        userId, now,
+        userId, now,
+        userId, userId,
+        userId, userId, now,
+        now, order.id, userId, userId,
+      ],
     },
     ...(order.postId
       ? [{
           sql: `UPDATE "Post" SET "salesCount" = "salesCount" + 1, "updatedAt" = ?
-                WHERE "id" = ? AND changes() = 1`,
-          params: [now, order.postId],
+                WHERE "id" = ? AND changes() = 1
+                  AND EXISTS (
+                    SELECT 1 FROM "Order"
+                    WHERE "id" = ? AND "status" = 'COMPLETED' AND "completedAt" = ?
+                  )`,
+          params: [now, order.postId, order.id, now],
         }]
       : []),
   ];
-  const completed = (await runAtomicSqlBatch(statements))[0] > 0;
-  if (!completed) {
-    return { ok: false, error: "订单状态已变化，请刷新后重试。" };
+  const confirmed = (await runAtomicSqlBatch(statements))[0] > 0;
+  if (!confirmed) {
+    return { ok: false, error: "订单状态已变化或你已确认，请刷新后查看。" };
   }
 
   const recipientId = order.buyerId === userId ? order.sellerId : order.buyerId;
@@ -347,9 +377,14 @@ export async function completeOrder(orderId: string, userId: string): Promise<Tr
     orderId: order.id,
     title: order.title,
     listingKind: order.kind,
-    event: "completed",
+    event: "completion-confirmed",
   });
-  return { ok: true, orderId: order.id, orderNo: order.orderNo };
+  return {
+    ok: true,
+    orderId: order.id,
+    orderNo: order.orderNo,
+    message: "完成确认已登记，订单状态已更新。",
+  };
 }
 
 /** 取消订单：待确认状态下，买家可以取消、卖家可以拒绝。 */

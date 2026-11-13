@@ -1,13 +1,14 @@
 /**
  * 订单待办判定。
  *
- * 只标记「轮到当前用户动手」的状态：卖家待确认、交易中可完成、买家待评价，
- * 以及对方发了最后一条留言、等你回复的情况。对方正在等待时不算待办。
+ * 只标记轮到当前用户动手的确认、留言或评价；已确认完成的一方等待对方时不算待办。
  */
 export type OrderAttentionInput = {
   buyerId: string;
   sellerId: string;
   status: string;
+  buyerCompleted: boolean;
+  sellerCompleted: boolean;
   hasReview: boolean;
   /** 最后一条留言的发送者；没有留言时为 null。 */
   lastMessageSenderId: string | null;
@@ -19,9 +20,12 @@ export function orderAttentionFor(
 ): { needsAction: boolean; awaitingReply: boolean } {
   const isBuyer = order.buyerId === userId;
   const isSeller = order.sellerId === userId;
+  const needsCompletionConfirmation =
+    order.status === "ACCEPTED" &&
+    ((isBuyer && !order.buyerCompleted) || (isSeller && !order.sellerCompleted));
   const needsAction =
     (isSeller && order.status === "PENDING") ||
-    order.status === "ACCEPTED" ||
+    needsCompletionConfirmation ||
     (isBuyer && order.status === "COMPLETED" && !order.hasReview);
   const inProgress = order.status === "PENDING" || order.status === "ACCEPTED";
   const awaitingReply =

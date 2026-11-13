@@ -42,20 +42,36 @@ export default async function OrdersPage({
   const query = toQuery(await searchParams);
   const role = query.role === "seller" ? "seller" : "buyer";
   const statusFilter = query.status || "";
+  const attentionFilter = query.attention === "1";
 
   const allOrders = await listOrdersForUser(user.id, role);
+  const getAttention = (order: (typeof allOrders)[number]) =>
+    orderAttentionFor(
+      {
+        buyerId: order.buyerId,
+        sellerId: order.sellerId,
+        status: order.status,
+        buyerCompleted: Boolean(order.buyerCompletedAt),
+        sellerCompleted: Boolean(order.sellerCompletedAt),
+        hasReview: Boolean(order.review),
+        lastMessageSenderId: order.messages[0]?.senderId ?? null,
+      },
+      user.id,
+    );
 
   const orders = allOrders.filter((order) => {
-    if (statusFilter === "pending") {
-      return ["PENDING", "ACCEPTED"].includes(order.status);
-    }
-    if (statusFilter === "completed") {
-      return order.status === "COMPLETED";
-    }
-    if (statusFilter === "cancelled") {
-      return order.status === "CANCELLED";
-    }
-    return true;
+    const matchesStatus =
+      statusFilter === "pending"
+        ? ["PENDING", "ACCEPTED"].includes(order.status)
+        : statusFilter === "completed"
+          ? order.status === "COMPLETED"
+          : statusFilter === "cancelled"
+            ? order.status === "CANCELLED"
+            : true;
+    if (!matchesStatus) return false;
+    if (!attentionFilter) return true;
+    const { needsAction, awaitingReply } = getAttention(order);
+    return needsAction || awaitingReply;
   });
 
   return (
@@ -76,7 +92,7 @@ export default async function OrdersPage({
             return (
               <Link
                 key={tab.key}
-                href={`/orders?role=${tab.key}${statusFilter ? `&status=${statusFilter}` : ""}`}
+                href={`/orders?role=${tab.key}${statusFilter ? `&status=${statusFilter}` : ""}${attentionFilter ? "&attention=1" : ""}`}
                 prefetch={false}
                 className={cn(
                   "flex h-9 items-center justify-center rounded-lg px-4 text-xs font-semibold transition-all",
@@ -93,16 +109,22 @@ export default async function OrdersPage({
 
         <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1 -my-1 -mx-4 px-4 sm:mx-0 sm:px-0 w-full sm:w-auto text-xs">
           {[
+            { key: "attention", label: "待我处理" },
             { key: "", label: "全部" },
             { key: "pending", label: "进行中" },
             { key: "completed", label: "已完成" },
             { key: "cancelled", label: "已取消" },
           ].map((tab) => {
-            const active = statusFilter === tab.key;
+            const active = tab.key === "attention"
+              ? attentionFilter
+              : !attentionFilter && statusFilter === tab.key;
+            const href = tab.key === "attention"
+              ? `/orders?role=${role}&attention=1`
+              : `/orders?role=${role}${tab.key ? `&status=${tab.key}` : ""}`;
             return (
               <Link
-                key={tab.key}
-                href={`/orders?role=${role}${tab.key ? `&status=${tab.key}` : ""}`}
+                key={tab.key || "all"}
+                href={href}
                 prefetch={false}
                 className={cn(
                   "shrink-0 flex h-8 items-center rounded-full px-3 text-xs transition-colors",
@@ -121,19 +143,23 @@ export default async function OrdersPage({
       {orders.length === 0 ? (
         <div className="mt-8">
           <EmptyState
-            title={role === "buyer" ? "还没有相关的买入订单" : "还没有相关的卖出订单"}
+            title={attentionFilter ? "当前没有待处理事项" : role === "buyer" ? "还没有相关的买入订单" : "还没有相关的卖出订单"}
             description={
-              role === "buyer"
-                ? "去市集大厅逛逛，找到心仪的资料或闲置后即可下单申请。"
-                : "发布一条挂牌，等待同校同学联系或下单。"
+              attentionFilter
+                ? "需要确认订单或回复留言时，会显示在这里。"
+                : role === "buyer"
+                  ? "去市集大厅逛逛，找到心仪的资料或闲置后即可下单申请。"
+                  : "发布一条挂牌，等待同校同学联系或下单。"
             }
             actions={
-              role === "buyer"
-                ? [
-                    { href: MARKET_PATH, label: "逛市集", variant: "primary" },
-                    { href: "/publish", label: "发布挂牌" },
-                  ]
-                : [{ href: "/publish", label: "发布挂牌", variant: "primary" }]
+              attentionFilter
+                ? [{ href: `/orders?role=${role}`, label: "查看全部订单", variant: "primary" }]
+                : role === "buyer"
+                  ? [
+                      { href: MARKET_PATH, label: "逛市集", variant: "primary" },
+                      { href: "/publish", label: "发布挂牌" },
+                    ]
+                  : [{ href: "/publish", label: "发布挂牌", variant: "primary" }]
             }
           />
         </div>
@@ -143,16 +169,19 @@ export default async function OrdersPage({
             const status =
               ORDER_STATUS_META[order.status as OrderStatus] ?? ORDER_STATUS_META.PENDING;
             const counterparty = role === "buyer" ? order.seller : order.buyer;
-            const { needsAction, awaitingReply } = orderAttentionFor(
-              {
-                buyerId: order.buyerId,
-                sellerId: order.sellerId,
-                status: order.status,
-                hasReview: Boolean(order.review),
-                lastMessageSenderId: order.messages[0]?.senderId ?? null,
-              },
-              user.id,
-            );
+            const { needsAction, awaitingReply } = getAttention(order);
+            const ownConfirmed = role === "buyer"
+              ? Boolean(order.buyerCompletedAt)
+              : Boolean(order.sellerCompletedAt);
+            const otherConfirmed = role === "buyer"
+              ? Boolean(order.sellerCompletedAt)
+              : Boolean(order.buyerCompletedAt);
+            const completionStatus =
+              order.status === "ACCEPTED" && (ownConfirmed || otherConfirmed)
+                ? ownConfirmed
+                  ? "你已确认，等对方确认"
+                  : "对方已确认，等你确认"
+                : null;
             return (
               <Card
                 key={order.id}
@@ -167,6 +196,9 @@ export default async function OrdersPage({
                       <Badge variant={TONE[status.tone] ?? "soft"} size="xs" className="font-medium">
                         {status.label}
                       </Badge>
+                      {completionStatus ? (
+                        <span className="text-[11px] text-foreground-subtle">{completionStatus}</span>
+                      ) : null}
                       {needsAction || awaitingReply ? (
                         <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-error-emphasis">
                           <span className="size-2 rounded-full bg-error" aria-label="有待处理操作" />

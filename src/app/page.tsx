@@ -32,6 +32,8 @@ const FEED_TABS = [
   { key: "all", label: "全部动态", href: "/" },
   { key: "goods", label: "闲置出清", href: "/?tab=goods" },
   { key: "resource", label: "学习资料", href: "/?tab=resource" },
+  { key: "wanted", label: "求购需求", href: "/?tab=wanted" },
+  { key: "experience", label: "经验分享", href: "/?tab=experience" },
   { key: "substitute", label: "代课互助", href: "/?tab=substitute" },
 ];
 
@@ -91,17 +93,19 @@ export default async function HomePage({
   const rawTab = params.tab;
   const activeTab = Array.isArray(rawTab) ? rawTab[0] : rawTab ?? "all";
 
+  const feedKind =
+    activeTab === "goods" ? "GOODS" :
+    activeTab === "resource" ? "RESOURCE" :
+    activeTab === "wanted" ? "WANTED" :
+    activeTab === "experience" ? "EXPERIENCE" : undefined;
+
   const [posts, substituteQuotes] = await Promise.all([
     activeTab === "substitute"
       ? Promise.resolve([])
-      : listFeedPosts({
-          kind: activeTab === "goods" ? "GOODS" : activeTab === "resource" ? "RESOURCE" : undefined,
-          limit: activeTab === "all" ? 10 : 16,
-          sort: "latest",
-        }),
-    activeTab === "goods" || activeTab === "resource"
-      ? Promise.resolve([] as SubstituteQuote[])
-      : listRecentSubstituteQuotes(todaySubstituteDate(), activeTab === "substitute" ? 16 : 4),
+      : listFeedPosts({ kind: feedKind, limit: activeTab === "all" ? 10 : 16, sort: "latest" }),
+    activeTab === "all" || activeTab === "substitute"
+      ? listRecentSubstituteQuotes(todaySubstituteDate(), activeTab === "substitute" ? 16 : 4)
+      : Promise.resolve([] as SubstituteQuote[]),
   ]);
 
   const hasContent = posts.length > 0 || substituteQuotes.length > 0;
@@ -253,7 +257,7 @@ export default async function HomePage({
                 {activeTab === "all" && substituteQuotes.length > 0 ? (
                   <div className="mb-3 flex items-center justify-between">
                     <span className="text-xs font-bold tracking-wider uppercase text-foreground-subtle font-mono">
-                      最新资料与闲置
+                      最新市集挂牌
                     </span>
                     <Link
                       href="/market"
@@ -274,7 +278,11 @@ export default async function HomePage({
 
             <div className="pt-6 text-center">
               <Link
-                href={activeTab === "substitute" ? "/substitute" : "/market"}
+                href={activeTab === "substitute"
+                  ? "/substitute"
+                  : feedKind
+                    ? `/market?kind=${feedKind}`
+                    : "/market"}
                 prefetch={false}
                 className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background-subtle px-5 py-2 text-xs font-medium text-foreground-muted hover:border-primary hover:text-primary transition-all shadow-2xs"
               >

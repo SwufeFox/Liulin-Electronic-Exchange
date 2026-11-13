@@ -22,7 +22,7 @@ const RATING_LABEL: Record<number, string> = {
 /**
  * 订单操作区（不做支付）。
  *
- * 状态流转：待卖家确认 → 交易中 → 已完成；待确认阶段双方都可以取消。
+ * 状态流转：待卖家确认 → 交易中 → 买卖双方分别确认后完成；待确认阶段双方都可以取消。
  */
 export function OrderActions({
   orderId,
@@ -30,29 +30,50 @@ export function OrderActions({
   isBuyer,
   isSeller,
   hasReview,
+  buyerCompleted,
+  sellerCompleted,
 }: {
   orderId: string;
   status: string;
   isBuyer: boolean;
   isSeller: boolean;
   hasReview: boolean;
+  buyerCompleted: boolean;
+  sellerCompleted: boolean;
 }) {
   const [state, formAction, pending] = useActionState<TradeState, FormData>(orderAction, {});
   const [rating, setRating] = useState(5);
 
+  const hasConfirmedCompletion = isBuyer ? buyerCompleted : sellerCompleted;
+  const otherPartyConfirmed = isBuyer ? sellerCompleted : buyerCompleted;
   const canAccept = isSeller && status === "PENDING";
   const canCancel = status === "PENDING";
-  const canComplete = status === "ACCEPTED";
+  const canComplete = status === "ACCEPTED" && !hasConfirmedCompletion;
   const canReview = isBuyer && status === "COMPLETED" && !hasReview;
   const statusMeta = ORDER_STATUS_META[status as OrderStatus];
+  const completionHint =
+    status !== "ACCEPTED"
+      ? null
+      : hasConfirmedCompletion
+        ? "你已确认交易完成，等待对方确认。"
+        : otherPartyConfirmed
+          ? "对方已确认交易完成；请核对交付与线下结算后再确认。"
+          : "交付与线下结算完成后，请双方分别确认；双方都确认后订单才会完成。";
 
   return (
     <div className="space-y-4">
       <Alert variant="info" layout="inline" className="p-3">
         <AlertDescription className="text-xs leading-5 text-foreground-muted">
           {statusMeta?.hint ?? "订单状态已更新。"} {PAYMENT_DISABLED_NOTE}
+          {completionHint ? <span className="mt-2 block">{completionHint}</span> : null}
         </AlertDescription>
       </Alert>
+
+      {state.message ? (
+        <Alert variant="success" layout="inline" className="p-3">
+          <AlertDescription className="text-xs leading-5">{state.message}</AlertDescription>
+        </Alert>
+      ) : null}
 
       {state.error ? (
         <Alert variant="error" layout="inline" className="p-3">
@@ -77,7 +98,7 @@ export function OrderActions({
               <input type="hidden" name="intent" value="complete" />
               <input type="hidden" name="orderId" value={orderId} />
               <Button type="submit" disabled={pending}>
-                标记交易完成
+                {pending ? "确认中……" : "确认已完成交付与结算"}
               </Button>
             </form>
           ) : null}

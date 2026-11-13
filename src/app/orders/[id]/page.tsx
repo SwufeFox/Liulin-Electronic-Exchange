@@ -133,6 +133,8 @@ export default async function OrderDetailPage({
             isBuyer={isBuyer}
             isSeller={isSeller}
             hasReview={Boolean(order.review)}
+            buyerCompleted={Boolean(order.buyerCompletedAt)}
+            sellerCompleted={Boolean(order.sellerCompletedAt)}
           />
 
           <Card>
@@ -172,7 +174,12 @@ export default async function OrderDetailPage({
             <p className="mt-2 text-sm font-medium text-foreground-strong">{status.label}</p>
             <ul className="mt-3 space-y-1.5 text-xs leading-4 text-foreground-subtle">
               <li>下单：{formatDateTime(order.createdAt)}</li>
-              {order.acceptedAt ? <li>卖家确认：{formatDateTime(order.acceptedAt)}</li> : null}
+              {order.status === "ACCEPTED" || order.buyerCompletedAt || order.sellerCompletedAt ? (
+                <>
+                  <li>买家确认完成：{order.buyerCompletedAt ? formatDateTime(order.buyerCompletedAt) : "待确认"}</li>
+                  <li>卖家确认完成：{order.sellerCompletedAt ? formatDateTime(order.sellerCompletedAt) : "待确认"}</li>
+                </>
+              ) : null}
               {order.completedAt ? <li>完成：{formatDateTime(order.completedAt)}</li> : null}
               {order.cancelledAt ? <li>取消：{formatDateTime(order.cancelledAt)}</li> : null}
             </ul>

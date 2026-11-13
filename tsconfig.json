@@ -17,7 +17,9 @@
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "jsx": "react-jsx",
-    "types": ["bun-types"],
+    "types": [
+      "bun-types"
+    ],
     "incremental": true,
     "plugins": [
       {
@@ -37,7 +39,9 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     ".next-debug/types/**/*.ts",
-    ".next-debug/dev/types/**/*.ts"
+    ".next-debug/dev/types/**/*.ts",
+    ".next-ux-temp/types/**/*.ts",
+    ".next-ux-temp/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

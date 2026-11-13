@@ -360,8 +360,8 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
                     {licenseMeta.hint}
                   </p>
                 </div>
-                <Badge variant="success" size="sm">
-                  作者已声明授权状态
+                <Badge variant={post.license === "UNKNOWN" ? "warning" : "success"} size="sm">
+                  {post.license === "UNKNOWN" ? "授权状态未确认" : "作者已声明授权状态"}
                 </Badge>
               </div>
               {post.license === "UNKNOWN" ? (
@@ -500,7 +500,7 @@ export async function PostDetailView({ slug: rawSlug }: { slug: string }) {
                   <span className="rounded border border-primary/20 bg-primary-subtle px-1.5 py-0.5 text-[10px] font-medium text-primary-strong">
                     经验值 {formatCount(post.author.contribution)}
                   </span>
-                  <span>在校同学</span>
+                  <span>LLeeX 用户</span>
                 </span>
               </span>
             </Link>

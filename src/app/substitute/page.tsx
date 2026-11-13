@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Fragment } from "react";
 import {
@@ -53,11 +52,6 @@ function resolveSide(raw: string | undefined): SubSide {
   return raw === "TAKE" ? "TAKE" : "SEEK";
 }
 
-function tradingDayHref(date: string, side: SubSide): string {
-  const params = new URLSearchParams({ date, side });
-  return `/substitute?${params.toString()}`;
-}
-
 function toneOf(side: SubSide): string {
   return side === "SEEK" ? "text-warning" : "text-success";
 }
@@ -79,11 +73,17 @@ export default async function SubstitutePage({
   const onlyQuoted = query.onlyQuoted === "1";
 
   const user = await getCurrentUser();
-  if (!user) redirect(`/login?next=${encodeURIComponent(tradingDayHref(date, side))}`);
+  const loginReturnTo = `/substitute?${new URLSearchParams({
+    date,
+    side,
+    ...(selectedSlot ? { slot: selectedSlot.id } : {}),
+    ...(filterSide ? { filterSide } : {}),
+    ...(onlyQuoted ? { onlyQuoted: "1" } : {}),
+  }).toString()}`;
   const [book, index, myQuotes] = await Promise.all([
     getSubstituteBook(date),
     getSubstituteIndex(date),
-    listSubstituteQuotesByAuthor(user.id, date),
+    user ? listSubstituteQuotesByAuthor(user.id, date) : Promise.resolve([]),
   ]);
 
   const sessionSummaries = getSubstituteSlotSummary();
@@ -352,6 +352,7 @@ export default async function SubstitutePage({
               initialSide={side}
               initialSlotId={selectedSlot?.id}
               myQuotes={myQuotes}
+              loginReturnTo={loginReturnTo}
               bookDepth={bookDepth}
             />
           }

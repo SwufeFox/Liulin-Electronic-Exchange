@@ -759,6 +759,14 @@ async function seedTrades(users: SeedUsers, createdPosts: SeedCreatedPost[]) {
         createdAt,
         updatedAt: createdAt,
         acceptedAt: seed.acceptedDaysAgo !== undefined ? daysAgo(seed.acceptedDaysAgo) : null,
+        buyerCompletedAt:
+          seed.status === "COMPLETED" && seed.completedDaysAgo !== undefined
+            ? daysAgo(seed.completedDaysAgo)
+            : null,
+        sellerCompletedAt:
+          seed.status === "COMPLETED" && seed.completedDaysAgo !== undefined
+            ? daysAgo(seed.completedDaysAgo)
+            : null,
         completedAt:
           seed.completedDaysAgo !== undefined ? daysAgo(seed.completedDaysAgo) : null,
         cancelledAt:

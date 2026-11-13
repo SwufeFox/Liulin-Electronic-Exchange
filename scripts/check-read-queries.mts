@@ -17,6 +17,7 @@ process.env.NODE_ENV = "test";
 const sqlite = new DatabaseSync(databasePath);
 sqlite.exec(readFileSync(new URL("../prisma/worker/migrations/0001_init.sql", import.meta.url), "utf8"));
 sqlite.exec(readFileSync(new URL("../prisma/schema.sql", import.meta.url), "utf8"));
+sqlite.exec(readFileSync(new URL("../prisma/worker/migrations/0005_order_completion_confirmation.sql", import.meta.url), "utf8"));
 const client = new PrismaClient({
   adapter: new NodeSqliteAdapterFactory({ url: `file:${databasePath}` }),
   log: [{ emit: "event", level: "query" }],
@@ -139,28 +140,42 @@ try {
   let expectedSubstitutes = 0;
   let orderNo = 0;
   const insertOrder = sqlite.prepare(`INSERT INTO "Order"
-    (id, "orderNo", "buyerId", "sellerId", title, kind, "unitPriceCents", "totalCents", status, "updatedAt")
-    VALUES (?, ?, ?, ?, '', ?, 1, 1, ?, '2026-10-24T10:00:00.000Z')`);
+    (id, "orderNo", "buyerId", "sellerId", title, kind, "unitPriceCents", "totalCents", status, "buyerCompletedAt", "sellerCompletedAt", "updatedAt")
+    VALUES (?, ?, ?, ?, '', ?, 1, 1, ?, ?, ?, '2026-10-24T10:00:00.000Z')`);
   for (const status of ["PENDING", "ACCEPTED", "COMPLETED", "CANCELLED"]) {
+    const completionStates: Array<[boolean, boolean]> = status === "ACCEPTED"
+      ? [[false, false], [true, false], [false, true], [true, true]]
+      : [[false, false]];
     for (const role of ["buyer", "seller", "unrelated"]) {
       for (const lastSender of [null, "buyer", "seller"]) {
         for (const hasReview of [false, true]) {
           for (const kind of ["RESOURCE", "SUBSTITUTE"]) {
-            const id = `o${orderNo++}`;
-            const buyerId = role === "buyer" ? "buyer" : "other";
-            const sellerId = role === "seller" ? "buyer" : "seller";
-            insertOrder.run(id, id, buyerId, sellerId, kind, status);
-            if (lastSender) {
-              // 较旧的对方留言不应覆盖最近一条自己的回复。
-              sqlite.prepare('INSERT INTO "OrderMessage" (id, "orderId", "senderId", body, "createdAt") VALUES (?, ?, ?, ?, ?)').run(`${id}-old`, id, "other", "旧留言", timestamp(-1000));
-              sqlite.prepare('INSERT INTO "OrderMessage" (id, "orderId", "senderId", body, "createdAt") VALUES (?, ?, ?, ?, ?)').run(`${id}-new`, id, lastSender, "最后留言", timestamp(0));
-            }
-            if (hasReview) sqlite.prepare('INSERT INTO "Review" (id, "orderId", "authorId", "targetUserId", rating) VALUES (?, ?, ?, ?, 5)').run(`r${id}`, id, buyerId, sellerId);
-            const relevant = buyerId === "buyer" || sellerId === "buyer";
-            const attention = orderAttentionFor({ buyerId, sellerId, status, hasReview, lastMessageSenderId: lastSender }, "buyer");
-            if (relevant && (attention.needsAction || attention.awaitingReply)) {
-              expectedOrders++;
-              if (kind === "SUBSTITUTE") expectedSubstitutes++;
+            for (const [buyerCompleted, sellerCompleted] of completionStates) {
+              const id = `o${orderNo++}`;
+              const buyerId = role === "buyer" ? "buyer" : "other";
+              const sellerId = role === "seller" ? "buyer" : "seller";
+              insertOrder.run(
+                id,
+                id,
+                buyerId,
+                sellerId,
+                kind,
+                status,
+                buyerCompleted ? timestamp(0) : null,
+                sellerCompleted ? timestamp(0) : null,
+              );
+              if (lastSender) {
+                // 较旧的对方留言不应覆盖最近一条自己的回复。
+                sqlite.prepare('INSERT INTO "OrderMessage" (id, "orderId", "senderId", body, "createdAt") VALUES (?, ?, ?, ?, ?)').run(`${id}-old`, id, "other", "旧留言", timestamp(-1000));
+                sqlite.prepare('INSERT INTO "OrderMessage" (id, "orderId", "senderId", body, "createdAt") VALUES (?, ?, ?, ?, ?)').run(`${id}-new`, id, lastSender, "最后留言", timestamp(0));
+              }
+              if (hasReview) sqlite.prepare('INSERT INTO "Review" (id, "orderId", "authorId", "targetUserId", rating) VALUES (?, ?, ?, ?, 5)').run(`r${id}`, id, buyerId, sellerId);
+              const relevant = buyerId === "buyer" || sellerId === "buyer";
+              const attention = orderAttentionFor({ buyerId, sellerId, status, buyerCompleted, sellerCompleted, hasReview, lastMessageSenderId: lastSender }, "buyer");
+              if (relevant && (attention.needsAction || attention.awaitingReply)) {
+                expectedOrders++;
+                if (kind === "SUBSTITUTE") expectedSubstitutes++;
+              }
             }
           }
         }
@@ -175,7 +190,7 @@ try {
   assert.deepEqual(attention, { orders: expectedOrders, substitutes: expectedSubstitutes, moderation: 1 });
   assert.equal((await getHeaderAttention("buyer", false)).moderation, 0);
   assert.deepEqual(await getHeaderAttention("nobody", false), { orders: 0, substitutes: 0, moderation: 0 });
-  console.log(`PASS: ${orderNo}组订单与orderAttentionFor对照，涵盖角色/状态/回复/评价/代课/权限`);
+  console.log(`PASS: ${orderNo} 组订单与 orderAttentionFor 对照，覆盖角色/状态/双方完成确认/回复/评价/代课/权限`);
 } finally {
   Date.now = originalNow;
   await client.$disconnect();

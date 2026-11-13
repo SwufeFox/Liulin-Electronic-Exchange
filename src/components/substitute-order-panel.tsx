@@ -83,6 +83,7 @@ export function SubstituteOrderPanel({
   initialSlotId,
   myQuotes = [],
   bookDepth = {},
+  loginReturnTo,
 }: {
   user: PanelUser;
   date: string;
@@ -90,6 +91,7 @@ export function SubstituteOrderPanel({
   initialSlotId?: string;
   myQuotes?: SubstituteQuote[];
   bookDepth?: SubstituteBookDepth;
+  loginReturnTo: string;
 }) {
   const router = useRouter();
   const [side, setSide] = useState<SubSide>(initialSide);
@@ -176,7 +178,7 @@ export function SubstituteOrderPanel({
           ))}
         </div>
         <Link
-          href="/login?next=/substitute"
+          href={`/login?next=${encodeURIComponent(loginReturnTo)}`}
           prefetch={false}
           className={cn(buttonVariants({ variant: "primary", size: "sm" }), "mt-4 w-full")}
         >

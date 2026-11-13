@@ -28,7 +28,6 @@ export type SubstituteQuote = {
   title: string;
   summary: string;
   body: string | null;
-  contact: string | null;
   date: string;
   createdAt: Date;
   author: {
@@ -82,7 +81,6 @@ const quoteSelect = {
   title: true,
   summary: true,
   body: true,
-  contact: true,
   priceCents: true,
   stock: true,
   salesCount: true,
@@ -109,7 +107,6 @@ type RawQuote = {
   title: string;
   summary: string;
   body: string | null;
-  contact: string | null;
   priceCents: number;
   stock: number;
   salesCount: number;
@@ -138,7 +135,6 @@ function toQuote(row: RawQuote): SubstituteQuote | null {
     title: row.title,
     summary: row.summary,
     body: row.body,
-    contact: row.contact,
     date: row.subDate ?? "",
     createdAt: row.createdAt,
     author: row.author,

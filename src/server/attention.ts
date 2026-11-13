@@ -39,11 +39,14 @@ export async function getHeaderAttention(userId: string, staff: boolean): Promis
       FROM "Order" o
       WHERE (o."buyerId" = ${userId} OR o."sellerId" = ${userId})
         AND (
-          o.status = 'ACCEPTED'
+          (o.status = 'ACCEPTED' AND (
+            (o."buyerId" = ${userId} AND o."buyerCompletedAt" IS NULL)
+            OR (o."sellerId" = ${userId} AND o."sellerCompletedAt" IS NULL)
+          ))
           OR (o.status = 'PENDING' AND o."sellerId" = ${userId})
           OR (o.status = 'COMPLETED' AND o."buyerId" = ${userId}
               AND NOT EXISTS (SELECT 1 FROM "Review" r WHERE r."orderId" = o.id))
-          OR (o.status = 'PENDING' AND (
+          OR (o.status IN ('PENDING', 'ACCEPTED') AND (
               SELECT m."senderId" FROM "OrderMessage" m WHERE m."orderId" = o.id
               ORDER BY m."createdAt" DESC LIMIT 1
           ) <> ${userId})

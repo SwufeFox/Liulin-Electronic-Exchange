@@ -39,6 +39,8 @@ ensureColumn("Post", "subSlotId", '"subSlotId" TEXT');
 ensureColumn("Post", "subDate", '"subDate" TEXT');
 ensureColumn("Post", "subPeriods", '"subPeriods" INTEGER');
 ensureColumn("Order", "acceptedAt", '"acceptedAt" DATETIME');
+ensureColumn("Order", "buyerCompletedAt", '"buyerCompletedAt" DATETIME');
+ensureColumn("Order", "sellerCompletedAt", '"sellerCompletedAt" DATETIME');
 ensureColumn("User", "notifyEmail", '"notifyEmail" TEXT');
 ensureColumn("User", "notifyEmailVerifiedAt", '"notifyEmailVerifiedAt" DATETIME');
 ensureColumn("User", "notifyEmailConfirmationSentAt", '"notifyEmailConfirmationSentAt" DATETIME');

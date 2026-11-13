@@ -230,17 +230,18 @@ const concurrentResults = await Promise.all([
   completeOrder(orderId, buyer.id),
   completeOrder(orderId, seller.id),
 ]);
-check("并发完成只允许一次状态转换", concurrentResults.filter((result) => result.ok).length === 1);
+check("买卖双方并发确认都成功登记", concurrentResults.filter((result) => result.ok).length === 2);
 check(
-  "并发完成只增加一次成交数",
+  "双方确认完成只增加一次成交数",
   (await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).salesCount ===
     concurrentSalesBefore + 1,
 );
-console.log("\n[5] 标记完成 + 评价");
-check("完成后的重复完成被拒绝", !(await completeOrder(orderId, buyer.id)).ok);
+console.log("\n[5] 双方确认完成 + 评价");
 order = await getOrderById(orderId);
-check("状态变为已完成", order?.status === "COMPLETED", order?.status);
-check("成交数 +1", (await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).salesCount >= 1);
+check("状态在双方确认后变为已完成", order?.status === "COMPLETED", order?.status);
+check("双方确认时间都已记录", Boolean(order?.buyerCompletedAt && order?.sellerCompletedAt));
+check("已确认的一方不能重复确认", !(await completeOrder(orderId, buyer.id)).ok);
+check("成交数没有重复增加", (await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).salesCount === concurrentSalesBefore + 1);
 
 check("买家评价成功", (await submitReview(orderId, buyer.id, 5, "验收：交易顺利。")).ok);
 check("重复评价被拒绝", !(await submitReview(orderId, buyer.id, 4, "重复")).ok);
@@ -257,9 +258,14 @@ let transitionResults = await Promise.all([
 ]);
 check("并发重复接单只有一次成功", transitionResults.filter((result) => result.ok).length === 1);
 check("重复接单后为交易中且库存未回补", (await getOrderById(transitionOrderId))?.status === "ACCEPTED" && (await goodsWithStock()).stock === transitionStock);
-check("交易中订单不能取消", !(await cancelOrder(transitionOrderId, buyer.id)).ok);
 check("接受后只能由参与者完成", !(await completeOrder(transitionOrderId, "unrelated-e2e-user")).ok);
-check("并发接单后可完成", (await completeOrder(transitionOrderId, seller.id)).ok);
+check("第一方完成确认成功登记", (await completeOrder(transitionOrderId, seller.id)).ok);
+const transitionOrder = await getOrderById(transitionOrderId);
+check("只有一方确认时仍是交易中", transitionOrder?.status === "ACCEPTED");
+check("第二方看到待自己确认", Boolean(transitionOrder?.sellerCompletedAt) && !transitionOrder?.buyerCompletedAt);
+check("仅一方确认时不能评价", !(await submitReview(transitionOrderId, buyer.id, 5, "未完成")).ok);
+check("第一方不能重复确认", !(await completeOrder(transitionOrderId, seller.id)).ok);
+check("第二方确认后才完成", (await completeOrder(transitionOrderId, buyer.id)).ok && (await getOrderById(transitionOrderId))?.status === "COMPLETED");
 
 const acceptCancelStock = (await goodsWithStock()).stock;
 transitionOrderId = await createGoodsOrderId();
@@ -278,7 +284,9 @@ check(
     : acceptCancelOrder?.status === "ACCEPTED" && acceptCancelFinalStock === acceptCancelStock - 1,
 );
 if (acceptCancelOrder?.status === "ACCEPTED") {
-  check("接单冲突胜出后可完成", (await completeOrder(transitionOrderId, buyer.id)).ok);
+  check("接单冲突胜出后首方确认登记", (await completeOrder(transitionOrderId, buyer.id)).ok);
+  check("首方确认后仍等待对方", (await getOrderById(transitionOrderId))?.status === "ACCEPTED");
+  check("另一方确认后订单完成", (await completeOrder(transitionOrderId, seller.id)).ok && (await getOrderById(transitionOrderId))?.status === "COMPLETED");
 }
 
 const doubleCancelStock = (await goodsWithStock()).stock;
@@ -295,15 +303,18 @@ check("取消后的重复取消被拒绝", !(await cancelOrder(transitionOrderId
 const completeCancelStock = (await goodsWithStock()).stock;
 const completeCancelSales = (await goodsWithStock()).salesCount;
 transitionOrderId = await createGoodsOrderId();
-check("完成取消冲突前卖家接单", (await acceptOrderForSeller(transitionOrderId, seller.id)).ok);
+check("完成确认测试前卖家接单", (await acceptOrderForSeller(transitionOrderId, seller.id)).ok);
 transitionResults = await Promise.all([
   completeOrder(transitionOrderId, buyer.id),
   cancelOrder(transitionOrderId, seller.id, "complete-cancel race"),
 ]);
-check("完成与取消冲突只完成一次", transitionResults.filter((result) => result.ok).length === 1);
-check("完成取消冲突保持完成态", (await getOrderById(transitionOrderId))?.status === "COMPLETED");
-check("完成取消冲突不错误回补库存", (await goodsWithStock()).stock === completeCancelStock - 1);
-check("完成取消冲突成交数只增加一次", (await goodsWithStock()).salesCount === completeCancelSales + 1);
+check("交易中只能登记完成确认，不能取消", transitionResults.filter((result) => result.ok).length === 1);
+check("单方确认后仍处于交易中", (await getOrderById(transitionOrderId))?.status === "ACCEPTED");
+check("首方确认不回补库存", (await goodsWithStock()).stock === completeCancelStock - 1);
+check("首方确认不增加成交数", (await goodsWithStock()).salesCount === completeCancelSales);
+check("另一方确认后才完成", (await completeOrder(transitionOrderId, seller.id)).ok && (await getOrderById(transitionOrderId))?.status === "COMPLETED");
+check("双方确认后库存仍正确", (await goodsWithStock()).stock === completeCancelStock - 1);
+check("双方确认后成交数只增加一次", (await goodsWithStock()).salesCount === completeCancelSales + 1);
 
 
 console.log("\n[6] 取消订单回补库存");

@@ -86,8 +86,8 @@ export const ORDER_STATUS_META: Record<
   { label: string; tone: "warning" | "info" | "success" | "muted" | "error"; hint: string }
 > = {
   PENDING: { label: "待卖家确认", tone: "warning", hint: "订单已提交，等卖家确认这笔交易。" },
-  ACCEPTED: { label: "交易中", tone: "info", hint: "卖家已确认，请按约定完成交付。" },
-  COMPLETED: { label: "已完成", tone: "success", hint: "交易已由双方确认完成。" },
+  ACCEPTED: { label: "交易中", tone: "info", hint: "卖家已确认，请按约定完成交付并由双方分别确认完成。" },
+  COMPLETED: { label: "已完成", tone: "success", hint: "订单已登记为完成。" },
   CANCELLED: { label: "已取消", tone: "muted", hint: "这笔订单已取消。" },
 };
 

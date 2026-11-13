@@ -15,6 +15,7 @@ import { isDeliveryType } from "@/lib/domain";
 export type TradeState = {
   ok?: true;
   error?: string;
+  message?: string;
   orderId?: string;
 };
 
@@ -64,7 +65,11 @@ export async function createOrderAction(
 
 async function orderIntent(
   formData: FormData,
-  run: (orderId: string, userId: string) => Promise<{ ok: true; orderId?: string } | { ok: false; error: string }>,
+  run: (orderId: string, userId: string) => Promise<{
+    ok: true;
+    orderId?: string;
+    message?: string;
+  } | { ok: false; error: string }>,
 ): Promise<TradeState> {
   const userId = await currentUserId();
   if (!userId) return { error: "请先登录。" };
@@ -74,7 +79,7 @@ async function orderIntent(
   if (!result.ok) return { error: result.error };
 
   revalidateTrade(orderId);
-  return { ok: true, orderId };
+  return { ok: true, orderId, message: result.message };
 }
 
 export async function acceptOrderAction(
